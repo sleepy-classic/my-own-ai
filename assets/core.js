@@ -88,7 +88,7 @@ window.C = window.C || {};
 
   /* ---------- themes: black and grey first, then colour ---------- */
   C.THEMES = [
-    { id: 'graphite', name: 'Graphite', note: 'black & grey · default', swatch: ['#060607', '#a1a1aa'] },
+    { id: 'graphite', name: 'Obsidian', note: 'deep blue · default', swatch: ['#050a16', '#5b98ff'] },
     { id: 'midnight', name: 'Midnight', note: 'deep blue', swatch: ['#030713', '#3b82f6'] },
     { id: 'crimson', name: 'Crimson', note: 'red', swatch: ['#070203', '#ef4444'] },
     { id: 'ember', name: 'Ember', note: 'orange', swatch: ['#080402', '#f97316'] },
