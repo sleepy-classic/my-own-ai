@@ -285,11 +285,16 @@
         var raw = String(a.url || '').trim();
         var parsed;
         try { parsed = new URL(raw); } catch (e) { return bad('Enter a valid public HTTPS URL.'); }
-        if (parsed.protocol !== 'https:' || parsed.username || parsed.password ||
-            /^(localhost|.*\.local)$/i.test(parsed.hostname) ||
+        var sensitiveQuery = false;
+        parsed.searchParams.forEach(function (value, key) {
+          if (/(key|token|secret|auth|password)/i.test(key)) sensitiveQuery = true;
+        });
+        if (parsed.protocol !== 'https:' || parsed.username || parsed.password || sensitiveQuery ||
+            /^(localhost|.*\.local|.*\.localhost)$/i.test(parsed.hostname) ||
             /^(127\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|169\.254\.)/.test(parsed.hostname) ||
-            parsed.hostname === '::1' || parsed.hostname === '[::1]' || /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(parsed.hostname) || parsed.hostname.indexOf(':') >= 0) {
-          return bad('Only public HTTPS endpoints are allowed. Private/local hosts and embedded credentials are blocked.');
+            parsed.hostname === '::1' || parsed.hostname === '[::1]' ||
+            /^\d{1,3}(\.\d{1,3}){3}$/.test(parsed.hostname) || parsed.hostname.indexOf(':') >= 0) {
+          return bad('Only public HTTPS endpoints are allowed. Private/local hosts, embedded credentials and secret query parameters are blocked.');
         }
         try {
           var res = await fetch(parsed.href, {
@@ -301,7 +306,7 @@
           var type = res.headers.get('content-type') || 'unknown';
           var body = await res.text();
           return ok('HTTP ' + res.status + ' ' + res.statusText + '\nContent-Type: ' + type +
-            '\nFinal URL: ' + res.url + '\n\n' + cut(body, 12000));
+            '\nEndpoint: ' + parsed.origin + parsed.pathname + '\n\n' + cut(body, 12000));
         } catch (e) {
           return bad('Public API request failed: ' + e.message +
             '. The API may block browser CORS requests; use its official docs and implement the call through an appropriate server-side backend if needed.');
