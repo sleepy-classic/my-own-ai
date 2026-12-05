@@ -46,6 +46,7 @@
       <button class="railbtn" data-view="mem" title="Memory">
         <span class="ic" data-ic="brain"></span><span class="rl">Mind</span>
       </button>
+      <button class="railbtn" data-view="guide" title="Guides"><span class="ic" data-ic="book"></span><span class="rl">Guides</span></button>
       <button class="railbtn" data-act="settings" title="Settings">
         <span class="ic" data-ic="gear"></span><span class="rl">Setup</span>
       </button>
@@ -166,6 +167,25 @@
           Classic sends tool calls straight from your browser. A server that blocks other origins will show
           a CORS error — that is the server, not Classic.
         </div>
+      </div>
+    </section>
+
+    <section class="view hide" id="v-guide">
+      <div class="viewhead"><div><h2>Guides</h2><p class="sub mono">LEARN HOW TO CONNECT MODELS AND USE CLASSIC</p></div></div>
+      <div class="scroll guide-scroll">
+        <div class="guide-hero"><div class="sectlabel mono">START HERE · 3 MINUTES</div><h3>Add an AI model to Classic</h3><p>You need an account with an AI provider and an API key from that provider. An API key is like a password that lets Classic send requests to your chosen AI. Classic does not provide a shared key or pay for model usage.</p></div>
+        <div class="guide-card"><div class="sectlabel mono">01 — RECOMMENDED: OPENROUTER</div><h3>One key, many models</h3><p>OpenRouter lets you choose models from many providers. Some models have free versions, but they may have queues, rate limits or downtime.</p><a class="guide-link" href="https://openrouter.ai/signup" target="_blank" rel="noopener">Create an OpenRouter account ↗</a><a class="guide-link" href="https://openrouter.ai/models?free=true" target="_blank" rel="noopener">Browse free models ↗</a><a class="guide-link" href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Create or manage API keys ↗</a><a class="guide-link" href="https://openrouter.ai/docs/quickstart" target="_blank" rel="noopener">OpenRouter API guide ↗</a></div>
+        <div class="guide-card"><div class="sectlabel mono">02 — CONNECT YOUR KEY</div><ol class="guide-steps"><li>Open <b>Setup</b> using the gear icon on the left.</li><li>Choose <b>OpenRouter</b> in the Provider list.</li><li>Paste your API key into the API key field.</li><li>Press <b>Save</b>. The key is stored in this browser on this device.</li></ol><p class="guide-warn">Never paste your API key into a chat message, share it with anyone, or add it to a project file.</p></div>
+        <div class="guide-card"><div class="sectlabel mono">03 — CHOOSE AND ADD MODELS</div><ol class="guide-steps"><li>Go back to Chat and select OpenRouter if it is not already selected.</li><li>In Setup, use <b>Load models</b> if available to fetch the current provider list.</li><li>Choose a model from the model selector above the chat.</li><li>To find free models, ask Classic: <i>“Find the current free OpenRouter models, add them to my model list, and explain which ones support tools.”</i></li></ol><p>For building projects, choose a model that supports tool calling. Some models can chat but cannot use Classic's workspace tools.</p></div>
+        <div class="guide-card"><div class="sectlabel mono">04 — OTHER PROVIDERS</div><p>Open the provider's official site, create an API key, then return to Setup, select that provider, paste the key and save. Check pricing and usage limits first.</p>
+          <a class="guide-link" href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">Google Gemini — get API key ↗</a><a class="guide-link" href="https://ai.google.dev/gemini-api/docs" target="_blank" rel="noopener">Gemini API documentation ↗</a>
+          <a class="guide-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq — get API key ↗</a><a class="guide-link" href="https://console.groq.com/docs/quickstart" target="_blank" rel="noopener">Groq API documentation ↗</a>
+          <a class="guide-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">DeepSeek — get API key ↗</a><a class="guide-link" href="https://api-docs.deepseek.com/" target="_blank" rel="noopener">DeepSeek API documentation ↗</a>
+          <a class="guide-link" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI — get API key ↗</a><a class="guide-link" href="https://platform.openai.com/docs/quickstart" target="_blank" rel="noopener">OpenAI API documentation ↗</a>
+          <a class="guide-link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic — get API key ↗</a><a class="guide-link" href="https://docs.anthropic.com/" target="_blank" rel="noopener">Claude API documentation ↗</a></div>
+        <div class="guide-card"><div class="sectlabel mono">05 — ADD A CUSTOM API</div><ol class="guide-steps"><li>Open Setup and choose <b>Other / Custom</b> only if the service supports OpenAI-compatible Chat Completions.</li><li>Enter the exact API base URL from the provider's official docs.</li><li>Enter your API key and exact model ID from its model catalog.</li><li>Save and test. If the provider blocks browser requests (CORS), it needs a secure server-side connector.</li></ol></div>
+        <div class="guide-card"><div class="sectlabel mono">TROUBLESHOOTING</div><ul class="guide-bullets"><li><b>401 / Unauthorized:</b> the key may be wrong or expired. Create a new one.</li><li><b>429 / Rate limit:</b> wait or try another model. Free models can be busy.</li><li><b>Model not found:</b> copy the exact model ID from the provider.</li><li><b>It chats but cannot build:</b> switch to a model that supports tool calling.</li><li><b>Unexpected charges:</b> check provider usage and set spending limits where possible.</li></ul></div>
+        <div class="guide-footer"><b>Want Classic to walk you through it?</b><p>Ask it to explain each step and wait until you are ready before moving on.</p><button class="btn sm guide-ask" id="guideAsk">Guide me step by step <span class="ic" data-ic="arrow"></span></button></div>
       </div>
     </section>
 
