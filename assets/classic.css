@@ -1373,9 +1373,11 @@ input:focus,textarea:focus,select:focus{border-color:rgba(112,173,255,.55);box-s
 /* ---------- iOS visual viewport + keyboard layout ---------- */
 @media (max-width:760px) {
   .app {
-    top: var(--app-top, 0px);
-    height: var(--app-height, 100dvh);
+    top: 0 !important;
+    left: 0;
+    right: 0;
     bottom: auto;
+    height: var(--app-height, 100dvh);
     min-height: 0;
     overflow: hidden;
   }
@@ -1386,13 +1388,15 @@ input:focus,textarea:focus,select:focus{border-color:rgba(112,173,255,.55);box-s
   .composer-wrap { flex:0 0 auto; }
 }
 @media (max-width:760px) {
+  /* Keep the document at its normal layout height. Only the fixed app follows
+     the visual viewport; resizing html/body as well causes iOS Safari to
+     double-apply the keyboard resize and can blank the page. */
   html.keyboard-open, html.keyboard-open body {
-    height: var(--app-height, 100dvh);
-    min-height: 0;
+    min-height: 100%;
     overflow: hidden;
   }
   html.keyboard-open .app {
-    top: var(--app-top, 0px);
+    top: 0 !important;
     height: var(--app-height, 100dvh);
     padding-bottom: 0;
     grid-template-rows: minmax(0,1fr) 0;
