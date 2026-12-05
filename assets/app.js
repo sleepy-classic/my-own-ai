@@ -1498,7 +1498,51 @@
             : 'OpenAI is billed per token — GPT-6.2 Astra is $8 in / $40 out per million, and there is no free tier. Nothing here is free.';
   }
 
+  function wireOnboarding() {
+    $('#onGo').onclick = async function () {
+      var key = $('#onKey').value.trim();
+      var model = $('#onModel').value;
+      var provider = C.PROVIDERS[onProvider] || {};
+      S.cfg.provider = onProvider;
+      S.cfg.model = model;
+      if (provider.oauth) {
+        if (!/^pk_[A-Za-z0-9_-]+$/.test(key)) {
+          C.toast('Enter a valid public Pollinations App Key (pk_…) first');
+          $('#onKey').focus();
+          return;
+        }
+        S.cfg.pollinationsAppKey = key;
+        C.persist();
+        try { await C.Pollinations.authorize(); }
+        catch (e) { C.toast(e.message || 'Could not start secure sign-in'); }
+        return;
+      }
+      if (!key && !provider.keyless) {
+        C.toast('Add the selected provider key, or look around and connect it later in Setup.');
+        return;
+      }
+      C.setKey(S.cfg, onProvider, key);
+      S.seen = true;
+      C.persist();
+      $('#onboard').classList.add('hide');
+      updateChip();
+      C.toast('Classic is ready');
+      setTimeout(function () { $('#in').focus(); }, 200);
+    };
+    $('#onSkip').onclick = function () {
+      S.seen = true;
+      C.persist();
+      $('#onboard').classList.add('hide');
+      updateChip();
+    };
+    $('#onKey').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') $('#onGo').click();
+    });
+  }
+
   async function boot() {
+    // Keep onboarding usable even if an unrelated app initializer fails.
+    wireOnboarding();
     // Complete an in-tab Pollinations OAuth callback before rendering provider status.
     if (C.Pollinations) await C.Pollinations.handleRedirect();
     C.setTheme(C.getTheme());
@@ -1629,45 +1673,7 @@
     $('#btnAddMcp').onclick = addMcp;
     $('#btnEvolve').onclick = evolve;
 
-    $('#onGo').onclick = async function () {
-      var key = $('#onKey').value.trim();
-      var model = $('#onModel').value;
-      var provider = C.PROVIDERS[onProvider] || {};
-      S.cfg.provider = onProvider;
-      S.cfg.model = model;
-      if (provider.oauth) {
-        if (!/^pk_[A-Za-z0-9_-]+$/.test(key)) {
-          C.toast('Enter a valid public Pollinations App Key (pk_…) first');
-          $('#onKey').focus();
-          return;
-        }
-        S.cfg.pollinationsAppKey = key;
-        C.persist();
-        try { await C.Pollinations.authorize(); }
-        catch (e) { C.toast(e.message || 'Could not start secure sign-in'); }
-        return;
-      }
-      if (!key && !provider.keyless) {
-        C.toast('Add the selected provider key, or look around and connect it later in Setup.');
-        return;
-      }
-      C.setKey(S.cfg, onProvider, key);
-      S.seen = true;
-      C.persist();
-      $('#onboard').classList.add('hide');
-      updateChip();
-      C.toast('Classic is ready');
-      setTimeout(function () { $('#in').focus(); }, 200);
-    };
-    $('#onSkip').onclick = function () {
-      S.seen = true;
-      C.persist();
-      $('#onboard').classList.add('hide');
-      updateChip();
-    };
-    $('#onKey').addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') $('#onGo').click();
-    });
+
 
     document.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
