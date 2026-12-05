@@ -1415,3 +1415,21 @@ input:focus,textarea:focus,select:focus{border-color:rgba(112,173,255,.55);box-s
     max-height: min(28vh, 180px);
   }
 }
+
+
+/* ---------- iOS keyboard focus detection fallback ---------- */
+@media (max-width:760px) {
+  html.keyboard-open .app {
+    grid-template-rows:minmax(0,1fr) 0 !important;
+  }
+  html.keyboard-open .rail {
+    display:none !important;
+    visibility:hidden !important;
+    pointer-events:none !important;
+  }
+  html.keyboard-open main,
+  html.keyboard-open #v-chat {
+    min-height:0;
+    height:100%;
+  }
+}
