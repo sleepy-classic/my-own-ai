@@ -1553,8 +1553,14 @@
   async function boot() {
     // Keep onboarding usable even if an unrelated app initializer fails.
     wireOnboarding();
-    // Complete an in-tab Pollinations OAuth callback before rendering provider status.
-    if (C.Pollinations) await C.Pollinations.handleRedirect();
+    // A provider OAuth callback must not prevent the rest of the app from booting.
+    if (C.Pollinations) {
+      try { await C.Pollinations.handleRedirect(); }
+      catch (e) {
+        console.error('Pollinations redirect could not be completed:', e);
+        C.toast('Provider sign-in could not be completed. You can retry it in Setup.');
+      }
+    }
     C.setTheme(C.getTheme());
     C.paintIcons();
     if (S.cfg.provider && C.PROVIDERS[S.cfg.provider]) onProvider = S.cfg.provider;
@@ -1594,14 +1600,10 @@
       // Do not apply visualViewport.offsetTop to the fixed app. iOS Safari can
       // change that offset while focusing an input; applying it moves the whole
       // interface below the visible screen and leaves only the keyboard showing.
-      // iOS Safari can shrink innerHeight and visualViewport together, so their
-      // difference alone misses the keyboard. Require chat focus and compare
-      // the visual viewport with the physical screen's CSS-pixel height too.
-      var screenHeight = window.screen && window.screen.height ? window.screen.height : window.innerHeight;
-      var keyboardOpen = !!(chatInputFocused && (
-        (vv && vv.height < screenHeight * 0.78) ||
-        (vv && window.innerHeight - vv.height > 120)
-      ));
+      // In iOS Safari the layout and visual viewport can resize together,
+      // which makes height-difference heuristics unreliable. The chat
+      // textarea's focus is the dependable signal for this app's keyboard UI.
+      var keyboardOpen = chatInputFocused;
       var root = document.documentElement;
       root.style.setProperty('--app-height', Math.max(240, Math.round(height)) + 'px');
       root.style.setProperty('--app-top', '0px');
@@ -1619,6 +1621,7 @@
     if (chatInput) {
       chatInput.addEventListener('focus', function () {
         chatInputFocused = true;
+        document.documentElement.classList.add('keyboard-open');
         syncViewport();
         setTimeout(syncViewport, 100);
         setTimeout(syncViewport, 350);
@@ -1626,6 +1629,7 @@
       });
       chatInput.addEventListener('blur', function () {
         chatInputFocused = false;
+        document.documentElement.classList.remove('keyboard-open');
         setTimeout(syncViewport, 150);
       });
     }
