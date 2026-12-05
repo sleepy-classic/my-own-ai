@@ -52,7 +52,7 @@ without changing who it is.
 | Path | Setup | Cost |
 | --- | --- | --- |
 | Gemini 3.8 Flash / 4 Hydrogen / 3.5 Flash-Lite — **the default** | free Google AI Studio key, no card | **free**, rate-limited |
-| Pollinations (BYOP) | Connect your own Pollinations account through OAuth; review the spending limit and expiry before approving | Requests use your Pollinations balance and the limit you approve; this is not a no-signup/free tier |
+| Pollinations (BYOP) | Connect your own Pollinations account through OAuth; review the spending limit and expiry before approving | Requests can use your Pollinations balance; its displayed budget is not a guaranteed hard cap, so review the provider terms and ask the account owner before connecting. This is not a no-signup/free tier |
 | Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 | paid Anthropic key | $8/$40, $4/$20, $2/$10 per million tokens |
 | GPT-6.2 Astra / Sol | paid OpenAI key | $8/$40, $2/$10 per million tokens |
 | Groq GPT-OSS 120B / 20B / Qwen 3.8 | Groq key, free tier available | cheap: $0.17–$0.80 in / $0.36–$4.00 out per million |
@@ -65,8 +65,9 @@ subscription is a different product and does not cover API calls.
 
 Static hosting (GitHub Pages or any file host) and the built-in Wikipedia index and r.jina.ai
 reader do not require a paid hosting plan. MCP server costs, if any, depend on the server you connect.
-Pollinations text requests use the account balance and spending limit you approve; do not treat them
-as a free no-signup route.
+Pollinations text requests can use the account balance. Its displayed budget is not necessarily a hard
+cap, so review the current provider terms and get the account owner's approval before connecting.
+Do not treat Pollinations as a free no-signup route.
 
 **Nothing in Classic requires a paid model.** The free Gemini tier is the recommended path: a free
 key from [aistudio.google.com/api-keys](https://aistudio.google.com/api-keys), no card, and it
