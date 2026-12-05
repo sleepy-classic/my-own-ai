@@ -1181,3 +1181,22 @@ input:focus,textarea:focus,select:focus{border-color:rgba(112,173,255,.55);box-s
 @media(prefers-reduced-motion:reduce){
   .activity-glyph::before,.activity-line i{animation:none}
 }
+
+
+/* In-app beginner guide */
+.guide-scroll{max-width:900px;margin:0 auto;padding:0 4px 36px}
+.guide-hero,.guide-card,.guide-footer{border:1px solid var(--line,rgba(255,255,255,.09));background:rgba(255,255,255,.025);border-radius:16px;padding:20px;margin:0 0 14px}
+.guide-hero{background:linear-gradient(135deg,rgba(75,115,255,.13),rgba(255,255,255,.025))}
+.guide-hero h3,.guide-card h3{margin:8px 0;font-size:19px}
+.guide-hero p,.guide-card p,.guide-footer p{color:var(--muted,#a1a1aa);line-height:1.65;font-size:14px}
+.guide-card .sectlabel,.guide-hero .sectlabel{letter-spacing:.12em;font-size:10px;color:var(--muted,#9ca3af)}
+.guide-link{display:block;color:var(--accent,#9bb6ff);font-size:14px;text-decoration:none;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);overflow-wrap:anywhere}
+.guide-link:last-child{border-bottom:0}
+.guide-link:hover{text-decoration:underline}
+.guide-steps,.guide-bullets{padding-left:22px;color:var(--muted,#c0c0c8);font-size:14px;line-height:1.75}
+.guide-steps li,.guide-bullets li{padding:3px 0 7px}
+.guide-steps b,.guide-bullets b,.guide-footer b{color:var(--text,#f4f4f5)}
+.guide-warn{border-left:3px solid #d5a44c;padding:8px 12px;background:rgba(213,164,76,.08);border-radius:5px}
+.guide-footer{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.guide-ask{margin-top:5px}
+@media(max-width:640px){.guide-scroll{padding:0 0 28px}.guide-hero,.guide-card,.guide-footer{padding:16px;border-radius:13px}.guide-hero h3,.guide-card h3{font-size:17px}}
