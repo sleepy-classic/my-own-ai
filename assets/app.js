@@ -114,13 +114,80 @@
     return o;
   }
 
-  function newAssistantMsg() {
+  function makeActivity() {
+    var root = C.el('div', 'activity-panel');
+    root.setAttribute('role', 'status');
+    root.setAttribute('aria-live', 'polite');
+    var glyph = C.el('span', 'activity-glyph');
+    var copy = C.el('div', 'activity-copy');
+    var title = C.el('div', 'activity-title', 'PREPARING REQUEST');
+    var detail = C.el('div', 'activity-detail', 'Preparing your message for the selected model…');
+    copy.appendChild(title);
+    copy.appendChild(detail);
+    var clock = C.el('span', 'activity-clock', '0.0s');
+    root.appendChild(glyph);
+    root.appendChild(copy);
+    root.appendChild(clock);
+    var line = C.el('div', 'activity-line');
+    var fill = C.el('i');
+    line.appendChild(fill);
+    root.appendChild(line);
+    var activity = { root: root, title: title, detail: detail, clock: clock, fill: fill, startedAt: Date.now(), timer: null, finished: false };
+    activity.timer = setInterval(function () {
+      if (!activity.finished) activity.clock.textContent = formatElapsed(Date.now() - activity.startedAt);
+    }, 100);
+    return activity;
+  }
+
+  function formatElapsed(ms) {
+    var seconds = Math.max(0, ms) / 1000;
+    if (seconds < 60) return seconds.toFixed(1) + 's';
+    var minutes = Math.floor(seconds / 60);
+    return minutes + 'm ' + (seconds - minutes * 60).toFixed(1) + 's';
+  }
+
+  function updateActivity(activity, title, detail, state) {
+    if (!activity || activity.finished) return;
+    activity.title.textContent = String(title || 'WORKING').toUpperCase();
+    activity.detail.textContent = detail || 'Working on your request…';
+    activity.root.dataset.state = state || 'working';
+  }
+
+  function finishActivity(activity, title, detail, state) {
+    if (!activity || activity.finished) return;
+    activity.finished = true;
+    if (activity.timer) clearInterval(activity.timer);
+    activity.clock.textContent = formatElapsed(Date.now() - activity.startedAt);
+    activity.title.textContent = String(title || 'COMPLETED').toUpperCase();
+    activity.detail.textContent = detail || 'This step is complete.';
+    activity.root.dataset.state = state || 'complete';
+  }
+
+  function toolActivityLabel(name) {
+    var labels = {
+      write_file: 'Writing files to the workspace',
+      read_file: 'Reading a workspace file',
+      list_files: 'Inspecting workspace files',
+      delete_file: 'Updating the workspace',
+      web_search: 'Searching the web',
+      fetch_url: 'Reading a web source',
+      generate_image: 'Generating an image asset',
+      scaffold: 'Preparing a project scaffold'
+    };
+    if (labels[name]) return labels[name];
+    var readable = String(name || 'tool').replace(/^mcp__/, '').replace(/[_-]+/g, ' ');
+    return 'Running ' + readable;
+  }
+
+  function newAssistantMsg(withActivity) {
     var wrap = C.el('div', 'msg ai');
     wrap.appendChild(avatar());
     var body = C.el('div', 'body');
     var meta = C.el('div', 'meta');
     meta.appendChild(C.el('span', null, 'CLASSIC'));
     body.appendChild(meta);
+    var activity = withActivity ? makeActivity() : null;
+    if (activity) body.appendChild(activity.root);
     var md = C.el('div', 'md');
     var typing = C.el('div', 'typing');
     typing.appendChild(C.el('i')); typing.appendChild(C.el('i')); typing.appendChild(C.el('i'));
@@ -135,7 +202,7 @@
     wrap.appendChild(body);
     $('#thread').appendChild(wrap);
     scrollBottom(true);
-    return { wrap: wrap, md: md, extra: extra, body: body };
+    return { wrap: wrap, md: md, extra: extra, body: body, activity: activity };
   }
 
   function newUserMsg(text, images) {
@@ -291,18 +358,39 @@
     controller = new AbortController();
     var round = 0;
     var activeView = null;
+    var activityView = null;
     try {
       while (round < 10) {
         round++;
-        var view = newAssistantMsg();
+        var view = newAssistantMsg(round === 1);
         activeView = view;
+        if (view.activity) activityView = view;
+        if (activityView && round > 1) {
+          updateActivity(activityView.activity, 'Returning to model', 'Tool results are ready · requesting the next response…', 'working');
+        }
         var text = '';
+        var receivedText = false;
+        var providerName = C.modelName(S.cfg);
         var res = await C.Providers.run({
           system: systemPrompt(),
           turns: S.turns,
           tools: enabledTools(),
           signal: controller.signal,
-          onText: function (t) { text = t; paint(view.md, t); }
+          onStatus: function (stage, detail) {
+            var title = stage === 'connecting' ? 'Connecting to model'
+              : stage === 'receiving' ? 'Connected · waiting for response'
+              : stage === 'retrying' ? 'Adjusting request'
+              : 'Working';
+            updateActivity(activityView && activityView.activity, title, detail || ('Selected model: ' + providerName), stage === 'receiving' ? 'streaming' : 'working');
+          },
+          onText: function (t) {
+            text = t;
+            if (!receivedText) {
+              receivedText = true;
+              updateActivity(activityView && activityView.activity, 'Generating response', 'Receiving live output from ' + providerName + '…', 'streaming');
+            }
+            paint(view.md, t);
+          }
         });
 
         var turn = {
@@ -321,12 +409,15 @@
         if (!turn.calls.length) {
           thumbs(view.extra, turn);
           if (S.speak) speak(turn.text);
+          finishActivity(activityView && activityView.activity, 'Completed', 'Response ready · ' + providerName, 'complete');
           break;
         }
 
+        updateActivity(activityView && activityView.activity, 'Running tools', 'The model requested ' + turn.calls.length + ' action' + (turn.calls.length === 1 ? '' : 's') + ' · checking each result…', 'tools');
         var results = [];
         for (var i = 0; i < turn.calls.length; i++) {
           var call = turn.calls[i];
+          updateActivity(activityView && activityView.activity, 'Executing tool', toolActivityLabel(call.name), 'tools');
           var chip = toolChip(call.name, call.input);
           view.extra.appendChild(chip);
           scrollBottom();
@@ -337,8 +428,14 @@
             out = { content: 'Tool failed: ' + e.message, isError: true };
           }
           chip.className = 'tool ' + (out.isError ? 'bad' : 'ok');
+          if (out.isError) {
+            updateActivity(activityView && activityView.activity, 'Tool needs attention', toolActivityLabel(call.name) + ' · ' + String(out.content || 'The tool returned an error').slice(0, 110), 'error');
+          } else {
+            updateActivity(activityView && activityView.activity, 'Tool completed', toolActivityLabel(call.name) + ' · result received', 'tools');
+          }
           results.push({ id: call.id, name: call.name, content: out.content, isError: out.isError });
         }
+        updateActivity(activityView && activityView.activity, 'Preparing next step', 'Action results collected · sending them back to the model…', 'working');
         S.turns.push({ role: 'tool', results: results });
         C.persist();
       }
@@ -348,8 +445,10 @@
       if (m.md._q) { cancelAnimationFrame(m.md._q); m.md._q = 0; }
       m.md.textContent = '';
       if (e && e.name === 'AbortError') {
+        finishActivity(activityView && activityView.activity, 'Stopped', 'Request stopped by you.', 'stopped');
         m.md.appendChild(C.el('p', null, 'Stopped.'));
       } else {
+        finishActivity(activityView && activityView.activity, 'Request failed', friendlyError(e), 'error');
         var box = C.el('div', 'error-card');
         box.appendChild(C.el('span', 'error-kicker', 'REQUEST FAILED'));
         box.appendChild(C.el('p', 'error-copy', friendlyError(e)));
