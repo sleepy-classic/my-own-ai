@@ -1591,23 +1591,23 @@
      wiring
      ============================================================ */
   function wire() {
-    // Let modern mobile browsers resize the app to the visible viewport when the keyboard opens.
+    // Keep the app at the layout viewport size. On iOS Home Screen PWAs,
+    // visualViewport.height can report only the keyboard-visible area; using
+    // it as the app height collapses the entire interface above the keyboard.
     var chatInput = $('#in');
     var chatInputFocused = false;
     function syncViewport() {
       var vv = window.visualViewport;
-      var height = vv && vv.height ? vv.height : window.innerHeight;
-      // Do not apply visualViewport.offsetTop to the fixed app. iOS Safari can
-      // change that offset while focusing an input; applying it moves the whole
-      // interface below the visible screen and leaves only the keyboard showing.
-      // In iOS Safari the layout and visual viewport can resize together,
-      // which makes height-difference heuristics unreliable. The chat
-      // textarea's focus is the dependable signal for this app's keyboard UI.
-      var keyboardOpen = chatInputFocused;
+      var layoutHeight = window.innerHeight || document.documentElement.clientHeight;
+      var visibleHeight = vv && vv.height ? vv.height : layoutHeight;
+      var visibleTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+      var keyboardInset = chatInputFocused
+        ? Math.max(0, Math.round(layoutHeight - visibleHeight - visibleTop))
+        : 0;
       var root = document.documentElement;
-      root.style.setProperty('--app-height', Math.max(240, Math.round(height)) + 'px');
-      root.style.setProperty('--app-top', '0px');
-      root.classList.toggle('keyboard-open', keyboardOpen);
+      root.style.setProperty('--app-height', Math.round(layoutHeight) + 'px');
+      root.style.setProperty('--keyboard-inset', keyboardInset + 'px');
+      root.classList.toggle('keyboard-open', chatInputFocused);
     }
     syncViewport();
     window.addEventListener('resize', syncViewport, { passive: true });
@@ -1615,21 +1615,19 @@
     window.addEventListener('pageshow', syncViewport, { passive: true });
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', syncViewport, { passive: true });
-      // Scrolling the visual viewport must not reposition the fixed application.
       window.visualViewport.addEventListener('scroll', syncViewport, { passive: true });
     }
     if (chatInput) {
       chatInput.addEventListener('focus', function () {
         chatInputFocused = true;
-        document.documentElement.classList.add('keyboard-open');
         syncViewport();
-        setTimeout(syncViewport, 100);
+        requestAnimationFrame(syncViewport);
+        setTimeout(syncViewport, 120);
         setTimeout(syncViewport, 350);
-        setTimeout(syncViewport, 700);
       });
       chatInput.addEventListener('blur', function () {
         chatInputFocused = false;
-        document.documentElement.classList.remove('keyboard-open');
+        syncViewport();
         setTimeout(syncViewport, 150);
       });
     }
