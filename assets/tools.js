@@ -209,7 +209,7 @@
       name: 'discover_free_models',
       icon: 'grid',
       label: 'Discover free models',
-      desc: 'Fetch the live OpenRouter text-chat catalog, find every currently available :free model, and add the models to Classic\'s model picker. No API key is needed to read the public catalog; using a model still requires the user\'s own OpenRouter key.',
+      desc: 'Fetch the live OpenRouter text-chat catalog with the user\\'s saved API key, find every currently available :free model, and add the models to Classic\\'s model picker.',
       schema: { type: 'object', properties: {} },
       run: async function () {
         try {
