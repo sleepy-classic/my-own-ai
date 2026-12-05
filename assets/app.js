@@ -181,7 +181,9 @@
       web_search: 'Searching the web',
       fetch_url: 'Reading a web source',
       generate_image: 'Generating an image asset',
-      scaffold: 'Preparing a project scaffold'
+      scaffold: 'Preparing a project scaffold',
+      discover_free_models: 'Refreshing the free model catalog',
+      inspect_public_api: 'Inspecting a public API endpoint'
     };
     if (labels[name]) return labels[name];
     var readable = String(name || 'tool').replace(/^mcp__/, '').replace(/[_-]+/g, ' ');
@@ -369,7 +371,7 @@
     var activeView = null;
     var activityView = null;
     try {
-      while (round < 10) {
+      while (round < 20) {
         round++;
         var view = newAssistantMsg(round === 1);
         activeView = view;
@@ -450,7 +452,7 @@
       }
       if (activityView && activityView.activity && !activityView.activity.finished) {
         finishActivity(activityView.activity, 'Cycle limit reached',
-          'Classic reached the 10-step action limit. Review the current result and send a follow-up to continue.',
+          'Classic reached the 20-step action limit. Review the current result and send a follow-up to continue.',
           'stopped');
       }
     } catch (e) {
