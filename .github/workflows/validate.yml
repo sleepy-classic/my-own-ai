@@ -38,7 +38,7 @@ jobs:
             'assets/workspace.js',
             'assets/app.js'
           ]) {
-            if (!new RegExp('src="' + file.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\if (!html.includes('src="' + file + '"')) {') + '(?:\\\\?[^" ]*)?"').test(html)) {
+            if (!html.includes('src="' + file)) {
               throw new Error('index.html does not load ' + file);
             }
           }
