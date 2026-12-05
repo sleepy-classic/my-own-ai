@@ -202,8 +202,6 @@
         var r = C.Workspace.scaffold(a.kind, a.name);
         return r.error ? bad(r.error) : ok(r.message);
       }
-    }
-
     },
     {
       name: 'discover_free_models',
