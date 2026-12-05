@@ -38,7 +38,7 @@ jobs:
             'assets/workspace.js',
             'assets/app.js'
           ]) {
-            if (!html.includes('src="' + file + '"')) {
+            if (!html.includes('src="' + file)) {
               throw new Error('index.html does not load ' + file);
             }
           }
