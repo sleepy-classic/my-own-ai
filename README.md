@@ -79,6 +79,26 @@ permissions and costs before approving; this is not a free no-signup route.
 key from [aistudio.google.com/api-keys](https://aistudio.google.com/api-keys), no card, and it
 supports tool calling, so Classic can build files with it.
 
+## Accounts and cloud profiles
+
+Classic now supports Supabase email/password accounts, optional Google OAuth, public profile cards
+(display name, username, bio and avatar), and private per-user cloud backups for conversations,
+workspace files, memory and non-secret settings. Provider API keys and Pollinations App Keys are
+deliberately excluded from cloud sync and remain in the current browser.
+
+The account backend is a separate Supabase project named `classic-ai` in Frankfurt. Its
+`profiles` and `user_data` tables use row-level security so each signed-in user can only change
+their own records. Avatar uploads use the `classic-avatars` storage bucket with per-user upload
+policies.
+
+**Google login setup:** In the Supabase Dashboard, open Authentication → Sign In / Providers →
+Google and enable Google. Create a Google OAuth Web client in Google Cloud, add the deployed site
+origin to Authorized JavaScript origins, add the Supabase Auth callback URL shown on the provider
+page to Authorized redirect URIs, and enter the Google client ID and secret in Supabase. In
+Authentication → URL Configuration, allow the deployed GitHub Pages URL
+(`https://sleepy-classic.github.io/my-own-ai/`) as a redirect URL. Email/password sign-in can be
+used without configuring Google OAuth.
+
 ## Who pays
 
 Classic is a static page: no server, no shared key, no account. Each visitor pastes their own key

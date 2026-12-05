@@ -15,7 +15,7 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261205-iphone-fix">
+<link rel="stylesheet" href="assets/classic.css?v=20261205-accounts">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -66,6 +66,7 @@
       <div class="tb-r">
         <div class="session-mark mono" aria-label="Private browser workspace"><span></span> LOCAL SESSION</div>
         <button class="chip mono" id="modelChip" title="Model">model</button>
+        <button class="chip mono account-chip" id="accountBtn" type="button">Sign in</button>
         <button class="iconbtn" id="themeBtn" title="Themes">
           <span class="ic" data-ic="palette"></span>
         </button>
@@ -259,5 +260,7 @@
 <script src="assets/tools.js?v=20261205-iphone-fix"></script>
 <script src="assets/workspace.js?v=20261205-iphone-fix"></script>
 <script src="assets/app.js?v=20261205-iphone-fix"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
+<script src="assets/auth.js?v=20261205-accounts"></script>
 </body>
 </html>
