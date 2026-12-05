@@ -55,6 +55,7 @@ without changing who it is.
 | Instant (Pollinations) | nothing at all — no account | **free**, ~1 request/45s, 100/day per IP, 1,500-token replies |
 | Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 | paid Anthropic key | $8/$40, $4/$20, $2/$10 per million tokens |
 | GPT-6.2 Astra / Sol | paid OpenAI key | $8/$40, $2/$10 per million tokens |
+| Groq GPT-OSS 120B / 20B / Qwen 3.8 | Groq key, free tier available | cheap: $0.17–$0.80 in / $0.36–$4.00 out per million |
 
 Everything else is free: static hosting (GitHub Pages or any file host), the built-in tools
 (Wikipedia index, the r.jina.ai reader, Pollinations images), and MCP servers — whatever those
@@ -63,6 +64,19 @@ servers themselves charge, usually nothing.
 **Nothing in Classic requires a paid model.** The free Gemini tier is the recommended path: a free
 key from [aistudio.google.com/api-keys](https://aistudio.google.com/api-keys), no card, and it
 supports tool calling, so Classic can build files with it.
+
+## Who pays
+
+Classic is a static page: no server, no shared key, no account. Each visitor pastes their own key
+and it stays in **their** browser, so their requests bill to **their** provider account. As the
+owner of a public copy, you pay nothing when other people use it.
+
+Hardcoding your own key into the page is the opposite: it ships to every visitor, is readable in
+the source, bills you for every request, and gets scraped within hours. Don't.
+
+If you want visitors to use Classic without a key of their own, the key has to live on a server:
+a small backend that holds it as an environment variable, with a per-IP daily cap and a spend
+limit. Then you do pay for the usage.
 
 ## Privacy
 

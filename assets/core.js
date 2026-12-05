@@ -134,6 +134,17 @@ window.C = window.C || {};
         { id: 'openai-fast', name: 'Free — no signup', note: 'instant · rate-limited · short replies', free: true }
       ]
     },
+    groq: {
+      label: 'Groq',
+      base: 'https://api.groq.com/openai/v1',
+      keys: 'https://console.groq.com/keys',
+      hint: 'Groq key, gsk_…',
+      models: [
+        { id: 'openai/gpt-oss-120b', name: 'GPT-OSS 120B', note: 'cheap and very fast · $0.33/$0.71 · ~500 tok/s' },
+        { id: 'openai/gpt-oss-20b', name: 'GPT-OSS 20B', note: 'cheapest fast model · $0.17/$0.36' },
+        { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8 27B', note: 'strong coder · $0.80/$4.00' }
+      ]
+    },
     custom: {
       label: 'Other',
       base: '',

@@ -917,6 +917,10 @@
     var sheet = openSheet();
     sheet.appendChild(C.el('h3', null, 'Settings'));
     sheet.appendChild(C.el('p', 'sd', 'Your key, model and data live in this browser only. Nothing is sent anywhere except to the provider you choose.'));
+    var who = C.el('p', 'mini');
+    who.style.margin = '-6px 0 2px';
+    who.textContent = 'On a public copy of this site, every visitor brings their own key and pays their own provider — you are never billed for them. Building your own key into the page would bill you for everyone and expose it to anyone who opens it.';
+    sheet.appendChild(who);
 
     sheet.appendChild(C.el('label', 'fl', 'Provider'));
     var provs = C.el('div', 'provs');
