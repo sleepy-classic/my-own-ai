@@ -1586,13 +1586,22 @@
      ============================================================ */
   function wire() {
     // Let modern mobile browsers resize the app to the visible viewport when the keyboard opens.
+    var chatInput = $('#in');
+    var chatInputFocused = false;
     function syncViewport() {
       var vv = window.visualViewport;
       var height = vv && vv.height ? vv.height : window.innerHeight;
       // Do not apply visualViewport.offsetTop to the fixed app. iOS Safari can
       // change that offset while focusing an input; applying it moves the whole
       // interface below the visible screen and leaves only the keyboard showing.
-      var keyboardOpen = !!(vv && window.innerHeight - vv.height > 120);
+      // iOS Safari can shrink innerHeight and visualViewport together, so their
+      // difference alone misses the keyboard. Require chat focus and compare
+      // the visual viewport with the physical screen's CSS-pixel height too.
+      var screenHeight = window.screen && window.screen.height ? window.screen.height : window.innerHeight;
+      var keyboardOpen = !!(chatInputFocused && (
+        (vv && vv.height < screenHeight * 0.78) ||
+        (vv && window.innerHeight - vv.height > 120)
+      ));
       var root = document.documentElement;
       root.style.setProperty('--app-height', Math.max(240, Math.round(height)) + 'px');
       root.style.setProperty('--app-top', '0px');
@@ -1607,15 +1616,18 @@
       // Scrolling the visual viewport must not reposition the fixed application.
       window.visualViewport.addEventListener('scroll', syncViewport, { passive: true });
     }
-    var chatInput = $('#in');
     if (chatInput) {
       chatInput.addEventListener('focus', function () {
+        chatInputFocused = true;
         syncViewport();
         setTimeout(syncViewport, 100);
         setTimeout(syncViewport, 350);
         setTimeout(syncViewport, 700);
       });
-      chatInput.addEventListener('blur', function () { setTimeout(syncViewport, 150); });
+      chatInput.addEventListener('blur', function () {
+        chatInputFocused = false;
+        setTimeout(syncViewport, 150);
+      });
     }
 
     $$('.railbtn[data-view]').forEach(function (b) {
