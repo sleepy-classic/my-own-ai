@@ -43,9 +43,23 @@ jobs:
               throw new Error('index.html does not load ' + file);
             }
           }
+          const path = require('node:path');
+          for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+            const asset = match[1].split('?')[0];
+            if (asset.startsWith('assets/') && !fs.existsSync(path.resolve(asset))) {
+              throw new Error('Missing local asset: ' + asset);
+            }
+          }
+          const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(m => m[1]);
+          if (new Set(ids).size !== ids.length) throw new Error('Duplicate HTML id found');
+          const app = fs.readFileSync('assets/app.js', 'utf8');
+          if (!app.includes("classList.add('keyboard-open')") ||
+              !app.includes("classList.remove('keyboard-open')")) {
+            throw new Error('Chat focus must explicitly open and close the mobile keyboard layout');
+          }
           const css = fs.readFileSync('assets/classic.css', 'utf8');
           const opens = (css.match(/{/g) || []).length;
           const closes = (css.match(/}/g) || []).length;
           if (opens !== closes) throw new Error('Unbalanced CSS braces: ' + opens + '/' + closes);
-          console.log('Static app checks passed.');
+          console.log('Static app and mobile keyboard checks passed.');
           NODE
