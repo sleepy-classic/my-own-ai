@@ -183,10 +183,14 @@ window.C = window.C || {};
     },
     openrouter: {
       label: 'OpenRouter',
+      // OpenRouter's free router selects an eligible free model per request.
+      // A user-owned OpenRouter key is still required for inference.
+
       base: 'https://openrouter.ai/api/v1',
       keys: 'https://openrouter.ai/keys',
       hint: 'OpenRouter key, sk-or-v1-…',
       models: [
+        { id: 'openrouter/free', name: 'OpenRouter Free Router', note: 'free · automatically routes to a free model that supports your request', free: true },
         { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', name: 'Nemotron 3 Ultra', note: 'free · NVIDIA · 550B MoE reasoning · 1M context · free endpoint logs data', free: true },
         { id: 'google/gemma-4-31b-it:free', name: 'Gemma 4 31B', note: 'free · Google · 262K context', free: true },
         { id: 'google/gemma-4-26b-a4b-it:free', name: 'Gemma 4 26B A4B', note: 'free · Google · fast mixture-of-experts · 262K', free: true },
