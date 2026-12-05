@@ -12,9 +12,11 @@ On iPhone: Safari → Share → Add to Home Screen.
 ## What it does
 
 **Chat, backed by a real model.** Anthropic, OpenAI, Google, DeepSeek and Groq, streamed token by
-token, with tool calling. Switch model from the bar above the chat — one tap, no settings. Each
-provider keeps its own key, so switching never loses one. The default is a **free** Gemini Flash
-model, and a Pollinations account connection for users who choose its balance-based BYOP flow.
+token, with tool calling. Every active response shows elapsed time and the current observable stage:
+connecting, receiving output, running a tool, returning to the model, or complete. This is execution
+status, not a transcript of private model reasoning. Switch models from the bar above the chat.
+Each provider keeps its own key. The default is a **free** Gemini Flash model; Pollinations is an
+optional account-connected BYOP route, not a no-signup tier.
 
 **A workspace, not a chat log.** Every file Classic writes lands in the Workspace panel with a live
 preview. Multi-file projects work: `index.html`, `style.css`, `app.js` are inlined and run together.
