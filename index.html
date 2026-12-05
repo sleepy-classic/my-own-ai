@@ -59,10 +59,11 @@
         <div class="orb sm" id="orb"></div>
         <div class="tb-txt">
           <div class="tk mono">CLASSIC</div>
-          <div class="ts mono" id="tbSub">one ai · everything builder</div>
+          <div class="ts mono" id="tbSub">private · adaptive workspace</div>
         </div>
       </div>
       <div class="tb-r">
+        <div class="session-mark mono" aria-label="Private browser workspace"><span></span> LOCAL SESSION</div>
         <button class="chip mono" id="modelChip" title="Model">model</button>
         <button class="iconbtn" id="themeBtn" title="Themes">
           <span class="ic" data-ic="palette"></span>
@@ -75,22 +76,26 @@
 
     <!-- CHAT -->
     <section class="view" id="v-chat">
-      <div class="modelbar" id="modelbar"></div>
-      <div class="thread" id="thread"></div>
+      <div class="modelbar-head">
+        <span><i class="model-live-dot"></i> MODEL NETWORK</span>
+        <span class="modelbar-hint mono">SELECT AN ENGINE</span>
+      </div>
+      <div class="modelbar" id="modelbar" aria-label="Choose a model"></div>
+      <div class="thread" id="thread" aria-label="Conversation"></div>
 
       <div class="composer-wrap">
         <div class="attach hide" id="attach"></div>
         <div class="modebar" id="modebar"></div>
         <form class="composer" id="composer" autocomplete="off">
-          <textarea id="in" rows="1" placeholder="Ask Classic to build something…" enterkeyhint="send"></textarea>
+          <textarea id="in" rows="1" placeholder="Ask Classic to build something…" aria-label="Message Classic" enterkeyhint="send"></textarea>
           <div class="cbtns">
-            <button type="button" class="iconbtn" id="pin" title="Attach files or photos">
+            <button type="button" class="iconbtn" id="pin" title="Attach files or photos" aria-label="Attach files or photos">
               <span class="ic" data-ic="clip"></span>
             </button>
-            <button type="button" class="iconbtn" id="mic" title="Speak">
+            <button type="button" class="iconbtn" id="mic" title="Speak" aria-label="Speak">
               <span class="ic" data-ic="mic"></span>
             </button>
-            <button type="submit" class="send" id="send" title="Send">
+            <button type="submit" class="send" id="send" title="Send" aria-label="Send message">
               <span class="ic" data-ic="up"></span>
             </button>
           </div>
@@ -220,7 +225,7 @@
     </div>
 
     <button class="btn wide" id="onGo">Enter Classic<span class="ic" data-ic="arrow"></span></button>
-    <p class="mini mono center">or <button class="linky" id="onSkip">look around without a key</button> — the free instant model needs no key, but it cannot run tools.</p>
+    <p class="mini mono center">or <button class="linky" id="onSkip">look around without connecting a model</button> — you can connect an AI provider later in Setup.</p>
   </div>
 </div>
 

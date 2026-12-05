@@ -12,9 +12,11 @@ On iPhone: Safari → Share → Add to Home Screen.
 ## What it does
 
 **Chat, backed by a real model.** Anthropic, OpenAI, Google, DeepSeek and Groq, streamed token by
-token, with tool calling. Switch model from the bar above the chat — one tap, no settings. Each
-provider keeps its own key, so switching never loses one. The default is a **free** Gemini Flash
-model, and there is a no-key instant path that needs no account at all.
+token, with tool calling. Every active response shows elapsed time and the current observable stage:
+connecting, receiving output, running a tool, returning to the model, or complete. This is execution
+status, not a transcript of private model reasoning. Switch models from the bar above the chat.
+Each provider keeps its own key. The default is a **free** Gemini Flash model; Pollinations is an
+optional account-connected BYOP route, not a no-signup tier.
 
 **A workspace, not a chat log.** Every file Classic writes lands in the Workspace panel with a live
 preview. Multi-file projects work: `index.html`, `style.css`, `app.js` are inlined and run together.
@@ -52,7 +54,7 @@ without changing who it is.
 | Path | Setup | Cost |
 | --- | --- | --- |
 | Gemini 3.8 Flash / 4 Hydrogen / 3.5 Flash-Lite — **the default** | free Google AI Studio key, no card | **free**, rate-limited |
-| Instant (Pollinations) | nothing at all — no account | **free**, ~1 request/45s, 100/day per IP, 1,500-token replies |
+| Pollinations (optional BYOP) | Register a public App Key at enter.pollinations.ai/keys; add the deployed site's exact redirect URI; connect via OAuth | Uses the approving account's balance. It is not a no-signup/free tier; the account owner must review permissions and costs before consent |
 | Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 | paid Anthropic key | $8/$40, $4/$20, $2/$10 per million tokens |
 | GPT-6.2 Astra / Sol | paid OpenAI key | $8/$40, $2/$10 per million tokens |
 | Groq GPT-OSS 120B / 20B / Qwen 3.8 | Groq key, free tier available | cheap: $0.17–$0.80 in / $0.36–$4.00 out per million |
@@ -63,9 +65,13 @@ without changing who it is.
 Nothing on Anthropic or OpenAI is free, and neither offers a free API tier — a Claude or ChatGPT
 subscription is a different product and does not cover API calls.
 
-Everything else is free: static hosting (GitHub Pages or any file host), the built-in tools
-(Wikipedia index, the r.jina.ai reader, Pollinations images), and MCP servers — whatever those
-servers themselves charge, usually nothing.
+Static hosting (GitHub Pages or any file host) and the built-in Wikipedia index and r.jina.ai
+reader do not require a paid hosting plan. MCP server costs, if any, depend on the server you connect.
+Pollinations text requests use OAuth authorization-code + PKCE. Register a public `pk_` App Key,
+then register the deployed site's exact callback URL (the app origin plus its path). Classic sends the
+App Key as OAuth `client_id`, keeps the temporary `sk_` access key in the current tab's
+`sessionStorage`, and never stores that secret in localStorage. The account owner must review
+permissions and costs before approving; this is not a free no-signup route.
 
 **Nothing in Classic requires a paid model.** The free Gemini tier is the recommended path: a free
 key from [aistudio.google.com/api-keys](https://aistudio.google.com/api-keys), no card, and it
@@ -86,9 +92,12 @@ limit. Then you do pay for the usage.
 
 ## Privacy
 
-Everything lives in your browser's localStorage: key, files, memory, thread. The only outbound
-requests are to the model provider you pick, plus whatever tools you invoke. No analytics, no
-account, no server of ours.
+Files, memory, conversation and regular provider keys live in this browser's localStorage.
+Pollinations' short-lived user-authorized key stays in sessionStorage for the current tab only;
+it is not written to localStorage or included in exported backups. Disconnecting removes it from
+this tab but does not revoke the issued provider key; revoke it in your Pollinations account.
+Outbound requests go directly to the provider you select and the tools you invoke. No analytics,
+no account or server is operated by Classic.
 
 ## Files
 
