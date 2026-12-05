@@ -1198,7 +1198,7 @@
     var save = C.el('button', 'btn', 'Save');
     save.onclick = function () {
       if (!p.oauth) C.setKey(S.cfg, S.cfg.provider, key.value.trim());
-      S.cfg.model = sel.value;
+      S.cfg.model = mid.value.trim() || sel.value;
       if (!p.oauth) S.cfg.base = base.value.trim();
       S.search = { provider: sp.value, key: skey.value.trim() };
       C.save('search', S.search);
