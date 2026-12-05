@@ -439,6 +439,11 @@
         S.turns.push({ role: 'tool', results: results });
         C.persist();
       }
+      if (activityView && activityView.activity && !activityView.activity.finished) {
+        finishActivity(activityView.activity, 'Cycle limit reached',
+          'Classic reached the 10-step action limit. Review the current result and send a follow-up to continue.',
+          'stopped');
+      }
     } catch (e) {
       // Reuse the current assistant message: don't leave a second empty typing bubble.
       var m = activeView || newAssistantMsg();
@@ -1471,7 +1476,7 @@
     window.addEventListener('resize', syncViewport, { passive: true });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewport, { passive: true });
 
-    $('.railbtn[data-view]').forEach(function (b) {
+    $( '.railbtn[data-view]' ).forEach(function (b) {
       b.onclick = function () { showView(b.dataset.view); };
     });
     $$('.railbtn[data-act]').forEach(function (b) {
