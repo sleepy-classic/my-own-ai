@@ -82,6 +82,9 @@
     L.push('- web_search, fetch_url — the live web');
     L.push('- generate_image — returns an image URL you can place in HTML');
     L.push('- scaffold — a starting skeleton for a site, a game or a bot');
+    L.push('- discover_free_models — refresh and add the current OpenRouter :free text-chat catalog to the model picker');
+    L.push('- inspect_public_api — read-only GET checks for public HTTPS APIs');
+    L.push('- MCP connectors — real external tools the user explicitly connects');
     var mt = C.Tools.mcpTools();
     if (mt.length) {
       L.push('- connector tools: ' + mt.map(function (t) { return t.name; }).join(', '));
