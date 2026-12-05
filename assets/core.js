@@ -214,8 +214,15 @@ window.C = window.C || {};
   C.keyFor = function (cfg) {
     // Pollinations issues a user-authorized secret key. Keep it in this tab only.
     if (cfg.provider === 'instant') {
-      try { return sessionStorage.getItem('classic2_pollinations_token') || ''; }
-      catch (e) { return ''; }
+      try {
+        var expiry = Number(sessionStorage.getItem('classic2_pollinations_expiry') || 0);
+        if (expiry && Date.now() >= expiry) {
+          sessionStorage.removeItem('classic2_pollinations_token');
+          sessionStorage.removeItem('classic2_pollinations_expiry');
+          return '';
+        }
+        return sessionStorage.getItem('classic2_pollinations_token') || '';
+      } catch (e) { return ''; }
     }
     if (cfg.keys && cfg.keys[cfg.provider]) return cfg.keys[cfg.provider];
     return cfg.key || '';
@@ -283,7 +290,7 @@ window.C = window.C || {};
   if (C.state.cfg.provider === 'instant' && C.state.cfg.model === 'openai-fast') {
     C.state.cfg.model = 'openai/gpt-5.4-nano';
   }
-  if (/text\\.pollinations\\.ai/.test(C.state.cfg.base || '')) C.state.cfg.base = '';
+  if (String(C.state.cfg.base || '').indexOf('text.pollinations.ai') >= 0) C.state.cfg.base = '';
 
   // anyone who never connected a key lands on the free path, not a paid default
   if (!C.state.cfg.key && C.state.cfg.provider === 'anthropic' && C.state.cfg.model === 'claude-fable-5-2') {
