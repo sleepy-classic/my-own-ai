@@ -28,6 +28,29 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Stamp cache-busting asset URLs
+        env:
+          BUILD_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          path = Path("index.html")
+          html = path.read_text(encoding="utf-8")
+          version = os.environ["BUILD_SHA"][:12]
+          pattern = r'((?:src|href)="assets/[^"?]+)(?:\?v=[^"]*)?"'
+          html, count = re.subn(
+              pattern,
+              lambda match: f'{match.group(1)}?v={version}"',
+              html,
+          )
+          if count < 1:
+              raise SystemExit("No local asset URLs were stamped")
+          path.write_text(html, encoding="utf-8")
+          print(f"Stamped {count} local asset URLs with build {version}")
+          PY
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
