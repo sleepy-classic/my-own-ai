@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1, viewport-fit=cover'>
+<meta name='apple-mobile-web-app-capable' content='yes'>
+<title>My Own AI</title>
+<style>
+:root{--bg:#0b0d17;--card:#161a2b;--text:#eef0ff;--mut:#8a90b5;--a:#7c5cff;--b:#22d3ee;--me:#2a2f4d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root{--bg:#f4f5ff;--card:#fff;--text:#14162b;--mut:#666c94;--me:#e4e6fb}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,'Segoe UI',sans-serif;display:flex;flex-direction:column}
+.hide{display:none!important}
+#setup{padding:24px 20px;max-width:480px;margin:0 auto;width:100%;overflow-y:auto}
+h1{font-size:26px;margin:0 0 4px;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+p.s{color:var(--mut);margin:0 0 20px}
+label{display:block;font-size:13px;color:var(--mut);margin:16px 0 6px}
+input,textarea{width:100%;background:var(--card);color:var(--text);border:1px solid transparent;border-radius:14px;padding:14px;font-size:16px;font-family:inherit;outline:none}
+input:focus,textarea:focus{border-color:var(--a)}
+textarea{min-height:80px;resize:none}
+details{margin-top:20px;color:var(--mut);font-size:14px}
+summary{cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card);color:var(--text);border:1px solid transparent;border-radius:999px;padding:10px 14px;font-size:14px;cursor:pointer}
+.chip.on{border-color:var(--a);background:linear-gradient(90deg,#7c5cff33,#22d3ee33)}
+.btn{width:100%;margin-top:24px;padding:16px;border:0;border-radius:14px;font-size:17px;font-weight:600;color:#fff;background:linear-gradient(90deg,var(--a),var(--b));cursor:pointer}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--card)}
+header b{font-size:18px}
+header small{color:var(--mut);display:block}
+.ib{background:var(--card);border:0;color:var(--text);border-radius:12px;padding:8px 12px;font-size:14px;cursor:pointer}
+#chat{flex:1;display:flex;flex-direction:column;min-height:0}
+#msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:11px 14px;border-radius:18px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word}
+.m.me{align-self:flex-end;background:var(--me);border-bottom-right-radius:6px}
+.m.ai{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px}
+.bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--card)}
+.bar input{flex:1;border-radius:999px;padding:12px 16px}
+.send{border:0;border-radius:999px;width:46px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;font-size:20px;cursor:pointer}
+.send:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<div id='setup'>
+  <h1>Create your AI</h1>
+  <p class='s'>Name it, pick its vibe, give it a job.</p>
+  <label>Name</label>
+  <input id='name' placeholder='e.g. Nova' maxlength='24'>
+  <label>Personality</label>
+  <div class='chips' id='vibes'></div>
+  <label>Its job (optional)</label>
+  <textarea id='job' placeholder='e.g. Help me study, fix my texts, plan my day...'></textarea>
+  <details id='conn'>
+    <summary>Connection (needed outside Claude)</summary>
+    <label>API base URL (OpenAI-compatible)</label>
+    <input id='url' placeholder='https://api.openai.com/v1'>
+    <label>API key (stored only in this browser)</label>
+    <input id='key' type='password' placeholder='sk-...'>
+    <label>Model</label>
+    <input id='model' placeholder='gpt-4o-mini'>
+  </details>
+  <button class='btn' id='go'>Start chatting</button>
+</div>
+
+<div id='chat' class='hide'>
+  <header>
+    <div><b id='title'></b><small id='sub'></small></div>
+    <div><button class='ib' id='clr'>Clear</button> <button class='ib' id='edit'>Edit</button></div>
+  </header>
+  <div id='msgs'></div>
+  <div class='bar'>
+    <input id='in' placeholder='Message...' autocomplete='off'>
+    <button class='send' id='send'>&#8593;</button>
+  </div>
+</div>
+
+<script>
+// ---- Config: edit these to remix ----
+const VIBES={Friendly:'warm, upbeat and friendly',Funny:'funny, witty and playful',Smart:'sharp, precise and insightful',Chill:'relaxed and casual, like a close friend',Futuristic:'a calm, futuristic AI from the year 2100',Coach:'a motivating, direct coach'};
+const $=id=>document.getElementById(id);
+let cfg={name:'',vibe:'Friendly',job:'',url:'',key:'',model:''},hist=[],busy=false;
+function load(){try{const c=JSON.parse(localStorage.getItem('myai_cfg')||'null');if(c)cfg=Object.assign(cfg,c);hist=JSON.parse(localStorage.getItem('myai_hist')||'[]')}catch(e){}}
+function save(){try{localStorage.setItem('myai_cfg',JSON.stringify(cfg));localStorage.setItem('myai_hist',JSON.stringify(hist.slice(-40)))}catch(e){}}
+function chips(){const w=$('vibes');w.textContent='';Object.keys(VIBES).forEach(v=>{const b=document.createElement('button');b.className='chip'+(cfg.vibe===v?' on':'');b.textContent=v;b.onclick=()=>{cfg.vibe=v;chips()};w.appendChild(b)})}
+function add(role,text){const d=document.createElement('div');d.className='m '+(role==='user'?'me':'ai');d.textContent=text;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;return d}
+function show(chat){$('setup').classList.toggle('hide',chat);$('chat').classList.toggle('hide',!chat)}
+function openChat(){$('title').textContent=cfg.name;$('sub').textContent=cfg.vibe+' AI';$('msgs').textContent='';
+  if(!hist.length)add('assistant','Hi, I am '+cfg.name+'. What is up?');
+  hist.forEach(m=>add(m.role,m.content));show(true)}
+function sys(){return 'You are '+cfg.name+', a personal AI assistant created by the user. Personality: '+VIBES[cfg.vibe]+'.'+(cfg.job?' Your main job: '+cfg.job+'.':'')+' Keep replies short and simple (1-4 sentences) unless asked for more. Always reply in the language the user writes in. You are '+cfg.name+'.'}
+
+// ---- AI adapter: swap this function to use any provider ----
+// msgs: [{role:'user'|'assistant', content}] ending on a user message.
+// Return the reply text. onText(partial) is optional.
+async function callAI(msgs,onText){
+  // 1) Inside a Claude artifact: use the built-in 'sample' capability (no key needed)
+  try{
+    if(window.claude&&window.claude.use){
+      const sample=await window.claude.use('sample');
+      if(sample){
+        const m=msgs.slice();m[0]={role:'user',content:'[Instructions: '+sys()+']\n\n'+m[0].content};
+        const r=await sample(m,{cache:false,modelTier:'quick',onText:({text})=>onText&&onText(text)});
+        return r.text;
+      }
+    }
+  }catch(e){if(e&&e.code==='not_granted')throw e}
+  // 2) Anywhere else: any OpenAI-compatible chat completions endpoint
+  if(!cfg.url||!cfg.key||!cfg.model)throw {code:'no_config'};
+  const res=await fetch(cfg.url.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model,messages:[{role:'system',content:sys()}].concat(msgs)})});
+  if(!res.ok)throw {code:'http',message:await res.text()};
+  const j=await res.json();
+  return j.choices[0].message.content;
+}
+
+async function send(){
+  const t=$('in').value.trim();if(!t||busy)return;
+  $('in').value='';hist.push({role:'user',content:t});add('user',t);
+  const bubble=add('assistant','...');busy=true;$('send').disabled=true;
+  try{
+    const msgs=hist.slice(-20).map(m=>({role:m.role,content:m.content}));
+    while(msgs.length&&msgs[0].role!=='user')msgs.shift();
+    const text=await callAI(msgs,x=>{bubble.textContent=x;$('msgs').scrollTop=1e9});
+    bubble.textContent=text;hist.push({role:'assistant',content:text});save();
+  }catch(e){
+    hist.pop();
+    bubble.textContent=e&&e.code==='no_config'?'No AI connected. Tap Edit and add an API URL, key and model.':'Something went wrong. Try again.';
+  }finally{busy=false;$('send').disabled=false}
+}
+$('go').onclick=()=>{cfg.name=$('name').value.trim()||'Nova';cfg.job=$('job').value.trim();cfg.url=$('url').value.trim();cfg.key=$('key').value.trim();cfg.model=$('model').value.trim();save();openChat()};
+$('edit').onclick=()=>{$('name').value=cfg.name;$('job').value=cfg.job;$('url').value=cfg.url;$('key').value=cfg.key;$('model').value=cfg.model;chips();show(false)};
+$('clr').onclick=()=>{hist=[];save();openChat()};
+$('send').onclick=send;
+$('in').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+load();chips();if(cfg.name){openChat()}
+</script>
+</body>
+</html>
