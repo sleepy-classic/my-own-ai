@@ -262,6 +262,7 @@ window.C = window.C || {};
       provider: 'google',
       key: '',
       base: '',
+      pollinationsAppKey: '',
       model: 'gemini-3.8-flash',
       temp: 0.7,
       maxTokens: 16000,
