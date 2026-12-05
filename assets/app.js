@@ -1605,7 +1605,7 @@
       input.value = "Walk me through connecting an AI provider and adding models to Classic one step at a time. Explain every term simply and wait for me after each step.";
       input.focus();
     };
-    $('.railbtn[data-act]').forEach(function (b) {
+    $$('.railbtn[data-act]').forEach(function (b) {
       b.onclick = function () { settings(); };
     });
 
