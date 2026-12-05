@@ -1587,13 +1587,27 @@
   function wire() {
     // Let modern mobile browsers resize the app to the visible viewport when the keyboard opens.
     function syncViewport() {
-      var height = window.visualViewport && window.visualViewport.height
-        ? window.visualViewport.height : window.innerHeight;
-      document.documentElement.style.setProperty('--app-height', Math.round(height) + 'px');
+      var vv = window.visualViewport;
+      var height = vv && vv.height ? vv.height : window.innerHeight;
+      var top = vv && typeof vv.offsetTop === 'number' ? vv.offsetTop : 0;
+      var keyboardOpen = !!(vv && window.innerHeight - vv.height > 140);
+      var root = document.documentElement;
+      root.style.setProperty('--app-height', Math.round(height) + 'px');
+      root.style.setProperty('--app-top', Math.max(0, Math.round(top)) + 'px');
+      root.classList.toggle('keyboard-open', keyboardOpen);
     }
     syncViewport();
     window.addEventListener('resize', syncViewport, { passive: true });
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewport, { passive: true });
+    window.addEventListener('orientationchange', syncViewport, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewport, { passive: true });
+      window.visualViewport.addEventListener('scroll', syncViewport, { passive: true });
+    }
+    var chatInput = $('#in');
+    if (chatInput) {
+      chatInput.addEventListener('focus', function () { setTimeout(syncViewport, 80); setTimeout(syncViewport, 300); });
+      chatInput.addEventListener('blur', function () { setTimeout(syncViewport, 80); });
+    }
 
     $$('.railbtn[data-view]').forEach(function (b) {
       b.onclick = function () { showView(b.dataset.view); };
