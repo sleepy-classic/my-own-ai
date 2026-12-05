@@ -48,8 +48,11 @@
   }
 
   /* Read a server-sent event stream, including its final unterminated frame. */
-  async function sse(url, init, onData) {
+  async function sse(url, init, onData, onStatus) {
     var res;
+    var host = '';
+    try { host = new URL(url).host; } catch (ignored) { }
+    if (onStatus) onStatus('connecting', 'Connecting securely to ' + (host || 'the selected provider') + '…');
     try {
       res = await fetch(url, init);
     } catch (e) {
@@ -72,6 +75,7 @@
       throw httpError(res.status, body);
     }
     if (!res.body || !res.body.getReader) throw new Error('This browser cannot read streaming responses.');
+    if (onStatus) onStatus('receiving', 'Connection established with ' + (host || 'provider') + ' · waiting for the first response chunk…');
 
     var reader = res.body.getReader();
     var dec = new TextDecoder();
@@ -251,7 +255,7 @@
       },
       body: JSON.stringify(body),
       signal: o.signal
-    }, onData);
+    }, onData, o.onStatus);
 
     var calls = [];
     blocks.forEach(function (b) {
@@ -334,7 +338,7 @@
         headers: headers,
         body: JSON.stringify(b),
         signal: o.signal
-      }, onData);
+      }, onData, o.onStatus);
     }
 
     try {
@@ -342,6 +346,7 @@
     } catch (e) {
       // Some OpenAI-compatible endpoints reject tool calling; retry once without tools.
       if (e && e.status === 400 && body.tools) {
+        if (o.onStatus) o.onStatus('retrying', 'This model declined tool calling · retrying as a regular chat request…');
         await attempt(false);
         o.noTools = true;
       } else {
