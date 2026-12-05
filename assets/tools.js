@@ -286,9 +286,9 @@
         var parsed;
         try { parsed = new URL(raw); } catch (e) { return bad('Enter a valid public HTTPS URL.'); }
         if (parsed.protocol !== 'https:' || parsed.username || parsed.password ||
-            /^(localhost|.*\\.local)$/i.test(parsed.hostname) ||
-            /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.)/.test(parsed.hostname) ||
-            parsed.hostname === '::1' || parsed.hostname === '[::1]') {
+            /^(localhost|.*\.local)$/i.test(parsed.hostname) ||
+            /^(127\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|169\.254\.)/.test(parsed.hostname) ||
+            parsed.hostname === '::1' || parsed.hostname === '[::1]' || /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(parsed.hostname) || parsed.hostname.indexOf(':') >= 0) {
           return bad('Only public HTTPS endpoints are allowed. Private/local hosts and embedded credentials are blocked.');
         }
         try {
@@ -296,7 +296,7 @@
             method: 'GET',
             headers: { accept: 'application/json, text/plain, */*' },
             cache: 'no-store',
-            redirect: 'follow'
+            redirect: 'error'
           });
           var type = res.headers.get('content-type') || 'unknown';
           var body = await res.text();
