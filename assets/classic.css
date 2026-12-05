@@ -1239,3 +1239,42 @@ input:focus,textarea:focus,select:focus{border-color:rgba(112,173,255,.55);box-s
  .guide-primary{width:100%;justify-content:center;text-align:center;line-height:1.35;padding:13px 15px}
  .guide-secondary{padding:8px 0}
 }
+
+
+/* ---------- iPhone layout correction ---------- */
+@media (max-width:760px) {
+  /* Six destinations must fit; never let the last item disappear off-screen. */
+  .rail { width:100%; min-width:0; overflow:hidden; }
+  .nav {
+    display:flex; width:100%; min-width:0; gap:3px;
+    justify-content:space-between; align-items:stretch;
+  }
+  .railbtn {
+    flex:1 1 0; width:auto; min-width:0; max-width:none;
+    padding:7px 1px 6px; gap:4px;
+  }
+  .railbtn .rl {
+    display:block; max-width:100%; font-size:clamp(7px,2vw,8px);
+    letter-spacing:.08em; white-space:nowrap; overflow:hidden;
+    text-overflow:clip;
+  }
+  .railbtn .ic { flex:0 0 19px; }
+  /* Model and task chips scroll horizontally instead of being cut off. */
+  .modelbar, .modebar {
+    display:flex; flex-wrap:nowrap; max-width:100%; min-width:0;
+    overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .modelbar::-webkit-scrollbar, .modebar::-webkit-scrollbar { display:none; }
+  .mchip, .mode { flex:0 0 auto; white-space:nowrap; }
+  /* Keep chat content inside the viewport and prevent long text from widening it. */
+  main, .view, .thread, .msg, .msg .body { min-width:0; max-width:100%; }
+  .thread { overflow-x:hidden; }
+  .md, .bubble { min-width:0; overflow-wrap:anywhere; }
+  .composer-wrap { min-width:0; }
+}
+@media (max-width:380px) {
+  .railbtn .rl { font-size:7px; letter-spacing:.04em; }
+  .railbtn .ic { width:17px; height:17px; flex-basis:17px; }
+  .nav { gap:1px; }
+}
