@@ -243,7 +243,7 @@
             C.state.cfg.modelDetails.openrouter[m.id] = {
               name: String(m.name || m.id).slice(0, 100),
               note: 'free · ' + (context ? Math.round(context / 1000) + 'K context · ' : '') +
-                (supportsTools ? 'tool calling supported' : 'chat only / tool support not listed'),
+                (supportsTools ? 'tool calling supported' : 'tool support not listed'),
               contextLength: context,
               tools: supportsTools,
               free: true
