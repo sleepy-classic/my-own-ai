@@ -1589,24 +1589,33 @@
     function syncViewport() {
       var vv = window.visualViewport;
       var height = vv && vv.height ? vv.height : window.innerHeight;
-      var top = vv && typeof vv.offsetTop === 'number' ? vv.offsetTop : 0;
-      var keyboardOpen = !!(vv && window.innerHeight - vv.height > 140);
+      // Do not apply visualViewport.offsetTop to the fixed app. iOS Safari can
+      // change that offset while focusing an input; applying it moves the whole
+      // interface below the visible screen and leaves only the keyboard showing.
+      var keyboardOpen = !!(vv && window.innerHeight - vv.height > 120);
       var root = document.documentElement;
-      root.style.setProperty('--app-height', Math.round(height) + 'px');
-      root.style.setProperty('--app-top', Math.max(0, Math.round(top)) + 'px');
+      root.style.setProperty('--app-height', Math.max(240, Math.round(height)) + 'px');
+      root.style.setProperty('--app-top', '0px');
       root.classList.toggle('keyboard-open', keyboardOpen);
     }
     syncViewport();
     window.addEventListener('resize', syncViewport, { passive: true });
     window.addEventListener('orientationchange', syncViewport, { passive: true });
+    window.addEventListener('pageshow', syncViewport, { passive: true });
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', syncViewport, { passive: true });
+      // Scrolling the visual viewport must not reposition the fixed application.
       window.visualViewport.addEventListener('scroll', syncViewport, { passive: true });
     }
     var chatInput = $('#in');
     if (chatInput) {
-      chatInput.addEventListener('focus', function () { setTimeout(syncViewport, 80); setTimeout(syncViewport, 300); });
-      chatInput.addEventListener('blur', function () { setTimeout(syncViewport, 80); });
+      chatInput.addEventListener('focus', function () {
+        syncViewport();
+        setTimeout(syncViewport, 100);
+        setTimeout(syncViewport, 350);
+        setTimeout(syncViewport, 700);
+      });
+      chatInput.addEventListener('blur', function () { setTimeout(syncViewport, 150); });
     }
 
     $$('.railbtn[data-view]').forEach(function (b) {
