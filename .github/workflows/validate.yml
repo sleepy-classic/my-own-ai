@@ -50,7 +50,7 @@ jobs:
               throw new Error('Missing local asset: ' + asset);
             }
           }
-          const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(m => m[1]);
+          const ids = [...html.matchAll(/(?:\s|^)id=["']([^"']+)["']/g)].map(m => m[1]);
           if (new Set(ids).size !== ids.length) throw new Error('Duplicate HTML id found');
           const app = fs.readFileSync('assets/app.js', 'utf8');
           if (!app.includes("classList.add('keyboard-open')") ||
