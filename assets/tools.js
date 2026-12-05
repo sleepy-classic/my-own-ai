@@ -213,8 +213,10 @@
       schema: { type: 'object', properties: {} },
       run: async function () {
         try {
+          var savedKey = C.keyFor({ provider: 'openrouter', keys: C.state.cfg.keys || {} });
+          if (!savedKey) return bad('Connect your own OpenRouter API key in Settings first. The model catalog and model requests are provider services; Classic does not supply a shared key.');
           var res = await fetch('https://openrouter.ai/api/v1/models?output_modalities=text', {
-            headers: { accept: 'application/json' },
+            headers: { accept: 'application/json', authorization: 'Bearer ' + savedKey },
             cache: 'no-store'
           });
           if (!res.ok) return bad('OpenRouter model catalog returned HTTP ' + res.status + '.');
