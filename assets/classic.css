@@ -1370,129 +1370,75 @@ input:focus,textarea:focus,select:focus{border-color:rgba(112,173,255,.55);box-s
 }
 
 
-/* ---------- iOS visual viewport + keyboard layout ---------- */
+/* ---------- iOS Home Screen keyboard layout (single source of truth) ---------- */
 @media (max-width:760px) {
   .app {
-    top: 0 !important;
-    left: 0;
-    right: 0;
-    bottom: auto;
-    height: var(--app-height, 100dvh);
-    min-height: 0;
-    overflow: hidden;
+    position:fixed !important;
+    inset:0 0 auto 0 !important;
+    height:var(--app-height, 100dvh) !important;
+    min-height:0 !important;
+    max-height:none !important;
+    overflow:hidden !important;
   }
-  main, #v-chat { min-height: 0; min-width: 0; }
-  #v-chat { display:flex; flex-direction:column; }
-  #v-chat.hide { display:none; }
-  #thread { flex:1 1 0; min-height:0; }
-  .composer-wrap { flex:0 0 auto; }
-}
-@media (max-width:760px) {
-  /* Keep the document at its normal layout height. Only the fixed app follows
-     the visual viewport; resizing html/body as well causes iOS Safari to
-     double-apply the keyboard resize and can blank the page. */
-  html.keyboard-open, html.keyboard-open body {
-    min-height: 100%;
-    overflow: hidden;
-  }
-  html.keyboard-open .app {
-    top: 0 !important;
-    height: var(--app-height, 100dvh);
-    padding-bottom: 0;
-    grid-template-rows: minmax(0,1fr) 0;
-  }
-  html.keyboard-open .rail {
-    display:none !important;
-  }
-  html.keyboard-open .composer-wrap {
-    padding-bottom: 8px;
-    background:var(--bg);
-  }
-  html.keyboard-open .thread {
-    padding-bottom: 8px;
-  }
-  html.keyboard-open .composer textarea {
-    max-height: min(28vh, 180px);
-  }
-}
-
-
-/* ---------- iOS keyboard focus detection fallback ---------- */
-@media (max-width:760px) {
-  html.keyboard-open .app {
-    grid-template-rows:minmax(0,1fr) 0 !important;
-  }
-  html.keyboard-open .rail {
-    display:none !important;
-    visibility:hidden !important;
-    pointer-events:none !important;
-  }
-  html.keyboard-open main,
-  html.keyboard-open #v-chat {
-    min-height:0;
-    height:100%;
-  }
-}
-
-
-/* ---------- iOS keyboard: CSS-native focus state ---------- */
-@media (max-width:760px) {
-  /* :has() is supported by current iOS Safari. Keep this independent of JS
-     focus handlers so the navigation cannot remain in the keyboard layout. */
-  .app:has(#in:focus) {
-    grid-template-columns:minmax(0,1fr) !important;
-    grid-template-rows:minmax(0,1fr) 0 !important;
-  }
-  .app:has(#in:focus) > .rail {
-    display:none !important;
-  }
-  .app:has(#in:focus) > main {
-    grid-column:1;
-    grid-row:1;
+  main, #v-chat {
     min-width:0;
     min-height:0;
-    height:100%;
   }
-  .app:has(#in:focus) #v-chat {
+  #v-chat {
     display:flex;
     flex-direction:column;
-    min-height:0;
     height:100%;
   }
-  .app:has(#in:focus) #thread {
-    flex:1 1 0;
+  #v-chat.hide { display:none; }
+  #thread {
+    flex:1 1 auto;
     min-height:0;
     overflow-y:auto;
   }
-  .app:has(#in:focus) .composer-wrap {
-    flex:0 0 auto;
-    padding-bottom:max(8px, env(safe-area-inset-bottom, 0px));
-  }
-}
-
-
-/* ---------- iOS Home Screen standalone keyboard viewport ---------- */
-/* Standalone iOS web apps do not always resize the layout viewport when the
-   software keyboard opens. app.js measures visualViewport.height; consume
-   that measurement here instead of leaving the fixed app behind the keyboard. */
-@media (max-width:760px) {
-  .app {
-    top:0 !important;
-    bottom:auto !important;
-    height:var(--app-height, 100dvh) !important;
-    min-height:0 !important;
-    max-height:var(--app-height, 100dvh) !important;
-  }
+  html.keyboard-open .app,
   .app:has(#in:focus) {
-    height:var(--app-height, 100dvh) !important;
-    max-height:var(--app-height, 100dvh) !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    grid-template-rows:minmax(0,1fr) !important;
   }
+  html.keyboard-open .app > .rail,
+  .app:has(#in:focus) > .rail {
+    display:none !important;
+  }
+  html.keyboard-open .app > main,
   .app:has(#in:focus) > main {
-    min-height:0 !important;
-    overflow:hidden !important;
+    grid-column:1;
+    grid-row:1;
+    height:100%;
+    min-height:0;
+    overflow:hidden;
   }
+  html.keyboard-open #v-chat,
   .app:has(#in:focus) #v-chat {
-    min-height:0 !important;
-    overflow:hidden !important;
+    display:flex;
+    height:100%;
+    min-height:0;
+    overflow:hidden;
+  }
+  html.keyboard-open .composer-wrap,
+  .app:has(#in:focus) .composer-wrap {
+    position:fixed;
+    z-index:20;
+    left:0;
+    right:0;
+    bottom:var(--keyboard-inset, 0px);
+    width:100%;
+    max-width:none;
+    margin:0;
+    padding:0 10px 8px;
+    background:var(--bg);
+  }
+  html.keyboard-open #thread,
+  .app:has(#in:focus) #thread {
+    padding-bottom:170px;
+    scroll-padding-bottom:170px;
+  }
+  html.keyboard-open .composer textarea,
+  .app:has(#in:focus) .composer textarea {
+    max-height: min(28vh, 180px);
   }
 }
