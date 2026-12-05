@@ -1419,6 +1419,16 @@
     }
   }
 
+  // Called after cloud state is restored; repaint views without a full-page reload.
+  C.onCloudDataLoaded = function () {
+    renderThread();
+    renderModes();
+    renderModelBar();
+    renderFiles();
+    refreshPreview();
+    updateChip();
+  };
+
   // Built-in tools call this after updating the persisted live model catalog.
   C.onModelsChanged = function () {
     renderModelBar();
