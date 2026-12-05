@@ -3,7 +3,6 @@
 <head>
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1, viewport-fit=cover'>
-<meta name='apple-mobile-web-app-capable' content='yes'>
 <title>My Own AI</title>
 <style>
 :root{--bg:#0b0d17;--card:#161a2b;--text:#eef0ff;--mut:#8a90b5;--a:#7c5cff;--b:#22d3ee;--me:#2a2f4d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -12,32 +11,48 @@
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,'Segoe UI',sans-serif;display:flex;flex-direction:column}
 .hide{display:none!important}
-#setup{padding:24px 20px;max-width:480px;margin:0 auto;width:100%;overflow-y:auto}
+#setup,#brain{padding:24px 20px;max-width:520px;margin:0 auto;width:100%;overflow-y:auto}
+#brain{position:fixed;inset:0;background:var(--bg);z-index:9;max-width:none;padding-top:calc(24px + env(safe-area-inset-top,0px))}
+#brain>div{max-width:520px;margin:0 auto}
 h1{font-size:26px;margin:0 0 4px;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
-p.s{color:var(--mut);margin:0 0 20px}
+p.s,#upst{color:var(--mut);margin:0 0 12px;font-size:14px}
 label{display:block;font-size:13px;color:var(--mut);margin:16px 0 6px}
 input,textarea{width:100%;background:var(--card);color:var(--text);border:1px solid transparent;border-radius:14px;padding:14px;font-size:16px;font-family:inherit;outline:none}
 input:focus,textarea:focus{border-color:var(--a)}
-textarea{min-height:80px;resize:none}
+textarea{min-height:110px;resize:vertical}
 details{margin-top:20px;color:var(--mut);font-size:14px}
 summary{cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--card);color:var(--text);border:1px solid transparent;border-radius:999px;padding:10px 14px;font-size:14px;cursor:pointer}
 .chip.on{border-color:var(--a);background:linear-gradient(90deg,#7c5cff33,#22d3ee33)}
-.btn{width:100%;margin-top:24px;padding:16px;border:0;border-radius:14px;font-size:17px;font-weight:600;color:#fff;background:linear-gradient(90deg,var(--a),var(--b));cursor:pointer}
-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--card)}
+.btn{width:100%;margin-top:14px;padding:16px;border:0;border-radius:14px;font-size:17px;font-weight:600;color:#fff;background:linear-gradient(90deg,var(--a),var(--b));cursor:pointer}
+.btn.g{background:var(--card);color:var(--text)}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--card)}
 header b{font-size:18px}
 header small{color:var(--mut);display:block}
-.ib{background:var(--card);border:0;color:var(--text);border-radius:12px;padding:8px 12px;font-size:14px;cursor:pointer}
+.l{display:flex;align-items:center}
+.orb{width:34px;height:34px;border-radius:50%;margin-right:10px;background:radial-gradient(circle at 30% 30%,var(--b),var(--a))}
+.orb.think{animation:p .8s infinite alternate}
+@keyframes p{to{transform:scale(1.25);filter:brightness(1.4)}}
+.ib{background:var(--card);border:0;color:var(--text);border-radius:12px;padding:8px 11px;font-size:14px;cursor:pointer}
 #chat{flex:1;display:flex;flex-direction:column;min-height:0}
-#msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
-.m{max-width:85%;padding:11px 14px;border-radius:18px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word}
+#msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:92%;padding:11px 14px;border-radius:18px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word}
 .m.me{align-self:flex-end;background:var(--me);border-bottom-right-radius:6px}
-.m.ai{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px}
-.bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--card)}
-.bar input{flex:1;border-radius:999px;padding:12px 16px}
-.send{border:0;border-radius:999px;width:46px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;font-size:20px;cursor:pointer}
+.m.ai{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px;min-width:0}
+.ph{max-width:100%;max-height:200px;border-radius:10px;display:block;margin-bottom:6px}
+.code{background:#0007;color:#e8eaff;border-radius:12px;margin:8px 0;overflow:hidden;white-space:normal}
+.code .h{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 12px;font-size:12px;color:#9aa0c8}
+pre{margin:0;padding:10px 12px;overflow-x:auto;font-size:12.5px;white-space:pre}
+iframe{width:100%;height:340px;border:0;background:#fff;display:block}
+.fb{margin-top:6px;white-space:normal}
+.fb button{background:none;border:0;font-size:15px;opacity:.6;cursor:pointer;padding:2px 6px}
+#att{display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px 0}
+.bar{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--card);align-items:center}
+.bar input{flex:1;border-radius:999px;padding:12px 16px;min-width:0}
+.send{border:0;border-radius:999px;width:46px;height:46px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;font-size:20px;cursor:pointer;flex:none}
 .send:disabled{opacity:.5}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:14px}
 </style>
 </head>
 <body>
@@ -49,12 +64,12 @@ header small{color:var(--mut);display:block}
   <label>Personality</label>
   <div class='chips' id='vibes'></div>
   <label>Its job (optional)</label>
-  <textarea id='job' placeholder='e.g. Help me study, fix my texts, plan my day...'></textarea>
-  <details id='conn'>
-    <summary>Connection (needed outside Claude)</summary>
+  <textarea id='job' style='min-height:80px' placeholder='e.g. Help me study, build games, plan my day...'></textarea>
+  <details>
+    <summary>Connection (only needed outside Claude)</summary>
     <label>API base URL (OpenAI-compatible)</label>
     <input id='url' placeholder='https://api.openai.com/v1'>
-    <label>API key (stored only in this browser)</label>
+    <label>API key (stays in this browser)</label>
     <input id='key' type='password' placeholder='sk-...'>
     <label>Model</label>
     <input id='model' placeholder='gpt-4o-mini'>
@@ -64,74 +79,145 @@ header small{color:var(--mut);display:block}
 
 <div id='chat' class='hide'>
   <header>
-    <div><b id='title'></b><small id='sub'></small></div>
-    <div><button class='ib' id='clr'>Clear</button> <button class='ib' id='edit'>Edit</button></div>
+    <div class='l'><div class='orb' id='orb'></div><div><b id='title'></b><small id='sub'></small></div></div>
+    <div><button class='ib' id='spk'>🔇</button> <button class='ib' id='br'>🧠</button> <button class='ib' id='edit'>✎</button> <button class='ib' id='clr'>🗑</button></div>
   </header>
   <div id='msgs'></div>
+  <div id='att' class='hide'></div>
   <div class='bar'>
+    <button class='ib' id='pin'>📎</button>
+    <button class='ib' id='mic'>🎤</button>
     <input id='in' placeholder='Message...' autocomplete='off'>
     <button class='send' id='send'>&#8593;</button>
   </div>
+  <input type='file' id='file' class='hide' multiple accept='image/*,.txt,.md,.js,.ts,.jsx,.json,.html,.css,.py,.csv,.java,.c,.cpp,.go,.rs,.sh,.sql,.xml,.yml,.yaml'>
 </div>
 
+<div id='brain' class='hide'><div>
+  <h1>Brain</h1>
+  <p class='s'>What your AI remembers, learned, and how it upgraded itself.</p>
+  <div id='bl'></div>
+  <label>Upgraded instructions (editable)</label>
+  <textarea id='evo' placeholder='Empty. Tap Upgrade myself to let it write its own.'></textarea>
+  <p id='upst'></p>
+  <button class='btn' id='up'>⚡ Upgrade myself</button>
+  <button class='btn g' id='sv'>Save instructions</button>
+  <button class='btn g' id='rv'>Revert to previous</button>
+  <button class='btn g' id='bx'>Close</button>
+</div></div>
+
 <script>
-// ---- Config: edit these to remix ----
-const VIBES={Friendly:'warm, upbeat and friendly',Funny:'funny, witty and playful',Smart:'sharp, precise and insightful',Chill:'relaxed and casual, like a close friend',Futuristic:'a calm, futuristic AI from the year 2100',Coach:'a motivating, direct coach'};
-const $=id=>document.getElementById(id);
-let cfg={name:'',vibe:'Friendly',job:'',url:'',key:'',model:''},hist=[],busy=false;
-function load(){try{const c=JSON.parse(localStorage.getItem('myai_cfg')||'null');if(c)cfg=Object.assign(cfg,c);hist=JSON.parse(localStorage.getItem('myai_hist')||'[]')}catch(e){}}
-function save(){try{localStorage.setItem('myai_cfg',JSON.stringify(cfg));localStorage.setItem('myai_hist',JSON.stringify(hist.slice(-40)))}catch(e){}}
-function chips(){const w=$('vibes');w.textContent='';Object.keys(VIBES).forEach(v=>{const b=document.createElement('button');b.className='chip'+(cfg.vibe===v?' on':'');b.textContent=v;b.onclick=()=>{cfg.vibe=v;chips()};w.appendChild(b)})}
-function add(role,text){const d=document.createElement('div');d.className='m '+(role==='user'?'me':'ai');d.textContent=text;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;return d}
-function show(chat){$('setup').classList.toggle('hide',chat);$('chat').classList.toggle('hide',!chat)}
-function openChat(){$('title').textContent=cfg.name;$('sub').textContent=cfg.vibe+' AI';$('msgs').textContent='';
-  if(!hist.length)add('assistant','Hi, I am '+cfg.name+'. What is up?');
-  hist.forEach(m=>add(m.role,m.content));show(true)}
-function sys(){return 'You are '+cfg.name+', a personal AI assistant created by the user. Personality: '+VIBES[cfg.vibe]+'.'+(cfg.job?' Your main job: '+cfg.job+'.':'')+' Keep replies short and simple (1-4 sentences) unless asked for more. Always reply in the language the user writes in. You are '+cfg.name+'.'}
+const V={Friendly:'warm, upbeat and friendly',Funny:'funny, witty and playful',Smart:'sharp, precise and insightful',Chill:'relaxed and casual, like a close friend',Futuristic:'a calm futuristic AI from the year 2100',Coach:'a motivating, direct coach',Coder:'an expert senior programmer: write clean, complete, working code and explain briefly. When asked for an app, game or page, output ONE complete self-contained HTML file (CSS and JS inline) in a single html code block so it can run in the preview'};
+const $=i=>document.getElementById(i),NL=String.fromCharCode(10);
+const L=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const S=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let cfg=Object.assign({name:'',vibe:'Friendly',job:'',evo:'',url:'',key:'',model:'',speak:false},L('myai_cfg',{})),hist=L('myai_hist',[]),mem=L('myai_mem',[]),les=L('myai_les',[]),ver=L('myai_ver',[]),att=[],busy=false;
+const save=()=>{S('myai_cfg',cfg);S('myai_hist',hist.slice(-40));S('myai_mem',mem);S('myai_les',les);S('myai_ver',ver)};
+const clean=x=>x.split('[[remember:')[0];
+function take(t){let o='',i=0;for(;;){const a=t.indexOf('[[remember:',i);if(a<0){o+=t.slice(i);break}const b=t.indexOf(']]',a);o+=t.slice(i,a);if(b<0)break;const f=t.slice(a+11,b).trim();if(f&&!mem.includes(f)){mem.push(f);mem=mem.slice(-30)}i=b+2}return o.trim()}
+function addLesson(s){s=(s||'').trim();if(s&&!les.includes(s)){les.push(s);les=les.slice(-20);save()}}
 
-// ---- AI adapter: swap this function to use any provider ----
-// msgs: [{role:'user'|'assistant', content}] ending on a user message.
-// Return the reply text. onText(partial) is optional.
-async function callAI(msgs,onText){
-  // 1) Inside a Claude artifact: use the built-in 'sample' capability (no key needed)
-  try{
-    if(window.claude&&window.claude.use){
-      const sample=await window.claude.use('sample');
-      if(sample){
-        const m=msgs.slice();m[0]={role:'user',content:'[Instructions: '+sys()+']\n\n'+m[0].content};
-        const r=await sample(m,{cache:false,modelTier:'quick',onText:({text})=>onText&&onText(text)});
-        return r.text;
-      }
-    }
-  }catch(e){if(e&&e.code==='not_granted')throw e}
-  // 2) Anywhere else: any OpenAI-compatible chat completions endpoint
+// ---- Prompt: edit to remix ----
+function sys(){return 'You are '+cfg.name+', a personal AI the user created. Personality: '+V[cfg.vibe]+'.'+(cfg.job?' Your job: '+cfg.job+'.':'')+(cfg.evo?' Your self-upgraded instructions: '+cfg.evo:'')+(mem.length?' Things you know about the user: '+mem.join('; ')+'.':'')+(les.length?' Lessons from past mistakes, always follow them: '+les.join('; ')+'.':'')+' Keep replies short and simple unless writing code or asked for more. Reply in the language the user writes in. Put code in fenced blocks with a language tag. Test code mentally before giving it. If the user shares a lasting fact about themselves, end your reply with [[remember: the fact]].'}
+
+// ---- AI adapter: the only place that talks to a model ----
+// msgs: [{role,content}] ending on user. imgs: [{url,blob}]. Returns reply text.
+async function callAI(msgs,onText,imgs,sy){
+  sy=sy||sys();imgs=imgs||[];
+  try{if(window.claude&&window.claude.use){const s=await window.claude.use('sample');if(s){
+    const m=msgs.map(x=>({role:x.role,content:x.content}));m[0].content='[Instructions: '+sy+']'+NL+NL+m[0].content;
+    const o={cache:false,onText:x=>onText&&onText(x.text)};if(imgs.length)o.images=imgs.map(i=>i.blob);
+    return (await s(m,o)).text}}}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))throw e}
   if(!cfg.url||!cfg.key||!cfg.model)throw {code:'no_config'};
-  const res=await fetch(cfg.url.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model,messages:[{role:'system',content:sys()}].concat(msgs)})});
-  if(!res.ok)throw {code:'http',message:await res.text()};
-  const j=await res.json();
-  return j.choices[0].message.content;
-}
+  const m=msgs.map(x=>({role:x.role,content:x.content}));
+  if(imgs.length){const l=m[m.length-1];l.content=[{type:'text',text:l.content}].concat(imgs.map(i=>({type:'image_url',image_url:{url:i.url}})))}
+  let u=cfg.url;while(u.endsWith('/'))u=u.slice(0,-1);
+  const r=await fetch(u+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model,messages:[{role:'system',content:sy}].concat(m)})});
+  if(!r.ok)throw {code:'http'};return (await r.json()).choices[0].message.content}
 
-async function send(){
-  const t=$('in').value.trim();if(!t||busy)return;
-  $('in').value='';hist.push({role:'user',content:t});add('user',t);
-  const bubble=add('assistant','...');busy=true;$('send').disabled=true;
-  try{
-    const msgs=hist.slice(-20).map(m=>({role:m.role,content:m.content}));
-    while(msgs.length&&msgs[0].role!=='user')msgs.shift();
-    const text=await callAI(msgs,x=>{bubble.textContent=x;$('msgs').scrollTop=1e9});
-    bubble.textContent=text;hist.push({role:'assistant',content:text});save();
-  }catch(e){
-    hist.pop();
-    bubble.textContent=e&&e.code==='no_config'?'No AI connected. Tap Edit and add an API URL, key and model.':'Something went wrong. Try again.';
-  }finally{busy=false;$('send').disabled=false}
-}
+// ---- Rendering: text + code blocks with Copy and live Run ----
+function render(el,t){el.textContent='';t.split('```').forEach((p,i)=>{
+  if(i%2===0){const x=i===0?p.trimStart():p.trim();if(x)el.appendChild(document.createTextNode(x));return}
+  const nl=p.indexOf(NL),lang=(nl>-1?p.slice(0,nl):'').trim().toLowerCase();let code=nl>-1?p.slice(nl+1):p;if(code.endsWith(NL))code=code.slice(0,-1);
+  const w=document.createElement('div');w.className='code';const h=document.createElement('div');h.className='h';
+  const sp=document.createElement('span');sp.textContent=lang||'code';h.appendChild(sp);const bs=document.createElement('span');
+  const b=(n,f)=>{const x=document.createElement('button');x.className='ib';x.textContent=n;x.onclick=()=>f(x);bs.appendChild(x);bs.appendChild(document.createTextNode(' '))};
+  b('Copy',x=>{try{navigator.clipboard.writeText(code)}catch(e){}x.textContent='Copied';setTimeout(()=>x.textContent='Copy',1200)});
+  const lc=code.trim().toLowerCase();
+  if(lang==='html'||lang==='svg'||lc.startsWith('<!doctype')||lc.startsWith('<html'))b('▶ Run',()=>run(w,code));
+  h.appendChild(bs);const pre=document.createElement('pre');pre.textContent=code;w.appendChild(h);w.appendChild(pre);el.appendChild(w)})}
+function run(w,code){let f=w.querySelector('iframe');if(f){f.remove();return}
+  f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');
+  f.srcdoc='<script>onerror=function(m,s,l){parent.postMessage({pe:m+` (line `+l+`)`},`*`)}'+'<'+'/script>'+code;w.appendChild(f)}
+addEventListener('message',e=>{if(!e.data||!e.data.pe)return;
+  const f=[...document.querySelectorAll('iframe')].find(x=>x.contentWindow===e.source);if(!f||f.dataset.err)return;f.dataset.err=1;
+  const b=document.createElement('button');b.className='ib';b.textContent='⚠ Crashed. Tap to auto-fix';
+  b.onclick=()=>{b.remove();addLesson('Double-check code for runtime errors before presenting it. Past crash: '+e.data.pe);$('in').value='The preview crashed with: '+e.data.pe+'. Fix it and give me the full corrected file.';send()};f.after(b)});
+
+function add(role,text,imgs){const d=document.createElement('div');d.className='m '+(role==='user'?'me':'ai');
+  (imgs||[]).forEach(u=>{const i=document.createElement('img');i.src=u;i.className='ph';d.appendChild(i)});
+  const s=document.createElement('div');d.appendChild(s);render(s,text);d._s=s;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;return d}
+
+// ---- Learning from feedback ----
+function fb(d,idx){const r=document.createElement('div');r.className='fb';
+  ['👍','👎'].forEach((e,k)=>{const b=document.createElement('button');b.textContent=e;b.onclick=async()=>{
+    r.textContent='Learning...';
+    try{const u=hist[idx-1]?hist[idx-1].content:'',a=hist[idx].content;
+      const rule=await callAI([{role:'user',content:'User message: '+u.slice(0,800)+' | Your reply: '+a.slice(0,1200)+' | The user gave this reply a '+(k?'thumbs down':'thumbs up')+'. Write ONE short rule (max 20 words) your future self should follow'+(k?' to avoid this mistake':' to keep doing what worked')+'. Output only the rule.'}],null,null,'You write short self-improvement rules.');
+      addLesson(rule.trim().replace(/^[-'`]+/,'').replace(/['`]+$/,''));r.textContent='Learned ✓'}catch(x){r.textContent='Could not learn'}};r.appendChild(b)});d.appendChild(r)}
+function say(t){if(!cfg.speak||!window.speechSynthesis)return;let o='';t.split('```').forEach((p,i)=>{if(i%2===0)o+=p});speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(o))}
+
+// ---- Send ----
+async function send(){const t=$('in').value.trim();if((!t&&!att.length)||busy)return;
+  const files=att.filter(a=>a.txt),imgs=att.filter(a=>a.url);
+  let c=t+files.map(f=>NL+NL+'[File: '+f.name+']'+NL+f.txt).join('');if(!c.trim())c='Look at the attached photo.';
+  const shown=(t||'(attachment)')+att.map(a=>' 📎'+a.name).join('');
+  $('in').value='';att=[];strip();hist.push({role:'user',content:shown});add('user',shown,imgs.map(i=>i.url));
+  const b=add('assistant','...');busy=true;$('send').disabled=true;$('orb').classList.add('think');
+  try{const msgs=hist.slice(-16).map(m=>({role:m.role,content:m.content}));msgs[msgs.length-1].content=c;while(msgs[0].role!=='user')msgs.shift();
+    let tx=await callAI(msgs,x=>{render(b._s,clean(x));$('msgs').scrollTop=1e9},imgs);
+    tx=take(tx);render(b._s,tx);hist.push({role:'assistant',content:tx});fb(b,hist.length-1);say(tx);save()}
+  catch(e){hist.pop();render(b._s,e&&e.code==='no_config'?'No AI connected. Tap ✎ and add a connection.':e&&e.code==='not_granted'?'Allow AI access, then send again.':'Something went wrong. Try again.')}
+  finally{busy=false;$('send').disabled=false;$('orb').classList.remove('think')}}
+
+// ---- Files and photos ----
+$('pin').onclick=()=>$('file').click();
+$('file').onchange=async e=>{for(const f of e.target.files){try{
+  if(f.type.startsWith('image/')){const bm=await createImageBitmap(f),k=Math.min(1,1024/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    att.push({name:f.name,url:c.toDataURL('image/jpeg',.8),blob:await new Promise(r=>c.toBlob(r,'image/jpeg',.8))})}
+  else if(f.size<2e6)att.push({name:f.name,txt:(await f.text()).slice(0,12000)})}catch(x){}}
+  e.target.value='';strip()};
+function strip(){const s=$('att');s.textContent='';att.forEach((a,i)=>{const b=document.createElement('button');b.className='chip';b.textContent='📎 '+a.name+' ✕';b.onclick=()=>{att.splice(i,1);strip()};s.appendChild(b)});s.classList.toggle('hide',!att.length)}
+
+// ---- Voice ----
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)$('mic').classList.add('hide');
+$('mic').onclick=()=>{try{const r=new SR();r.onresult=e=>{$('in').value=e.results[0][0].transcript;send()};r.start()}catch(e){}};
+$('spk').onclick=()=>{cfg.speak=!cfg.speak;$('spk').textContent=cfg.speak?'🔊':'🔇';if(!cfg.speak&&window.speechSynthesis)speechSynthesis.cancel();save()};
+
+// ---- Brain: memory, lessons, self-upgrade ----
+function brain(){$('brain').classList.remove('hide');const f=$('bl');f.textContent='';
+  [['Memory',mem],['Lessons learned',les]].forEach(([t,arr])=>{const h=document.createElement('label');h.textContent=t+' ('+arr.length+')';f.appendChild(h);
+    arr.forEach((x,i)=>{const r=document.createElement('div');r.className='row';const s=document.createElement('span');s.textContent=x;const b=document.createElement('button');b.className='ib';b.textContent='✕';b.onclick=()=>{arr.splice(i,1);save();brain()};r.appendChild(s);r.appendChild(b);f.appendChild(r)})});
+  $('evo').value=cfg.evo;$('upst').textContent=''}
+$('br').onclick=brain;$('bx').onclick=()=>$('brain').classList.add('hide');
+$('up').onclick=async()=>{$('upst').textContent='Thinking...';
+  try{const r=await callAI([{role:'user',content:'Your current instructions: '+(cfg.evo||cfg.job||'(none)')+NL+'Lessons: '+les.join('; ')+NL+'Memory: '+mem.join('; ')+NL+'Recent chat:'+NL+hist.slice(-12).map(m=>m.role+': '+m.content.slice(0,300)).join(NL)+NL+NL+'Rewrite your own instructions to serve this user better. Max 120 words, second person, concrete. Output only the instructions.'}],null,null,'You improve AI assistant instructions.');
+    $('evo').value=r.trim();$('upst').textContent='Review it, then tap Save instructions.'}catch(e){$('upst').textContent='Failed. Try again.'}};
+$('sv').onclick=()=>{if(cfg.evo)ver.push(cfg.evo);ver=ver.slice(-10);cfg.evo=$('evo').value.trim();save();$('upst').textContent='Saved ✓'};
+$('rv').onclick=()=>{cfg.evo=ver.pop()||'';$('evo').value=cfg.evo;save();$('upst').textContent='Reverted'};
+
+// ---- Setup and chat shell ----
+function chips(){const w=$('vibes');w.textContent='';Object.keys(V).forEach(v=>{const b=document.createElement('button');b.className='chip'+(cfg.vibe===v?' on':'');b.textContent=v;b.onclick=()=>{cfg.vibe=v;chips()};w.appendChild(b)})}
+function show(c){$('setup').classList.toggle('hide',c);$('chat').classList.toggle('hide',!c)}
+function openChat(){$('title').textContent=cfg.name;$('sub').textContent=cfg.vibe+' AI';$('spk').textContent=cfg.speak?'🔊':'🔇';$('msgs').textContent='';
+  if(!hist.length)add('assistant','Hi, I am '+cfg.name+'. Send me a message, a photo, or a file.');
+  hist.forEach((m,i)=>{const d=add(m.role,m.content);if(m.role==='assistant')fb(d,i)});show(true)}
 $('go').onclick=()=>{cfg.name=$('name').value.trim()||'Nova';cfg.job=$('job').value.trim();cfg.url=$('url').value.trim();cfg.key=$('key').value.trim();cfg.model=$('model').value.trim();save();openChat()};
 $('edit').onclick=()=>{$('name').value=cfg.name;$('job').value=cfg.job;$('url').value=cfg.url;$('key').value=cfg.key;$('model').value=cfg.model;chips();show(false)};
 $('clr').onclick=()=>{hist=[];save();openChat()};
-$('send').onclick=send;
-$('in').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
-load();chips();if(cfg.name){openChat()}
+$('send').onclick=send;$('in').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+chips();if(cfg.name)openChat();
 </script>
 </body>
 </html>
