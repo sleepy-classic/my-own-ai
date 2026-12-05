@@ -409,6 +409,10 @@
       if (!window.isSecureContext || !window.crypto || !crypto.subtle || !window.sessionStorage) {
         throw new Error('Pollinations sign-in requires HTTPS and a browser with secure PKCE support. Open Classic from its HTTPS site.');
       }
+      var appKey = String(C.state.cfg.pollinationsAppKey || '').trim();
+      if (!/^pk_[A-Za-z0-9_-]+$/.test(appKey)) {
+        throw new Error('Add your Pollinations public App Key (pk_…) in Setup before connecting. The app key identifies Classic; the consent screen still asks the account owner to approve access.');
+      }
       var verifier = randomToken(48);
       var state = randomToken(24);
       var digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
@@ -423,7 +427,9 @@
       }
       var params = new URLSearchParams({
         response_type: 'code',
+        client_id: appKey,
         redirect_uri: redirectUri,
+        scope: 'usage',
         state: state,
         code_challenge: challenge,
         code_challenge_method: 'S256',
@@ -472,6 +478,7 @@
           headers: { 'content-type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({
             grant_type: 'authorization_code',
+            client_id: String(C.state.cfg.pollinationsAppKey || '').trim(),
             code: code,
             redirect_uri: redirectUri,
             code_verifier: verifier
