@@ -1,42 +1,96 @@
-# My Own AI
+# Classic
 
-A tiny website where you create your own AI: pick a name, a personality, and a job, then chat. One HTML file, no build step, no dependencies. Built for phones.
+**One AI. Real tools. It builds.**
 
-## Features
+Classic is a personal AI that doesn't just talk about code — it writes files into a workspace,
+runs them in a live preview, and calls real tools. Ask for a website, a browser game, a Discord
+bot, a script, a plan. No build step, no framework, no server: static files you can host anywhere.
 
-- **Code blocks** with a Copy button
-- **Live preview**: HTML/JS the AI writes runs in a sandboxed frame (tap Run). If it crashes, tap to auto-fix.
-- **Coder personality** for programming help
-- **Files and photos**: attach text/code files and images (images are resized in the browser)
-- **Memory**: the AI saves lasting facts about you
-- **Learns from mistakes**: thumbs up/down turns into a short rule it follows from then on; crashes in previews add rules too
-- **Self-upgrade**: the Brain panel lets the AI rewrite its own instructions from your chats. You review and save, and you can revert.
-- **Voice**: speech input and spoken replies (browser support varies)
+Open `index.html`, or host it with GitHub Pages (Settings → Pages → deploy from `main` / root).
+On iPhone: Safari → Share → Add to Home Screen.
 
-Everything is stored in your browser's localStorage. Nothing is sent anywhere except to the AI endpoint you configure.
+## What it does
 
-## Use it
+**Chat, backed by a real model.** Anthropic, OpenAI or Google, streamed token by token, with tool
+calling. The default is a **free** Gemini Flash model on Google's free tier, and there is a no-key
+instant path that needs no account at all. Paid models — Claude Fable 5.2, GPT-6.2 Astra — are one
+tap away and labelled `paid` wherever they appear.
 
-1. Open `index.html` in a browser, or host with GitHub Pages (Settings > Pages > Deploy from branch > `main` / root).
-2. Name your AI and pick a vibe.
-3. Under **Connection**, add any OpenAI-compatible API (base URL, key, model). Vision needs a vision-capable model.
+**A workspace, not a chat log.** Every file Classic writes lands in the Workspace panel with a live
+preview. Multi-file projects work: `index.html`, `style.css`, `app.js` are inlined and run together.
+Edit any file by hand, export the whole thing as a `.zip`.
 
-Inside a Claude artifact no key is needed; it uses the built-in `sample` capability.
+**Built-in plugins that actually do something.**
 
-On iPhone: Safari > Share > Add to Home Screen.
+| Plugin | What it really does |
+| --- | --- |
+| Write / read / list / delete files | The workspace the AI builds into |
+| Web search | Wikipedia index free; Tavily or Brave key for the full web |
+| Read the web | Fetches any URL as readable text, through r.jina.ai |
+| Image generation | Returns a real image URL the AI can drop into HTML |
+| Scaffolds | Working starters: website, canvas game, discord.js v14 bot |
 
-## Remix it (humans and AI agents)
+**Real MCP connectors.** Add any remote MCP server over https, with an auth header. Classic runs
+`initialize`, `tools/list` and `tools/call` itself, straight from your browser, and hands the tools
+to the model. Nothing is proxied through anyone.
 
-- `V`: personalities. `sys()`: builds the system prompt (including memory, lessons, upgraded instructions).
-- `callAI(msgs, onText, imgs, sys)`: the only place that talks to a model. Swap it for Anthropic, Gemini, Ollama, etc.
-- `render()`: text and code block rendering. `run()`: sandboxed live preview.
-- Storage keys: `myai_cfg`, `myai_hist`, `myai_mem`, `myai_les`, `myai_ver`.
+**It builds three kinds of things well.**
 
-See `AGENTS.md` for rules for AI coding agents.
+- *Websites* — complete, responsive, real copy, previewed live.
+- *Games* — a real `requestAnimationFrame` loop, pointer and keyboard, score, restart.
+- *Discord bots* — `discord.js` v14, slash commands, `.env`, a README with the exact run steps.
+  (A bot runs on Node, not in a browser: export the zip and host it.)
 
-## Ideas
+**It remembers.** Facts about you, rules learned from your thumbs up/down, and standing
+instructions you can edit or have Classic rewrite from your own transcript (Mind → Refine).
 
-Streaming, markdown rendering, multiple saved AIs, phone remote via URL schemes and Shortcuts, PWA offline mode, web search tool.
+**Modes.** Auto, Website, Game, Discord bot, Research, Writing — each reshapes how Classic works
+without changing who it is.
+
+## What it costs
+
+| Path | Setup | Cost |
+| --- | --- | --- |
+| Gemini 3.8 Flash / 4 Hydrogen / 3.5 Flash-Lite — **the default** | free Google AI Studio key, no card | **free**, rate-limited |
+| Instant (Pollinations) | nothing at all — no account | **free**, ~1 request/45s, 100/day per IP, 1,500-token replies |
+| Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 | paid Anthropic key | $8/$40, $4/$20, $2/$10 per million tokens |
+| GPT-6.2 Astra / Sol | paid OpenAI key | $8/$40, $2/$10 per million tokens |
+
+Everything else is free: static hosting (GitHub Pages or any file host), the built-in tools
+(Wikipedia index, the r.jina.ai reader, Pollinations images), and MCP servers — whatever those
+servers themselves charge, usually nothing.
+
+**Nothing in Classic requires a paid model.** The free Gemini tier is the recommended path: a free
+key from [aistudio.google.com/api-keys](https://aistudio.google.com/api-keys), no card, and it
+supports tool calling, so Classic can build files with it.
+
+## Privacy
+
+Everything lives in your browser's localStorage: key, files, memory, thread. The only outbound
+requests are to the model provider you pick, plus whatever tools you invoke. No analytics, no
+account, no server of ours.
+
+## Files
+
+```
+index.html              shell
+assets/classic.css      design system — void black, aurora, glass
+assets/core.js          state, storage, icons, markdown renderer
+assets/providers.js     streaming adapters + tool calls (Anthropic / OpenAI-compatible)
+assets/tools.js         built-in plugins + remote MCP client
+assets/workspace.js     virtual files, preview assembly, zip writer (no deps)
+assets/app.js           views, agent loop, panels, command palette
+```
+
+## Remix it
+
+- `systemPrompt()` in `assets/app.js` — the brain. Edit to change how Classic works.
+- `MODES` / `PLAYBOOK` — task shapes. Add your own.
+- `C.PROVIDERS` in `assets/core.js` — models and endpoints.
+- `C.Providers.run()` in `assets/providers.js` — the only place a model is called.
+- `C.Tools.builtins` in `assets/tools.js` — add a plugin: name, schema, `run()`.
+
+Storage keys are prefixed `classic2_`.
 
 ## License
 

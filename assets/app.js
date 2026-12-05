@@ -1,0 +1,1281 @@
+/* ============================================================
+   classic / app — views, chat, agent loop, panels
+   ============================================================ */
+(function (C) {
+  'use strict';
+
+  var S = C.state;
+  S.off = C.load('off', {});
+  S.search = C.load('search', { provider: '', key: '' });
+  S.speak = !!S.cfg.speak;
+
+  var busy = false, controller = null, att = [];
+  var $ = C.$, $$ = C.$$;
+
+  function un(v) { return v == null ? '' : String(v); }
+  function scrollBottom(force) {
+    var t = $('#thread');
+    if (!t) return;
+    if (force || t.scrollHeight - t.scrollTop - t.clientHeight < 260) t.scrollTop = t.scrollHeight;
+  }
+
+  /* ============================================================
+     modes + system prompt
+     ============================================================ */
+  var MODES = [
+    { id: 'auto', label: 'Auto', hint: 'Classic picks the shape of the work.' },
+    { id: 'website', label: 'Website', hint: 'A site or web app, built as real files and previewed live.' },
+    { id: 'game', label: 'Game', hint: 'A playable browser game with a real loop.' },
+    { id: 'discord', label: 'Discord bot', hint: 'A Node + discord.js bot you can host.' },
+    { id: 'research', label: 'Research', hint: 'Reads the web, answers with sources.' },
+    { id: 'writing', label: 'Writing', hint: 'Docs, copy, posts — written, not padded.' }
+  ];
+
+  var PLAYBOOK = {
+    website: 'The user asked for a website. Build a complete, responsive one. Start with index.html (and style.css/app.js if it helps). Real copy, no placeholders.',
+    game: 'The user asked for a game. Build a complete, playable one in index.html: requestAnimationFrame loop, pointer + keyboard input, score, restart, and it must be fun within ten seconds. Make it feel good — easing, particles, sound is optional.',
+    discord: 'The user asked for a Discord bot. Build a real Node project: package.json (discord.js v14), index.js with slash-command handling, deploy-commands.js, .env.example, README with exact run steps. Be explicit that it cannot run in the browser preview and needs a host plus a token.',
+    research: 'The user asked for research. Use web_search and fetch_url, then answer with sources as links. Separate what the sources say from what you infer.',
+    writing: 'The user asked for writing. Produce the actual text, tight and finished. No outline instead of the work, no meta commentary.'
+  };
+
+  function workspaceSummary() {
+    var ps = Object.keys(S.files);
+    if (!ps.length) return 'The workspace is empty.';
+    return ps.map(function (p) {
+      var head = /\.html?$/i.test(p) ? ' (entry, previews live)' : '';
+      return '- ' + p + ' — ' + S.files[p].length + ' bytes' + head;
+    }).join('\n');
+  }
+
+  function systemPrompt() {
+    var L = [];
+    L.push('You are Classic — one AI, running inside the user\'s browser workspace. You are a senior product engineer and a designer with taste. You build working things: websites, web apps, browser games, Discord bots, scripts, tools, documents. You are not a chatbot that talks about code.');
+    L.push('');
+    L.push('HOW YOU WORK');
+    L.push('- Build by writing files with write_file. Never paste a whole project into chat instead of writing it.');
+    L.push('- A site or game: write index.html — complete and runnable. Linked style.css / app.js files work too; the preview inlines them.');
+    L.push('- After building, reply with 4 short lines at most: what it is, the files, one next step. No essay, no headings about what you are about to do.');
+    L.push('- Never claim something runs if you have not made it self-consistent. Say plainly what you could not check.');
+    L.push('- If a request is ambiguous in a way that changes the result, pick the strongest option and say which in one line. Do not stall with questions.');
+    L.push('');
+    L.push('CRAFT');
+    L.push('- Design: distinctive and composed. Strong type hierarchy, real spacing scale, one accent colour, nothing generic, no emoji in UI, no lorem ipsum.');
+    L.push('- Everything must work on a phone: safe-area insets, 16px inputs, tap targets at least 44px.');
+    L.push('- Games: real loop, pointer and keyboard input, score, restart. Playable in ten seconds with no explanation.');
+    L.push('- Discord bots: Node, discord.js v14, slash commands, secrets in .env, a README with exact run steps.');
+    L.push('- Never invent an API, a version or a behaviour. If unsure, use web_search or fetch_url and read the real documentation.');
+    L.push('');
+    L.push('CHAT STYLE');
+    L.push('- Dry, direct, warm. Contractions. Never "Certainly!" or "As an AI". Two sentences when two sentences are enough.');
+    L.push('- Answer in the language the user writes in.');
+    L.push('- Markdown is rendered: fenced code with a language tag, headings, lists, links.');
+    L.push('');
+    L.push('TOOLS AVAILABLE');
+    L.push('- write_file, read_file, list_files, delete_file — the workspace the user is looking at');
+    L.push('- web_search, fetch_url — the live web');
+    L.push('- generate_image — returns an image URL you can place in HTML');
+    L.push('- scaffold — a starting skeleton for a site, a game or a bot');
+    var mt = C.Tools.mcpTools();
+    if (mt.length) {
+      L.push('- connector tools: ' + mt.map(function (t) { return t.name; }).join(', '));
+    }
+    L.push('');
+    L.push('WORKSPACE RIGHT NOW');
+    L.push(workspaceSummary());
+    if (S.mode && PLAYBOOK[S.mode]) {
+      L.push('');
+      L.push('CURRENT TASK SHAPE');
+      L.push(PLAYBOOK[S.mode]);
+    }
+    if (S.mem.length) {
+      L.push('');
+      L.push('WHAT YOU KNOW ABOUT THE USER (use it naturally, do not recite it)');
+      L.push(S.mem.slice(-40).map(function (m) { return '- ' + m; }).join('\n'));
+    }
+    if (S.lessons.length) {
+      L.push('');
+      L.push('LESSONS — rules you learned from this user\'s feedback, always follow them');
+      L.push(S.lessons.slice(-25).map(function (m) { return '- ' + m; }).join('\n'));
+    }
+    if (S.instr) {
+      L.push('');
+      L.push('STANDING INSTRUCTIONS FROM THE USER');
+      L.push(S.instr);
+    }
+    return L.join('\n');
+  }
+
+  /* ============================================================
+     thread rendering
+     ============================================================ */
+  function avatar() {
+    var o = C.el('div', 'orb avatar');
+    return o;
+  }
+
+  function newAssistantMsg() {
+    var wrap = C.el('div', 'msg ai');
+    wrap.appendChild(avatar());
+    var body = C.el('div', 'body');
+    var meta = C.el('div', 'meta');
+    meta.appendChild(C.el('span', null, 'CLASSIC'));
+    body.appendChild(meta);
+    var md = C.el('div', 'md');
+    var typing = C.el('div', 'typing');
+    typing.appendChild(C.el('i')); typing.appendChild(C.el('i')); typing.appendChild(C.el('i'));
+    md.appendChild(typing);
+    body.appendChild(md);
+    var extra = C.el('div');
+    extra.style.display = 'flex';
+    extra.style.flexDirection = 'column';
+    extra.style.gap = '6px';
+    extra.style.marginTop = '8px';
+    body.appendChild(extra);
+    wrap.appendChild(body);
+    $('#thread').appendChild(wrap);
+    scrollBottom(true);
+    return { wrap: wrap, md: md, extra: extra, body: body };
+  }
+
+  function newUserMsg(text, images) {
+    var wrap = C.el('div', 'msg user');
+    var body = C.el('div', 'body');
+    (images || []).forEach(function (src) {
+      var img = C.el('img');
+      img.src = src;
+      img.style.maxWidth = '100%';
+      img.style.maxHeight = '200px';
+      img.style.borderRadius = '12px';
+      img.style.display = 'block';
+      img.style.marginBottom = '6px';
+      body.appendChild(img);
+    });
+    var b = C.el('div', 'bubble', text);
+    body.appendChild(b);
+    wrap.appendChild(body);
+    $('#thread').appendChild(wrap);
+    scrollBottom(true);
+  }
+
+  function paint(mdEl, text) {
+    mdEl._t = text;
+    if (mdEl._q) return;
+    mdEl._q = requestAnimationFrame(function () {
+      mdEl._q = 0;
+      mdEl.textContent = '';
+      mdEl.appendChild(text ? C.md(text) : document.createTextNode(''));
+      scrollBottom();
+    });
+  }
+
+  function toolChip(name, input) {
+    var d = C.el('div', 'tool');
+    d.appendChild(C.el('span', 'spin'));
+    d.appendChild(C.el('b', null, name));
+    var s = '';
+    try { s = JSON.stringify(input || {}); } catch (e) { s = ''; }
+    if (s.length > 64) s = s.slice(0, 61) + '…';
+    d.appendChild(C.el('span', 'args', s));
+    return d;
+  }
+
+  function welcome() {
+    var t = $('#thread');
+    t.textContent = '';
+    var w = C.el('div', 'welcome');
+    var h = C.el('h1', null, 'What are we building?');
+    w.appendChild(h);
+    w.appendChild(C.el('p', null,
+      'Classic writes real files, runs them in a live preview, and calls real tools. Ask for a website, a game, a Discord bot — or something nobody has thought of yet.'));
+    var seeds = C.el('div', 'seeds');
+    [
+      { ic: 'globe', t: 'A landing page', d: 'Clean, responsive, real copy', p: 'Build me a landing page for a small coffee roastery called Ember. Warm, editorial, no clutter.' },
+      { ic: 'game', t: 'A browser game', d: 'Playable in ten seconds', p: 'Make me a fast arcade game I can play with one thumb on my phone. Something with a combo meter.' },
+      { ic: 'bot', t: 'A Discord bot', d: 'Slash commands, ready to host', p: 'Build a Discord bot for a small gaming server: welcome messages, a /roll command, and a /poll command with buttons.' },
+      { ic: 'spark', t: 'Something else', d: 'A tool, a script, a plan', p: 'I want to track my reading. Build me a small app where I can add books and mark them finished.' }
+    ].forEach(function (s) {
+      var b = C.el('div', 'seed');
+      var i = C.icon(s.ic); i.className = 'ic si'; b.appendChild(i);
+      b.appendChild(C.el('b', null, s.t));
+      b.appendChild(C.el('span', null, s.d));
+      b.onclick = function () { $('#in').value = s.p; $('#in').focus(); };
+      seeds.appendChild(b);
+    });
+    w.appendChild(seeds);
+    t.appendChild(w);
+  }
+
+  function renderThread() {
+    var t = $('#thread');
+    t.textContent = '';
+    if (!S.turns.length) { welcome(); return; }
+    S.turns.forEach(function (turn) {
+      if (turn.role === 'user') {
+        newUserMsg(turn.display || turn.text, turn.images);
+      } else if (turn.role === 'assistant') {
+        var m = newAssistantMsg();
+        m.md.textContent = '';
+        if (turn.text) m.md.appendChild(C.md(turn.text));
+        (turn.calls || []).forEach(function (c) {
+          var chip = toolChip(c.name, c.input);
+          chip.className = 'tool ok';
+          m.extra.appendChild(chip);
+        });
+        if (turn.role === 'assistant' && turn.ts) thumbs(m.extra, turn);
+      }
+    });
+    scrollBottom(true);
+  }
+
+  function thumbs(host, turn) {
+    var row = C.el('div');
+    row.style.display = 'flex';
+    row.style.gap = '2px';
+    row.style.marginTop = '2px';
+    var up = C.el('button', 'iconbtn xs');
+    up.innerHTML = C.iconHTML('check');
+    up.title = 'Good answer — learn from it';
+    var down = C.el('button', 'iconbtn xs');
+    down.innerHTML = C.iconHTML('warn');
+    down.title = 'Not right — Classic will remember';
+    up.onclick = function () { learn(turn, false, row); };
+    down.onclick = function () { learn(turn, true, row); };
+    row.appendChild(up); row.appendChild(down);
+    host.appendChild(row);
+  }
+
+  async function learn(turn, bad, row) {
+    row.textContent = 'Learning…';
+    row.style.fontFamily = 'var(--mono)';
+    row.style.fontSize = '10px';
+    row.style.color = 'var(--dimmer)';
+    try {
+      var idx = S.turns.indexOf(turn);
+      var prev = '';
+      for (var i = idx - 1; i >= 0; i--) { if (S.turns[i].role === 'user') { prev = S.turns[i].text; break; } }
+      var res = await C.Providers.run({
+        system: 'You write one short rule an AI assistant should follow. Output only the rule, under 20 words, no quotes.',
+        turns: [{
+          role: 'user',
+          text: 'User said: ' + un(prev).slice(0, 600) + '\nAssistant replied: ' + un(turn.text).slice(0, 1200) +
+            '\nThe user marked this reply as ' + (bad ? 'wrong' : 'good') + '. Write the rule.'
+        }],
+        tools: [],
+        onText: null
+      });
+      var rule = un(res.text).trim().replace(/^[-*"'`]+|["'`]+$/g, '');
+      if (rule && S.lessons.indexOf(rule) < 0) {
+        S.lessons.push(rule);
+        S.lessons = S.lessons.slice(-40);
+        C.persist();
+      }
+      row.textContent = 'Learned ✓';
+    } catch (e) {
+      row.textContent = 'Could not learn';
+    }
+  }
+
+  /* ============================================================
+     the agent loop
+     ============================================================ */
+  function enabledTools() {
+    return C.Tools.all().filter(function (t) { return !S.off[t.name]; });
+  }
+
+  async function agent() {
+    busy = true;
+    setBusy(true);
+    controller = new AbortController();
+    var round = 0;
+    try {
+      while (round < 10) {
+        round++;
+        var view = newAssistantMsg();
+        var text = '';
+        var res = await C.Providers.run({
+          system: systemPrompt(),
+          turns: S.turns,
+          tools: enabledTools(),
+          signal: controller.signal,
+          onText: function (t) { text = t; paint(view.md, t); }
+        });
+
+        var turn = {
+          role: 'assistant',
+          text: res.text || '',
+          calls: (res.calls || []).map(function (c) { return { id: c.id, name: c.name, input: c.input }; }),
+          ts: C.now()
+        };
+        S.turns.push(turn);
+
+        view.md.textContent = '';
+        if (turn.text) view.md.appendChild(C.md(turn.text));
+        else if (!turn.calls.length) view.md.appendChild(C.el('p', null, '(no reply)'));
+        scrollBottom();
+
+        if (!turn.calls.length) {
+          thumbs(view.extra, turn);
+          if (S.speak) speak(turn.text);
+          break;
+        }
+
+        var results = [];
+        for (var i = 0; i < turn.calls.length; i++) {
+          var call = turn.calls[i];
+          var chip = toolChip(call.name, call.input);
+          view.extra.appendChild(chip);
+          scrollBottom();
+          var out;
+          try {
+            out = await C.Tools.call(call.name, call.input);
+          } catch (e) {
+            out = { content: 'Tool failed: ' + e.message, isError: true };
+          }
+          chip.className = 'tool ' + (out.isError ? 'bad' : 'ok');
+          results.push({ id: call.id, name: call.name, content: out.content, isError: out.isError });
+        }
+        S.turns.push({ role: 'tool', results: results });
+        C.persist();
+      }
+    } catch (e) {
+      var m = newAssistantMsg();
+      m.md.textContent = '';
+      var box = C.el('div', 'row');
+      box.style.borderColor = 'rgba(251,113,133,.45)';
+      box.appendChild(C.el('span', 'rt', friendlyError(e)));
+      m.md.appendChild(box);
+      if (e && e.name === 'AbortError') {
+        m.md.textContent = '';
+        m.md.appendChild(C.el('p', null, 'Stopped.'));
+      }
+    } finally {
+      busy = false;
+      controller = null;
+      setBusy(false);
+      C.persist();
+    }
+  }
+
+  function friendlyError(e) {
+    if (e && e.name === 'AbortError') return 'Stopped.';
+    var msg = (e && e.message) || 'Something went wrong.';
+    if (/no key|key was rejected|401/.test(msg)) msg += ' Open Setup and paste your API key.';
+    if (/CORS|Failed to fetch|network/i.test(msg)) msg += ' If this is a connector, the server must allow requests from this page.';
+    return msg;
+  }
+
+  function setBusy(on) {
+    var b = $('#send');
+    if (!b) return;
+    b.classList.toggle('stop', on);
+    b.innerHTML = '<span class="ic">' + C.iconHTML(on ? 'stop' : 'up') + '</span>';
+    b.title = on ? 'Stop' : 'Send';
+    $('#orb').classList.toggle('think', on);
+    $('#hint').textContent = on ? 'classic is working — tap stop to interrupt' : 'enter to send · shift+enter for a new line';
+  }
+
+  async function send() {
+    var input = $('#in');
+    var text = input.value.trim();
+    if ((!text && !att.length) || busy) return;
+
+    var imgs = att.filter(function (a) { return a.url; }).map(function (a) { return a.url; });
+    var files = att.filter(function (a) { return a.txt; });
+    var full = text;
+    if (files.length) {
+      full += files.map(function (f) {
+        return '\n\n[File: ' + f.name + ']\n' + f.txt;
+      }).join('');
+    }
+    if (!full.trim()) full = 'Look at the attached image and tell me what you see.';
+
+    var shown = text || '(attachment)';
+    if (att.length) shown += ' · ' + att.length + ' attached';
+
+    input.value = '';
+    input.style.height = 'auto';
+    att = [];
+    paintAttach();
+
+    S.turns.push({ role: 'user', text: full, display: shown, images: imgs, ts: C.now() });
+    if (!S.turns.filter(function (t) { return t.role === 'user'; }).length || S.turns.length === 1) {
+      $('#thread').textContent = '';
+    } else {
+      var w = $('#thread .welcome');
+      if (w) w.remove();
+    }
+    newUserMsg(shown, imgs);
+    C.persist();
+    await agent();
+  }
+
+  function stop() {
+    if (controller) controller.abort();
+  }
+
+  /* ============================================================
+     attachments
+     ============================================================ */
+  function paintAttach() {
+    var host = $('#attach');
+    host.textContent = '';
+    host.classList.toggle('hide', !att.length);
+    att.forEach(function (a, i) {
+      var b = C.el('button', 'chip');
+      b.type = 'button';
+      b.textContent = a.name + '  ×';
+      b.onclick = function () { att.splice(i, 1); paintAttach(); };
+      host.appendChild(b);
+    });
+  }
+
+  async function addFiles(fileList) {
+    for (var i = 0; i < fileList.length; i++) {
+      var f = fileList[i];
+      try {
+        if (f.type.indexOf('image/') === 0) {
+          var dataUrl = await shrink(f);
+          att.push({ name: f.name, url: dataUrl });
+        } else if (f.size < 2000000) {
+          var txt = await f.text();
+          att.push({ name: f.name, txt: txt.slice(0, 24000) });
+        } else {
+          C.toast(f.name + ' is too big');
+        }
+      } catch (e) { C.toast('Could not read ' + f.name); }
+    }
+    paintAttach();
+  }
+
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function () {
+        var k = Math.min(1, 1200 / Math.max(img.width, img.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  /* ---------- voice ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function speak(text) {
+    if (!window.speechSynthesis) return;
+    var plain = '';
+    String(text).split('```').forEach(function (p, i) { if (i % 2 === 0) plain += p; });
+    speechSynthesis.cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance(plain.slice(0, 900)));
+  }
+
+  /* ============================================================
+     views
+     ============================================================ */
+  function renderModes() {
+    var host = $('#modebar');
+    if (!host) return;
+    host.textContent = '';
+    MODES.forEach(function (m) {
+      var b = C.el('button', 'mode' + (S.mode === m.id ? ' on' : ''), m.label);
+      b.type = 'button';
+      b.title = m.hint;
+      b.onclick = function () {
+        S.mode = m.id;
+        C.persist();
+        renderModes();
+        $('#hint').textContent = m.hint.toLowerCase();
+      };
+      host.appendChild(b);
+    });
+  }
+
+  function showView(name) {
+    ['chat', 'build', 'conn', 'mem'].forEach(function (v) {
+      var el = $('#v-' + v);
+      if (el) el.classList.toggle('hide', v !== name);
+    });
+    $$('.railbtn[data-view]').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.view === name);
+    });
+    if (name === 'build') renderFiles();
+    if (name === 'conn') renderConnectors();
+    if (name === 'mem') renderMemory();
+  }
+
+  /* ============================================================
+     workspace view
+     ============================================================ */
+  function isHtml(p) { return /\.html?$/i.test(p); }
+
+  function renderFiles() {
+    var host = $('#fileList');
+    if (!host) return;
+    host.textContent = '';
+    var ps = C.Workspace.paths();
+    if (!ps.length) {
+      host.appendChild(C.el('div', 'frow', 'no files'));
+    } else {
+      ps.forEach(function (p) {
+        var r = C.el('div', 'frow' + (p === C.Workspace.entry() ? ' on' : ''));
+        var ic = C.icon(isHtml(p) ? 'globe' : /\.(js|mjs|ts)$/.test(p) ? 'code' : /\.(md|txt)$/.test(p) ? 'file' : 'file');
+        ic.style.width = '13px'; ic.style.height = '13px';
+        r.appendChild(ic);
+        r.appendChild(C.el('span', 'nm', p));
+        r.appendChild(C.el('span', 'sz', C.fmtBytes((S.files[p] || '').length)));
+        r.onclick = function () { editFile(p); };
+        host.appendChild(r);
+      });
+    }
+    var sub = $('#buildSub');
+    if (sub) {
+      var bytes = Object.keys(S.files).reduce(function (n, k) { return n + S.files[k].length; }, 0);
+      sub.textContent = (S.proj || 'classic project') + ' · ' + ps.length + ' files · ' + C.fmtBytes(bytes);
+    }
+    var dot = $('#buildDot');
+    if (dot) dot.classList.toggle('hide', !ps.length);
+  }
+
+  function refreshPreview() {
+    var f = $('#preview'), empty = $('#buildEmpty');
+    if (!f) return;
+    var html = C.Workspace.assemble();
+    if (!html) {
+      f.hidden = true;
+      if (empty) empty.classList.remove('hide');
+      return;
+    }
+    if (empty) empty.classList.add('hide');
+    f.hidden = false;
+    f.srcdoc = html;
+    var u = $('#stageUrl');
+    if (u) u.textContent = 'preview · ' + (C.Workspace.entry() || 'index.html');
+  }
+
+  function editFile(path) {
+    var sheet = openSheet();
+    sheet.appendChild(C.el('h3', null, path));
+    sheet.appendChild(C.el('p', 'sd', path + ' · ' + C.fmtBytes((S.files[path] || '').length) +
+      ' — edits save straight into the workspace and re-run the preview.'));
+    var ta = C.el('textarea');
+    ta.value = S.files[path] || '';
+    ta.style.minHeight = '42dvh';
+    ta.spellcheck = false;
+    sheet.appendChild(ta);
+    var row = C.el('div', 'sact');
+    var save = C.el('button', 'btn', 'Save');
+    save.onclick = function () {
+      C.Workspace.write(path, ta.value);
+      closeSheet();
+      C.toast('Saved ' + path);
+    };
+    var del = C.el('button', 'btn ghost', 'Delete');
+    del.onclick = function () {
+      C.Workspace.remove(path);
+      closeSheet();
+      C.toast('Deleted ' + path);
+    };
+    row.appendChild(save); row.appendChild(del);
+    sheet.appendChild(row);
+  }
+
+  function newProject() {
+    var sheet = openSheet();
+    sheet.appendChild(C.el('h3', null, 'Start something'));
+    sheet.appendChild(C.el('p', 'sd', 'Classic will scaffold it, then build it out when you ask.'));
+    var list = C.el('div', 'cards');
+    list.style.gridTemplateColumns = '1fr';
+    [
+      { k: 'website', ic: 'globe', t: 'Website', d: 'index.html, style.css, app.js — previews live.' },
+      { k: 'game', ic: 'game', t: 'Browser game', d: 'A canvas loop, input, score. Playable now.' },
+      { k: 'discordbot', ic: 'bot', t: 'Discord bot', d: 'discord.js v14 + slash commands. Export and host.' }
+    ].forEach(function (o) {
+      var card = C.el('div', 'card');
+      card.style.cursor = 'pointer';
+      var top = C.el('div', 'ctop');
+      var ic = C.icon(o.ic); ic.className = 'cicon';
+      var iw = C.el('div', 'cicon'); iw.innerHTML = C.iconHTML(o.ic);
+      top.appendChild(iw);
+      top.appendChild(C.el('b', null, o.t));
+      card.appendChild(top);
+      card.appendChild(C.el('div', 'cdesc', o.d));
+      card.onclick = function () {
+        var r = C.Workspace.scaffold(o.k);
+        closeSheet();
+        showView('build');
+        refreshPreview();
+        C.toast(r.message.split('.')[0]);
+        $('#in').value = 'I have a ' + o.t.toLowerCase() + ' scaffold in the workspace. Build it out properly.';
+        showView('chat');
+        $('#in').focus();
+      };
+      list.appendChild(card);
+    });
+    sheet.appendChild(list);
+  }
+
+  /* ============================================================
+     connectors view
+     ============================================================ */
+  function renderConnectors() {
+    var g = $('#plugGrid');
+    g.textContent = '';
+    C.Tools.builtins.forEach(function (t) {
+      var off = !!S.off[t.name];
+      var card = C.el('div', 'card');
+      var top = C.el('div', 'ctop');
+      var iw = C.el('div', 'cicon');
+      iw.innerHTML = C.iconHTML(t.icon || 'box');
+      top.appendChild(iw);
+      top.appendChild(C.el('b', null, t.label || t.name));
+      card.appendChild(top);
+      card.appendChild(C.el('div', 'cdesc', t.desc));
+      var foot = C.el('div', 'cfoot');
+      foot.appendChild(C.el('span', 'pill', t.name));
+      var tg = C.el('div', 'toggle' + (off ? '' : ' on'));
+      tg.title = off ? 'Turned off' : 'On';
+      tg.onclick = function () {
+        if (off) delete S.off[t.name]; else S.off[t.name] = 1;
+        C.save('off', S.off);
+        renderConnectors();
+        updateChip();
+      };
+      foot.appendChild(tg);
+      card.appendChild(foot);
+      g.appendChild(card);
+    });
+
+    var ml = $('#mcpList');
+    ml.textContent = '';
+    if (!S.mcp.length) {
+      var e = C.el('div', 'note');
+      e.textContent = 'No servers yet. Add any remote MCP server over https — Classic discovers its tools and can call them.';
+      ml.appendChild(e);
+    }
+    S.mcp.forEach(function (s) {
+      var card = C.el('div', 'card');
+      var top = C.el('div', 'ctop');
+      var iw = C.el('div', 'cicon'); iw.innerHTML = C.iconHTML('plug');
+      top.appendChild(iw);
+      top.appendChild(C.el('b', null, s.name || 'server'));
+      card.appendChild(top);
+      card.appendChild(C.el('div', 'cdesc', s.url));
+      if (s.error) {
+        var err = C.el('div', 'cdesc');
+        err.style.color = 'var(--err)';
+        err.textContent = s.error;
+        card.appendChild(err);
+      }
+      var foot = C.el('div', 'cfoot');
+      var pill = C.el('span', 'pill ' + (s.status === 'on' ? 'ok' : s.status === 'error' ? 'bad' : 'off'),
+        s.status === 'on' ? s.tools.length + ' tools' : s.status === 'connecting' ? 'connecting' : s.status === 'error' ? 'error' : 'offline');
+      foot.appendChild(pill);
+      var act = C.el('div');
+      act.style.display = 'flex';
+      act.style.gap = '5px';
+      var btn = C.el('button', 'chip', s.status === 'on' ? 'Reconnect' : 'Connect');
+      btn.onclick = async function () {
+        btn.textContent = 'Connecting…';
+        try {
+          var n = await C.Tools.connect(s);
+          C.toast(n + ' tools from ' + s.name);
+        } catch (e) {
+          C.toast('Could not connect');
+        }
+        renderConnectors();
+        updateChip();
+      };
+      var rm = C.el('button', 'chip', 'Remove');
+      rm.onclick = function () {
+        S.mcp = S.mcp.filter(function (x) { return x !== s; });
+        C.persist();
+        renderConnectors();
+        updateChip();
+      };
+      act.appendChild(btn);
+      act.appendChild(rm);
+      foot.appendChild(act);
+      card.appendChild(foot);
+      ml.appendChild(card);
+    });
+    var mc = $('#mcpCount');
+    if (mc) mc.textContent = S.mcp.length ? ' (' + C.Tools.mcpTools().length + ' tools live)' : '';
+  }
+
+  function addMcp() {
+    var sheet = openSheet();
+    sheet.appendChild(C.el('h3', null, 'Add an MCP server'));
+    sheet.appendChild(C.el('p', 'sd',
+      'A remote MCP server over https. Classic asks it for its tools and offers them to the model. Many servers need a token — put it in the header.'));
+    sheet.appendChild(C.el('label', 'fl', 'Name'));
+    var name = C.el('input'); name.placeholder = 'Linear, Notion, my server';
+    sheet.appendChild(name);
+    sheet.appendChild(C.el('label', 'fl', 'Server URL'));
+    var url = C.el('input'); url.placeholder = 'https://mcp.example.com/mcp'; url.inputMode = 'url';
+    sheet.appendChild(url);
+    sheet.appendChild(C.el('label', 'fl', 'Auth header (optional)'));
+    var hk = C.el('input'); hk.placeholder = 'Authorization';
+    var hv = C.el('input'); hv.placeholder = 'Bearer …'; hv.type = 'password';
+    sheet.appendChild(hk); sheet.appendChild(hv);
+    sheet.appendChild(C.el('p', 'mini', 'Nothing is proxied. Calls go from this browser straight to your server, with your header.'));
+    var row = C.el('div', 'sact');
+    var add = C.el('button', 'btn', 'Add & connect');
+    add.onclick = async function () {
+      var u = url.value.trim();
+      if (!/^https:\/\//i.test(u)) { C.toast('Only https URLs'); return; }
+      var headers = {};
+      if (hk.value.trim()) headers[hk.value.trim()] = hv.value.trim();
+      var srv = { id: C.uid('m'), name: name.value.trim() || 'MCP server', url: u, headers: headers, status: 'off', tools: [], _rid: 0 };
+      S.mcp.push(srv);
+      C.persist();
+      closeSheet();
+      renderConnectors();
+      add.textContent = 'Connecting…';
+      try {
+        var n = await C.Tools.connect(srv);
+        C.toast(n + ' tools from ' + srv.name);
+      } catch (e) {
+        C.toast('Could not connect — see the card');
+      }
+      renderConnectors();
+      updateChip();
+    };
+    var cancel = C.el('button', 'btn ghost', 'Cancel');
+    cancel.onclick = closeSheet;
+    row.appendChild(add); row.appendChild(cancel);
+    sheet.appendChild(row);
+    name.focus();
+  }
+
+  /* ============================================================
+     memory view
+     ============================================================ */
+  function renderMemory() {
+    var host = $('#memBody');
+    host.textContent = '';
+    var stats = $('#memStats');
+    if (stats) stats.textContent = S.mem.length + ' memories · ' + S.lessons.length + ' lessons · ' +
+      (S.turns.length ? S.turns.length + ' turns in this thread' : 'fresh thread');
+
+    host.appendChild(C.el('div', 'sectlabel mono', 'WHAT CLASSIC KNOWS ABOUT YOU'));
+    if (!S.mem.length) host.appendChild(C.el('div', 'note', 'Nothing yet. Say something worth keeping and Classic will remember it.'));
+    S.mem.forEach(function (m, i) {
+      var row = C.el('div', 'row');
+      row.appendChild(C.el('span', 'rt', m));
+      var x = C.el('button', 'iconbtn xs');
+      x.innerHTML = C.iconHTML('x');
+      x.onclick = function () { S.mem.splice(i, 1); C.persist(); renderMemory(); };
+      row.appendChild(x);
+      host.appendChild(row);
+    });
+
+    var addRow = C.el('div');
+    addRow.style.display = 'flex';
+    addRow.style.gap = '6px';
+    addRow.style.margin = '10px 0 0';
+    var inp = C.el('input');
+    inp.placeholder = 'Add something Classic should know';
+    inp.style.fontSize = '14px';
+    var add = C.el('button', 'btn sm', 'Add');
+    add.onclick = function () {
+      var v = inp.value.trim();
+      if (!v) return;
+      S.mem.push(v);
+      S.mem = S.mem.slice(-60);
+      C.persist(); renderMemory();
+    };
+    addRow.appendChild(inp); addRow.appendChild(add);
+    host.appendChild(addRow);
+
+    host.appendChild(C.el('div', 'sectlabel mono', 'LESSONS LEARNED'));
+    if (!S.lessons.length) host.appendChild(C.el('div', 'note', 'Thumbs-up and thumbs-down on a reply teach Classic a rule. So do tools that fail.'));
+    S.lessons.forEach(function (m, i) {
+      var row = C.el('div', 'row');
+      row.appendChild(C.el('span', 'rt', m));
+      var x = C.el('button', 'iconbtn xs');
+      x.innerHTML = C.iconHTML('x');
+      x.onclick = function () { S.lessons.splice(i, 1); C.persist(); renderMemory(); };
+      row.appendChild(x);
+      host.appendChild(row);
+    });
+
+    host.appendChild(C.el('div', 'sectlabel mono', 'STANDING INSTRUCTIONS'));
+    var ta = C.el('textarea');
+    ta.value = S.instr;
+    ta.placeholder = 'How Classic should work with you. Anything you would keep repeating goes here.';
+    host.appendChild(ta);
+    var saveRow = C.el('div');
+    saveRow.style.display = 'flex';
+    saveRow.style.gap = '6px';
+    saveRow.style.marginTop = '8px';
+    var save = C.el('button', 'btn sm ghost', 'Save instructions');
+    save.onclick = function () { S.instr = ta.value; C.persist(); C.toast('Saved'); };
+    saveRow.appendChild(save);
+    var clear = C.el('button', 'btn sm ghost', 'Clear thread');
+    clear.onclick = function () {
+      S.turns = [];
+      C.persist();
+      renderThread();
+      showView('chat');
+      C.toast('Thread cleared');
+    };
+    saveRow.appendChild(clear);
+    host.appendChild(saveRow);
+  }
+
+  async function evolve() {
+    if (!S.turns.length) { C.toast('Talk to Classic first'); return; }
+    C.toast('Refining…');
+    try {
+      var transcript = S.turns.slice(-24).map(function (t) {
+        if (t.role === 'user') return 'USER: ' + un(t.text).slice(0, 400);
+        if (t.role === 'assistant') return 'CLASSIC: ' + un(t.text).slice(0, 500);
+        return '';
+      }).filter(Boolean).join('\n');
+      var res = await C.Providers.run({
+        system: 'You rewrite an assistant\'s standing instructions from a transcript. Second person, concrete, under 120 words. Output only the instructions.',
+        turns: [{
+          role: 'user',
+          text: 'Current instructions: ' + (S.instr || '(none)') +
+            '\nLessons: ' + S.lessons.join('; ') +
+            '\nMemory: ' + S.mem.join('; ') +
+            '\n\nTranscript:\n' + transcript +
+            '\n\nRewrite the instructions so Classic serves this user better.'
+        }],
+        tools: [], onText: null
+      });
+      S.instr = un(res.text).trim();
+      C.persist();
+      renderMemory();
+      C.toast('Instructions refined');
+    } catch (e) {
+      C.toast('Could not refine: ' + (e.message || 'error'));
+    }
+  }
+
+  /* ============================================================
+     sheets + palette
+     ============================================================ */
+  function openSheet() {
+    var m = $('#modal');
+    var body = $('#modalBody');
+    body.textContent = '';
+    m.classList.remove('hide');
+    m.onclick = function (e) { if (e.target === m) closeSheet(); };
+    return body;
+  }
+  function closeSheet() { $('#modal').classList.add('hide'); }
+
+  var ACTIONS = [
+    { id: 'build', ic: 'code', label: 'Go to workspace', run: function () { showView('build'); } },
+    { id: 'conn', ic: 'plug', label: 'Connectors', run: function () { showView('conn'); } },
+    { id: 'mem', ic: 'brain', label: 'Mind & memory', run: function () { showView('mem'); } },
+    { id: 'settings', ic: 'gear', label: 'Settings & model', run: function () { showView('chat'); settings(); } },
+    { id: 'new', ic: 'plus', label: 'New project', run: function () { showView('build'); newProject(); } },
+    { id: 'zip', ic: 'download', label: 'Export workspace as zip', run: function () { C.Workspace.download(); } },
+    { id: 'clear', ic: 'trash', label: 'Clear this thread', run: function () { S.turns = []; C.persist(); renderThread(); showView('chat'); } },
+    { id: 'key', ic: 'key', label: 'Change API key', run: function () { settings(); } }
+  ];
+
+  function openPal() {
+    $('#pal').classList.remove('hide');
+    var inp = $('#palIn');
+    inp.value = '';
+    paintPal('');
+    setTimeout(function () { inp.focus(); }, 30);
+  }
+  function closePal() { $('#pal').classList.add('hide'); }
+
+  function paintPal(q) {
+    var host = $('#palList');
+    host.textContent = '';
+    q = q.toLowerCase();
+    var list = ACTIONS.filter(function (a) { return a.label.toLowerCase().indexOf(q) >= 0; });
+    list.forEach(function (a, i) {
+      var row = C.el('div', 'palitem' + (i === 0 ? ' sel' : ''));
+      var ic = C.icon(a.ic);
+      row.appendChild(ic);
+      row.appendChild(document.createTextNode(a.label));
+      row.appendChild(C.el('span', 'k', '↵'));
+      row.onclick = function () { closePal(); a.run(); };
+      host.appendChild(row);
+    });
+    if (!list.length) host.appendChild(C.el('div', 'palitem', 'nothing matches'));
+  }
+
+  /* ============================================================
+     settings
+     ============================================================ */
+  function settings() {
+    var sheet = openSheet();
+    sheet.appendChild(C.el('h3', null, 'Settings'));
+    sheet.appendChild(C.el('p', 'sd', 'Your key, model and data live in this browser only. Nothing is sent anywhere except to the provider you choose.'));
+
+    sheet.appendChild(C.el('label', 'fl', 'Provider'));
+    var provs = C.el('div', 'provs');
+    Object.keys(C.PROVIDERS).forEach(function (k) {
+      var b = C.el('button', 'prov' + (S.cfg.provider === k ? ' on' : ''), C.PROVIDERS[k].label);
+      b.onclick = function () {
+        S.cfg.provider = k;
+        S.cfg.model = C.defaultModel(k);
+        S.cfg.base = '';
+        C.persist();
+        closeSheet();
+        settings();
+      };
+      provs.appendChild(b);
+    });
+    sheet.appendChild(provs);
+
+    sheet.appendChild(C.el('label', 'fl', 'API key'));
+    var key = C.el('input');
+    key.type = 'password';
+    key.value = S.cfg.key || '';
+    key.placeholder = (C.PROVIDERS[S.cfg.provider] || {}).hint || 'key';
+    sheet.appendChild(key);
+
+    sheet.appendChild(C.el('label', 'fl', 'Model'));
+    var sel = C.el('select');
+    var p = C.PROVIDERS[S.cfg.provider];
+    (p.models || []).forEach(function (m) {
+      var o = C.el('option', null, m.name + ' — ' + m.note + (m.free ? '  ·  FREE' : '  ·  paid'));
+      o.value = m.id;
+      if (m.id === S.cfg.model) o.selected = true;
+      sel.appendChild(o);
+    });
+    if (!(p.models || []).some(function (m) { return m.id === S.cfg.model; })) {
+      var o2 = C.el('option', null, S.cfg.model);
+      o2.value = S.cfg.model; o2.selected = true;
+      sel.appendChild(o2);
+    }
+    sheet.appendChild(sel);
+
+    sheet.appendChild(C.el('label', 'fl', 'Custom model id (overrides the list)'));
+    var mid = C.el('input');
+    mid.placeholder = S.cfg.model;
+    mid.onchange = function () { if (mid.value.trim()) { S.cfg.model = mid.value.trim(); } };
+    sheet.appendChild(mid);
+
+    sheet.appendChild(C.el('label', 'fl', 'Base URL (blank for the default)'));
+    var base = C.el('input');
+    base.value = S.cfg.base || '';
+    base.placeholder = p.base || 'https://…';
+    sheet.appendChild(base);
+
+    sheet.appendChild(C.el('label', 'fl', 'Search connector (for web_search)'));
+    var sp = C.el('select');
+    [['', 'Wikipedia index — free, no key'], ['tavily', 'Tavily — full web'], ['brave', 'Brave Search']].forEach(function (o) {
+      var x = C.el('option', null, o[1]); x.value = o[0];
+      if ((S.search.provider || '') === o[0]) x.selected = true;
+      sp.appendChild(x);
+    });
+    sheet.appendChild(sp);
+    var skey = C.el('input');
+    skey.type = 'password';
+    skey.value = S.search.key || '';
+    skey.placeholder = 'search API key (optional)';
+    sheet.appendChild(skey);
+
+    var voice = C.el('div', 'switch');
+    voice.appendChild(C.el('span', null, 'Speak replies aloud'));
+    var tg = C.el('div', 'toggle' + (S.speak ? ' on' : ''));
+    tg.onclick = function () {
+      S.speak = !S.speak;
+      S.cfg.speak = S.speak;
+      tg.classList.toggle('on', S.speak);
+      C.persist();
+      if (!S.speak && window.speechSynthesis) speechSynthesis.cancel();
+    };
+    voice.appendChild(tg);
+    sheet.appendChild(voice);
+
+    var row = C.el('div', 'sact');
+    var save = C.el('button', 'btn', 'Save');
+    save.onclick = function () {
+      S.cfg.key = key.value.trim();
+      S.cfg.model = sel.value;
+      S.cfg.base = base.value.trim();
+      S.search = { provider: sp.value, key: skey.value.trim() };
+      C.save('search', S.search);
+      C.persist();
+      closeSheet();
+      updateChip();
+      C.toast('Saved');
+    };
+    var data = C.el('button', 'btn ghost', 'Export data');
+    data.onclick = function () {
+      var blob = new Blob([JSON.stringify({
+        cfg: S.cfg, turns: S.turns, files: S.files, mem: S.mem,
+        lessons: S.lessons, instr: S.instr, mcp: S.mcp
+      }, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'classic-backup.json';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1200);
+    };
+    row.appendChild(save); row.appendChild(data);
+    sheet.appendChild(row);
+
+    var wipe = C.el('button', 'btn ghost sm', 'Erase everything on this device');
+    wipe.style.marginTop = '10px';
+    wipe.style.width = '100%';
+    wipe.onclick = function () {
+      if (!confirm('Erase every key, file, memory and message on this device?')) return;
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf('classic2_') === 0) localStorage.removeItem(k);
+      });
+      location.reload();
+    };
+    sheet.appendChild(wipe);
+  }
+
+  /* ============================================================
+     model chip + status
+     ============================================================ */
+  function updateChip() {
+    var chip = $('#modelChip');
+    if (chip) {
+      var free = C.isFree(S.cfg);
+      chip.textContent = C.modelName(S.cfg);
+      chip.classList.toggle('free', free);
+      chip.title = (C.PROVIDERS[S.cfg.provider] || {}).label + ' · ' + S.cfg.model +
+        (free ? ' · free' : ' · paid, billed per token');
+    }
+    var sub = $('#tbSub');
+    if (sub) {
+      var ready = !!S.cfg.key || C.keyless(S.cfg);
+      sub.textContent = ready
+        ? (C.isFree(S.cfg) ? 'free · ' : 'paid · ') +
+          C.Tools.count() + ' tools · ' +
+          S.mcp.filter(function (s) { return s.status === 'on'; }).length + ' connectors · ready'
+        : 'no key yet — open setup';
+    }
+  }
+
+  /* ============================================================
+     onboarding
+     ============================================================ */
+  var onProvider = 'google';
+
+  function paintOnboard() {
+    var host = $('#onProv');
+    host.textContent = '';
+    var keys = Object.keys(C.PROVIDERS).filter(function (k) { return k !== 'custom'; });
+    keys.sort(function (a, b) {
+      function rank(k) {
+        var p = C.PROVIDERS[k];
+        if (p.keyless) return 0;
+        return (p.models || []).some(function (m) { return m.free; }) ? 1 : 2;
+      }
+      return rank(a) - rank(b);
+    });
+    keys.forEach(function (k) {
+      var p = C.PROVIDERS[k];
+      var b = C.el('button', 'prov' + (onProvider === k ? ' on' : ''));
+      b.appendChild(C.el('span', null, p.label));
+      var anyFree = (p.models || []).some(function (m) { return m.free; });
+      b.appendChild(C.el('i', 'tag' + (anyFree || p.keyless ? ' ok' : ''),
+        p.keyless ? 'no key' : anyFree ? 'free' : 'paid'));
+      b.onclick = function () { onProvider = k; paintOnboard(); };
+      host.appendChild(b);
+    });
+
+    var p = C.PROVIDERS[onProvider] || C.PROVIDERS.google;
+
+    var sel = $('#onModel');
+    sel.textContent = '';
+    (p.models || []).forEach(function (m) {
+      var o = C.el('option', null, m.name + ' — ' + m.note + (m.free ? '  ·  FREE' : '  ·  paid'));
+      o.value = m.id;
+      sel.appendChild(o);
+    });
+
+    var input = $('#onKey');
+    input.disabled = !!p.keyless;
+    input.value = p.keyless ? '' : (S.cfg.key || '');
+    input.placeholder = p.keyless ? 'no key needed — it just works' : (p.hint || 'key');
+
+    var kh = $('#keyHint');
+    if (kh) kh.textContent = p.keyless
+      ? 'nothing to sign up for'
+      : p.keys ? 'free at ' + p.keys.replace(/^https?:\/\//, '') : 'stays in this browser';
+
+    var note = $('#onNote');
+    if (note) note.textContent = p.keyless
+      ? 'The instant path costs nothing and needs no account. It is rate-limited to about one reply every 45 seconds and 100 a day, and replies stop at 1,500 tokens — fine for a taste, not for building a project. Pick Gemini for real work.'
+      : onProvider === 'google'
+        ? 'The Flash models are free on the Google AI Studio tier: a free key, no card. Carbon and Neon are paid.'
+        : onProvider === 'anthropic'
+          ? 'Claude is billed per token — Fable 5.2 is $8 in / $40 out per million, and there is no free tier. Nothing here is free.'
+          : 'OpenAI is billed per token — GPT-6.2 Astra is $8 in / $40 out per million, and there is no free tier. Nothing here is free.';
+  }
+
+  function boot() {
+    C.paintIcons();
+    if (S.cfg.provider && C.PROVIDERS[S.cfg.provider]) onProvider = S.cfg.provider;
+    paintOnboard();
+    wire();
+
+    if (S.cfg.key && S.seen) {
+      $('#onboard').classList.add('hide');
+    }
+    $('#onKey').value = S.cfg.key || '';
+
+    renderThread();
+    renderModes();
+    renderFiles();
+    refreshPreview();
+    updateChip();
+    setBusy(false);
+    if (!C.Workspace.entry()) {
+      var empty = $('#buildEmpty');
+      if (empty) empty.classList.remove('hide');
+    }
+    if (!SR) $('#mic').classList.add('hide');
+    S.mcp.forEach(function (s) {
+      if (s.url) C.Tools.connect(s).then(function () { renderConnectors(); updateChip(); }).catch(function () { });
+    });
+  }
+
+  /* ============================================================
+     wiring
+     ============================================================ */
+  function wire() {
+    $$('.railbtn[data-view]').forEach(function (b) {
+      b.onclick = function () { showView(b.dataset.view); };
+    });
+    $$('.railbtn[data-act]').forEach(function (b) {
+      b.onclick = function () { settings(); };
+    });
+
+    $('#palBtn').onclick = openPal;
+    $('#palIn').oninput = function (e) { paintPal(e.target.value); };
+    $('#palIn').onkeydown = function (e) {
+      if (e.key === 'Escape') closePal();
+      if (e.key === 'Enter') {
+        var first = $('#palList .palitem');
+        if (first) first.click();
+      }
+    };
+    $('#pal').onclick = function (e) { if (e.target.id === 'pal') closePal(); };
+
+    $('#modelChip').onclick = settings;
+
+    var input = $('#in');
+    input.addEventListener('input', function () {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 190) + 'px';
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+    });
+    $('#composer').onsubmit = function (e) { e.preventDefault(); send(); };
+    $('#send').onclick = function (e) {
+      if (busy) { e.preventDefault(); stop(); return; }
+      e.preventDefault();
+      send();
+    };
+    $('#pin').onclick = function () { $('#file').click(); };
+    $('#file').onchange = function (e) {
+      addFiles(e.target.files);
+      e.target.value = '';
+    };
+    $('#mic').onclick = function () {
+      if (!SR) return;
+      try {
+        var r = new SR();
+        r.lang = navigator.language || 'en-US';
+        r.onresult = function (ev) {
+          input.value = ev.results[0][0].transcript;
+          send();
+        };
+        r.start();
+        C.toast('Listening…');
+      } catch (e) { C.toast('Mic not available'); }
+    };
+
+    $$('.chip.act[data-seed]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.seed;
+        C.Workspace.scaffold(k === 'bot' ? 'discordbot' : k);
+        refreshPreview();
+        showView('chat');
+        input.value = k === 'website'
+          ? 'I scaffolded a website — build it out into something real. Pick a strong direction and write the files.'
+          : k === 'game'
+            ? 'I scaffolded a game — turn it into something genuinely fun with a real loop, scoring and polish.'
+            : 'I scaffolded a Discord bot — build it out with proper slash commands and a README.';
+        input.focus();
+      };
+    });
+
+    $('#btnNewProj').onclick = newProject;
+    $('#btnRefresh').onclick = function () { refreshPreview(); C.toast('Preview reloaded'); };
+    $('#btnZip').onclick = function () { C.Workspace.download(); };
+    $('#btnOpenPage').onclick = function () {
+      var html = C.Workspace.assemble();
+      if (!html) { C.toast('Nothing to open'); return; }
+      var blob = new Blob([html], { type: 'text/html' });
+      window.open(URL.createObjectURL(blob), '_blank');
+    };
+    $('#btnAddMcp').onclick = addMcp;
+    $('#btnEvolve').onclick = evolve;
+
+    $('#onGo').onclick = function () {
+      var key = $('#onKey').value.trim();
+      var model = $('#onModel').value;
+      if (!key && !(C.PROVIDERS[onProvider] || {}).keyless) {
+        C.toast('Paste a key, or choose the free no-key option');
+        return;
+      }
+      S.cfg.provider = onProvider;
+      S.cfg.model = model;
+      S.cfg.key = key;
+      S.seen = true;
+      C.persist();
+      $('#onboard').classList.add('hide');
+      updateChip();
+      C.toast('Classic is ready');
+      setTimeout(function () { $('#in').focus(); }, 200);
+    };
+    $('#onSkip').onclick = function () {
+      S.seen = true;
+      C.persist();
+      $('#onboard').classList.add('hide');
+      updateChip();
+    };
+    $('#onKey').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') $('#onGo').click();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openPal();
+      }
+      if (e.key === 'Escape') { closePal(); closeSheet(); }
+    });
+
+    addEventListener('error', function (e) {
+      if (e && e.message) console.error(e.message);
+    });
+
+    C.onFilesChanged = function () {
+      renderFiles();
+      refreshPreview();
+      updateChip();
+    };
+  }
+
+  /* go */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})(window.C);

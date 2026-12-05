@@ -1,0 +1,345 @@
+/* ============================================================
+   classic / tools — built-in plugins + remote MCP connectors
+   ============================================================ */
+(function (C) {
+  'use strict';
+
+  var T = C.Tools = { builtins: [] };
+
+  function ok(content) { return { content: content, isError: false }; }
+  function bad(content) { return { content: content, isError: true }; }
+  function cut(s, n) {
+    s = String(s == null ? '' : s);
+    return s.length > n ? s.slice(0, n) + '\n\n…[truncated ' + (s.length - n) + ' chars]' : s;
+  }
+  function safePath(p) {
+    var s = String(p || '').trim().replace(/^\/+/, '').replace(/\\/g, '/');
+    if (!s || s.indexOf('..') >= 0) return '';
+    return s.replace(/[^A-Za-z0-9._\-\/ ]+/g, '-').slice(0, 120);
+  }
+
+  /* ---------------- built-ins ---------------- */
+  T.builtins = [
+    {
+      name: 'write_file',
+      icon: 'file',
+      label: 'Write files',
+      desc: 'Create or overwrite a file in the user\'s workspace. Use it for every file you build: HTML, CSS, JS, Python, JSON, README, .env.example.',
+      schema: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: 'Relative path, e.g. index.html or src/game.js' },
+          content: { type: 'string', description: 'The complete file content.' }
+        },
+        required: ['path', 'content']
+      },
+      run: function (a) {
+        var p = safePath(a.path);
+        if (!p) return bad('Invalid path.');
+        C.Workspace.write(p, String(a.content == null ? '' : a.content));
+        return ok('Wrote ' + p + ' (' + C.state.files[p].length + ' bytes). Workspace now holds: ' +
+          Object.keys(C.state.files).join(', '));
+      }
+    },
+    {
+      name: 'read_file',
+      icon: 'file',
+      label: 'Read files',
+      desc: 'Read a file back from the workspace.',
+      schema: {
+        type: 'object',
+        properties: { path: { type: 'string' } },
+        required: ['path']
+      },
+      run: function (a) {
+        var p = safePath(a.path);
+        var f = C.state.files[p];
+        if (f == null) return bad('No file at ' + p + '. Files: ' + Object.keys(C.state.files).join(', '));
+        return ok(cut(f, 40000));
+      }
+    },
+    {
+      name: 'list_files',
+      icon: 'grid',
+      label: 'List workspace',
+      desc: 'List the files in the workspace with their sizes.',
+      schema: { type: 'object', properties: {} },
+      run: function () {
+        var keys = Object.keys(C.state.files);
+        if (!keys.length) return ok('The workspace is empty.');
+        return ok(keys.map(function (k) {
+          return k + ' — ' + C.state.files[k].length + ' bytes';
+        }).join('\n'));
+      }
+    },
+    {
+      name: 'delete_file',
+      icon: 'trash',
+      label: 'Delete files',
+      desc: 'Delete a file from the workspace.',
+      schema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+      run: function (a) {
+        var p = safePath(a.path);
+        if (!C.state.files[p]) return bad('No file at ' + p);
+        C.Workspace.remove(p);
+        return ok('Deleted ' + p);
+      }
+    },
+    {
+      name: 'fetch_url',
+      icon: 'globe',
+      label: 'Read the web',
+      desc: 'Fetch a web page or API and return it as readable text. Use it for docs, references and anything the user links.',
+      schema: {
+        type: 'object',
+        properties: { url: { type: 'string', description: 'Full https URL' } },
+        required: ['url']
+      },
+      run: async function (a) {
+        var url = String(a.url || '').trim();
+        if (!/^https?:\/\//i.test(url)) return bad('Only http(s) URLs.');
+        try {
+          var r = await fetch('https://r.jina.ai/' + url, { headers: { accept: 'text/plain' } });
+          if (!r.ok) return bad('Could not read that page (' + r.status + ').');
+          return ok(cut(await r.text(), 24000));
+        } catch (e) {
+          return bad('Could not read ' + url + ': ' + e.message);
+        }
+      }
+    },
+    {
+      name: 'web_search',
+      icon: 'search',
+      label: 'Web search',
+      desc: 'Search the web for current information. Returns titles, links and snippets.',
+      schema: {
+        type: 'object',
+        properties: { query: { type: 'string' } },
+        required: ['query']
+      },
+      run: async function (a) {
+        var q = String(a.query || '').trim();
+        if (!q) return bad('Empty query.');
+        var sk = C.state.search || {};
+        try {
+          if (sk.provider === 'tavily' && sk.key) {
+            var tr = await fetch('https://api.tavily.com/search', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ api_key: sk.key, query: q, max_results: 6, search_depth: 'basic' })
+            });
+            if (!tr.ok) return bad('Tavily said ' + tr.status + '.');
+            var tj = await tr.json();
+            return ok((tj.results || []).map(function (r) {
+              return '### ' + r.title + '\n' + r.url + '\n' + (r.content || '').slice(0, 500);
+            }).join('\n\n') || 'No results.');
+          }
+          if (sk.provider === 'brave' && sk.key) {
+            var br = await fetch('https://api.search.brave.com/res/v1/web/search?q=' + encodeURIComponent(q) + '&count=6', {
+              headers: { accept: 'application/json', 'x-subscription-token': sk.key }
+            });
+            if (!br.ok) return bad('Brave said ' + br.status + '.');
+            var bj = await br.json();
+            return ok(((bj.web && bj.web.results) || []).map(function (r) {
+              return '### ' + r.title + '\n' + r.url + '\n' + (r.description || '');
+            }).join('\n\n') || 'No results.');
+          }
+          // free fallback: wikipedia index
+          var u = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*' +
+            '&generator=search&gsrlimit=6&prop=extracts&exintro=1&explaintext=1&gsrsearch=' +
+            encodeURIComponent(q);
+          var r = await fetch(u);
+          if (!r.ok) return bad('Search failed (' + r.status + ').');
+          var j = await r.json();
+          var pages = (j.query && j.query.pages) ? Object.keys(j.query.pages).map(function (k) { return j.query.pages[k]; }) : [];
+          if (!pages.length) return bad('No results. Add a Tavily or Brave key in Setup for full-web search.');
+          return ok(pages.map(function (p) {
+            return '### ' + p.title + '\nhttps://en.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')) +
+              '\n' + (p.extract || '').slice(0, 600);
+          }).join('\n\n'));
+        } catch (e) {
+          return bad('Search failed: ' + e.message);
+        }
+      }
+    },
+    {
+      name: 'generate_image',
+      icon: 'image',
+      label: 'Image generation',
+      desc: 'Generate a picture from a text prompt and get back a URL you can put straight into HTML or markdown.',
+      schema: {
+        type: 'object',
+        properties: {
+          prompt: { type: 'string' },
+          style: { type: 'string', description: 'optional look, e.g. neon cyberpunk, clean product shot' }
+        },
+        required: ['prompt']
+      },
+      run: function (a) {
+        var p = String(a.prompt || '').trim();
+        if (!p) return bad('Empty prompt.');
+        var full = p + (a.style ? ', ' + a.style : '') + ', high detail';
+        var url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(full) +
+          '?width=1024&height=1024&nologo=true&seed=' + Math.floor(Math.random() * 1e6);
+        return ok('Image URL (hot-linked, generated on demand — it may take a few seconds to appear):\n' + url +
+          '\n\nUse it directly: <img src="' + url + '" alt="' + p.replace(/"/g, '') + '">');
+      }
+    },
+    {
+      name: 'scaffold',
+      icon: 'box',
+      label: 'Project scaffolds',
+      desc: 'Start a new project in the workspace with a working skeleton: a website, a browser game, or a Discord bot.',
+      schema: {
+        type: 'object',
+        properties: {
+          kind: { type: 'string', enum: ['website', 'game', 'discordbot'] },
+          name: { type: 'string' }
+        },
+        required: ['kind']
+      },
+      run: function (a) {
+        var r = C.Workspace.scaffold(a.kind, a.name);
+        return r.error ? bad(r.error) : ok(r.message);
+      }
+    }
+  ];
+
+  var builtinMap = {};
+  T.builtins.forEach(function (b) { builtinMap[b.name] = b; });
+
+  /* ---------------- MCP client ---------------- */
+  function serverById(id) {
+    return C.state.mcp.filter(function (s) { return s.id === id; })[0];
+  }
+
+  async function rpc(server, method, params, notify) {
+    var body = { jsonrpc: '2.0', method: method };
+    if (!notify) body.id = ++server._rid;
+    if (params !== undefined) body.params = params;
+
+    var headers = {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream'
+    };
+    Object.keys(server.headers || {}).forEach(function (k) {
+      if (server.headers[k]) headers[k] = server.headers[k];
+    });
+    if (server.sessionId) headers['mcp-session-id'] = server.sessionId;
+
+    var res = await fetch(server.url, {
+      method: 'POST', headers: headers, body: JSON.stringify(body)
+    });
+    var sid = res.headers.get('mcp-session-id');
+    if (sid) server.sessionId = sid;
+
+    if (notify) return null;
+    if (!res.ok) {
+      var t = '';
+      try { t = await res.text(); } catch (e) { }
+      throw new Error('Server said ' + res.status + (t ? ' — ' + t.slice(0, 160) : ''));
+    }
+
+    var ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct.indexOf('text/event-stream') >= 0) {
+      var raw = await res.text();
+      var want = body.id;
+      var found = null;
+      raw.replace(/\r/g, '').split('\n\n').forEach(function (chunk) {
+        var data = chunk.split('\n').filter(function (l) { return l.slice(0, 5) === 'data:'; })
+          .map(function (l) { return l.slice(5).trim(); }).join('\n');
+        if (!data) return;
+        try {
+          var j = JSON.parse(data);
+          if (j && j.id === want) found = j;
+        } catch (e) { }
+      });
+      if (!found) throw new Error('The server returned no matching response.');
+      if (found.error) throw new Error(found.error.message || 'MCP error');
+      return found.result;
+    }
+
+    var json = await res.json();
+    if (json.error) throw new Error(json.error.message || 'MCP error');
+    return json.result;
+  }
+
+  T.connect = async function (server) {
+    server.status = 'connecting';
+    try {
+      var init = await rpc(server, 'initialize', {
+        protocolVersion: '2025-06-18',
+        capabilities: { tools: {} },
+        clientInfo: { name: 'Classic', version: '2.0' }
+      });
+      rpc(server, 'notifications/initialized', undefined, true).catch(function () { });
+      var list = await rpc(server, 'tools/list', {});
+      var tools = (list && list.tools) || [];
+      server.tools = tools.map(function (t) {
+        var raw = t.name;
+        var safe = ('mcp_' + C.slug(server.name || 'srv') + '_' + String(raw).replace(/[^A-Za-z0-9_]/g, '_')).slice(0, 64);
+        return {
+          name: safe,
+          raw: raw,
+          desc: (t.description || raw) + ' (from the ' + (server.name || 'MCP') + ' connector)',
+          schema: t.inputSchema && t.inputSchema.type ? t.inputSchema : { type: 'object', properties: {} }
+        };
+      });
+      server.status = 'on';
+      server.info = (init && init.serverInfo) ? init.serverInfo : null;
+      server.error = '';
+    } catch (e) {
+      server.status = 'error';
+      server.error = /Failed to fetch|NetworkError|Load failed/i.test(e.message)
+        ? 'The browser could not reach it — usually CORS. The server must allow requests from this page.'
+        : e.message;
+      server.tools = [];
+      throw e;
+    }
+    C.persist();
+    return server.tools.length;
+  };
+
+  T.mcpTools = function () {
+    var out = [];
+    C.state.mcp.forEach(function (s) {
+      if (s.status !== 'on') return;
+      (s.tools || []).forEach(function (t) {
+        out.push({
+          name: t.name,
+          desc: t.desc,
+          schema: t.schema,
+          run: async function (args) {
+            var r = await rpc(s, 'tools/call', { name: t.raw, arguments: args || {} });
+            var parts = ((r && r.content) || []).map(function (c) {
+              if (c.type === 'text') return c.text;
+              if (c.type === 'image') return '[image: ' + (c.mimeType || 'image') + ']';
+              return '[' + (c.type || 'part') + ']';
+            });
+            return { content: cut(parts.join('\n') || 'Done.', 30000), isError: !!(r && r.isError) };
+          }
+        });
+      });
+    });
+    return out;
+  };
+
+  T.all = function () {
+    return T.builtins.concat(T.mcpTools());
+  };
+
+  T.call = async function (name, input) {
+    var b = builtinMap[name];
+    if (b) return await b.run(input || {});
+    var mcp = T.mcpTools().filter(function (t) { return t.name === name; })[0];
+    if (mcp) {
+      try { return await mcp.run(input || {}); }
+      catch (e) { return bad('Connector error: ' + e.message); }
+    }
+    return bad('No tool called ' + name + '.');
+  };
+
+  T.count = function () {
+    return T.builtins.length + T.mcpTools().length;
+  };
+})(window.C);

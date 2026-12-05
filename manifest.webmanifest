@@ -1,0 +1,14 @@
+{
+  "name": "Classic — one AI that builds",
+  "short_name": "Classic",
+  "description": "One AI with real tools. It builds websites, games and Discord bots, and runs them live.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#05060b",
+  "theme_color": "#05060b",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

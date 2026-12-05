@@ -1,0 +1,319 @@
+/* ============================================================
+   classic / providers — streaming model adapters + agent loop
+   two shapes: Anthropic Messages API, and OpenAI-compatible
+   (which also covers Gemini, OpenRouter, Groq, Ollama, xAI…)
+   ============================================================ */
+(function (C) {
+  'use strict';
+
+  function httpError(status, body) {
+    var msg = 'HTTP ' + status;
+    try {
+      var j = JSON.parse(body);
+      if (j && j.error) msg += ' — ' + (j.error.message || j.error.type || JSON.stringify(j.error));
+    } catch (e) {
+      if (body && body.length < 220) msg += ' — ' + body.trim();
+    }
+    if (status === 401 || status === 403) msg = 'Your key was rejected (' + status + '). Check it in Setup.';
+    if (status === 402) msg = 'The free endpoint is out of slots. Wait about a minute, or add a free Google key in Setup for a much higher limit.';
+    if (status === 404) msg = 'Model or endpoint not found (404). Check the model name in Setup.';
+    if (status === 413) msg = 'That prompt is too long for the free endpoint (16,000 characters). Add a free Google key in Setup for a bigger budget.';
+    if (status === 429) msg = 'Rate limited (429). Wait a moment and try again.';
+    if (status >= 500) msg = 'The provider had a problem (' + status + '). Try again.';
+    var e = new Error(msg);
+    e.code = 'http';
+    e.status = status;
+    return e;
+  }
+
+  /* read an SSE stream, hand each `data:` payload to onData */
+  async function sse(url, init, onData) {
+    var res;
+    try {
+      res = await fetch(url, init);
+    } catch (e) {
+      var err = new Error('Could not reach the model. ' +
+        (navigator.onLine ? 'The network or the provider blocked the request.' : 'You are offline.'));
+      err.code = 'net';
+      throw err;
+    }
+    if (!res.ok) {
+      var body = '';
+      try { body = await res.text(); } catch (e2) { }
+      throw httpError(res.status, body);
+    }
+    if (!res.body) throw new Error('This browser cannot stream responses.');
+
+    var reader = res.body.getReader();
+    var dec = new TextDecoder();
+    var buf = '';
+    onData._stop = false;
+    for (;;) {
+      var r = await reader.read();
+      if (r.done) break;
+      buf += dec.decode(r.value, { stream: true }).replace(/\r/g, '');
+      var idx;
+      while ((idx = buf.indexOf('\n\n')) >= 0) {
+        var chunk = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        var data = [];
+        chunk.split('\n').forEach(function (ln) {
+          if (ln.slice(0, 5) === 'data:') data.push(ln.slice(5).trim());
+        });
+        if (data.length) onData(data.join('\n'));
+      }
+    }
+  }
+
+  /* ---------- neutral -> anthropic messages ---------- */
+  function toAnthropic(turns) {
+    var out = [];
+    turns.forEach(function (t) {
+      if (t.role === 'user') {
+        var parts = [];
+        if (t.images && t.images.length) {
+          t.images.forEach(function (src) {
+            var d = C.dataUrlParts(src);
+            if (d) parts.push({ type: 'image', source: { type: 'base64', media_type: d.media_type, data: d.data } });
+          });
+        }
+        if (t.text) parts.push({ type: 'text', text: t.text });
+        if (!parts.length) return;
+        push('user', parts);
+      } else if (t.role === 'assistant') {
+        var cp = [];
+        if (t.text) cp.push({ type: 'text', text: t.text });
+        (t.calls || []).forEach(function (c) {
+          cp.push({ type: 'tool_use', id: c.id, name: c.name, input: c.input || {} });
+        });
+        if (!cp.length) return;
+        push('assistant', cp);
+      } else if (t.role === 'tool') {
+        var tp = (t.results || []).map(function (r) {
+          return {
+            type: 'tool_result',
+            tool_use_id: r.id,
+            content: String(r.content || '').slice(0, 60000),
+            is_error: !!r.isError
+          };
+        });
+        if (!tp.length) return;
+        push('user', tp);
+      }
+    });
+    return out;
+
+    function push(role, content) {
+      var last = out[out.length - 1];
+      if (last && last.role === role) last.content = last.content.concat(content);
+      else out.push({ role: role, content: content });
+    }
+  }
+
+  /* ---------- neutral -> openai messages ---------- */
+  function toOpenAI(turns, system) {
+    var out = [{ role: 'system', content: system }];
+    turns.forEach(function (t) {
+      if (t.role === 'user') {
+        if (t.images && t.images.length) {
+          var parts = [];
+          if (t.text) parts.push({ type: 'text', text: t.text });
+          t.images.forEach(function (src) {
+            parts.push({ type: 'image_url', image_url: { url: src } });
+          });
+          out.push({ role: 'user', content: parts });
+        } else if (t.text) {
+          out.push({ role: 'user', content: t.text });
+        }
+      } else if (t.role === 'assistant') {
+        var msg = { role: 'assistant', content: t.text || '' };
+        if (t.calls && t.calls.length) {
+          msg.tool_calls = t.calls.map(function (c) {
+            return {
+              id: c.id,
+              type: 'function',
+              function: { name: c.name, arguments: JSON.stringify(c.input || {}) }
+            };
+          });
+          if (!t.text) msg.content = null;
+        }
+        if (msg.content || msg.tool_calls) out.push(msg);
+      } else if (t.role === 'tool') {
+        (t.results || []).forEach(function (r) {
+          out.push({
+            role: 'tool',
+            tool_call_id: r.id,
+            content: String(r.content || '').slice(0, 60000)
+          });
+        });
+      }
+    });
+    return out;
+  }
+
+  function cleanBase(base) {
+    return String(base || '').trim().replace(/\/+$/, '');
+  }
+
+  /* ---------- Anthropic ---------- */
+  async function runAnthropic(o) {
+    var cfg = C.state.cfg;
+    var base = cleanBase(cfg.base) || C.PROVIDERS.anthropic.base;
+    var body = {
+      model: cfg.model,
+      max_tokens: Math.max(1024, Math.min(cfg.maxTokens || 16000, 32000)),
+      system: o.system,
+      messages: toAnthropic(o.turns),
+      stream: true
+    };
+    if (o.tools && o.tools.length) {
+      body.tools = o.tools.map(function (t) {
+        return { name: t.name, description: t.desc, input_schema: t.schema };
+      });
+    }
+
+    var text = '';
+    var blocks = [];
+
+    var onData = function (payload) {
+      if (payload === '[DONE]') return;
+      var ev;
+      try { ev = JSON.parse(payload); } catch (e) { return; }
+      if (ev.type === 'error') {
+        throw new Error(ev.error && ev.error.message ? ev.error.message : 'The model returned an error.');
+      }
+      if (ev.type === 'content_block_start') {
+        var cb = ev.content_block || {};
+        if (cb.type === 'tool_use') {
+          blocks[ev.index] = { type: 'tool_use', id: cb.id, name: cb.name, json: '' };
+        } else {
+          blocks[ev.index] = { type: 'text', text: '' };
+        }
+      } else if (ev.type === 'content_block_delta') {
+        var d = ev.delta || {};
+        if (d.type === 'text_delta') {
+          text += d.text;
+          blocks[ev.index] = { type: 'text', text: (blocks[ev.index] ? blocks[ev.index].text : '') + d.text };
+          if (o.onText) o.onText(text);
+        } else if (d.type === 'input_json_delta') {
+          if (blocks[ev.index]) blocks[ev.index].json += d.partial_json || '';
+        }
+      } else if (ev.type === 'message_delta') {
+        if (ev.delta && ev.delta.stop_reason) o.stopReason = ev.delta.stop_reason;
+      }
+    };
+
+    await sse(base + '/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': cfg.key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify(body),
+      signal: o.signal
+    }, onData);
+
+    var calls = [];
+    blocks.forEach(function (b) {
+      if (!b || b.type !== 'tool_use') return;
+      var input = {};
+      try { input = b.json ? JSON.parse(b.json) : {}; } catch (e) { input = { _raw: b.json }; }
+      calls.push({ id: b.id, name: b.name, input: input });
+    });
+    return { text: text, calls: calls };
+  }
+
+  /* ---------- OpenAI-compatible ---------- */
+  async function runOpenAI(o) {
+    var cfg = C.state.cfg;
+    var base = cleanBase(cfg.base) || (C.PROVIDERS[cfg.provider] || {}).base;
+    if (!base) throw new Error('Add a base URL for this provider in Setup.');
+
+    var body = {
+      model: cfg.model,
+      messages: toOpenAI(o.turns, o.system),
+      stream: true
+    };
+    if (o.tools && o.tools.length) {
+      body.tools = o.tools.map(function (t) {
+        return { type: 'function', function: { name: t.name, description: t.desc, parameters: t.schema } };
+      });
+      body.tool_choice = 'auto';
+    }
+
+    var text = '';
+    var acc = {};
+
+    var onData = function (payload) {
+      if (payload === '[DONE]') return;
+      var ev;
+      try { ev = JSON.parse(payload); } catch (e) { return; }
+      if (ev.error) throw new Error(ev.error.message || 'The model returned an error.');
+      var ch = ev.choices && ev.choices[0];
+      if (!ch) return;
+      var d = ch.delta || {};
+      if (d.content) {
+        text += d.content;
+        if (o.onText) o.onText(text);
+      }
+      if (d.tool_calls) {
+        d.tool_calls.forEach(function (tc) {
+          var i = typeof tc.index === 'number' ? tc.index : 0;
+          if (!acc[i]) acc[i] = { id: '', name: '', args: '' };
+          if (tc.id) acc[i].id = tc.id;
+          if (tc.function) {
+            if (tc.function.name) acc[i].name += tc.function.name;
+            if (tc.function.arguments) acc[i].args += tc.function.arguments;
+          }
+        });
+      }
+    };
+
+    var headers = { 'content-type': 'application/json' };
+    if (cfg.key) headers.authorization = 'Bearer ' + cfg.key;
+
+    function attempt(withTools) {
+      var b = JSON.parse(JSON.stringify(body));
+      if (!withTools) { delete b.tools; delete b.tool_choice; }
+      text = '';
+      acc = {};
+      return sse(base + '/chat/completions', {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify(b),
+        signal: o.signal
+      }, onData);
+    }
+
+    try {
+      await attempt(true);
+    } catch (e) {
+      // some free endpoints reject a tools array outright — retry as plain chat
+      if (e && e.status === 400 && body.tools) {
+        await attempt(false);
+        o.noTools = true;
+      } else {
+        throw e;
+      }
+    }
+
+    var calls = [];
+    Object.keys(acc).forEach(function (k) {
+      var a = acc[k];
+      if (!a.name) return;
+      var input = {};
+      try { input = a.args ? JSON.parse(a.args) : {}; } catch (e) { input = { _raw: a.args }; }
+      calls.push({ id: a.id || ('call_' + k), name: a.name, input: input });
+    });
+    return { text: text, calls: calls };
+  }
+
+  C.Providers = {
+    run: function (o) {
+      var p = C.state.cfg.provider;
+      return p === 'anthropic' ? runAnthropic(o) : runOpenAI(o);
+    }
+  };
+})(window.C);
