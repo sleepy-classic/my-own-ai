@@ -11,10 +11,10 @@ On iPhone: Safari → Share → Add to Home Screen.
 
 ## What it does
 
-**Chat, backed by a real model.** Anthropic, OpenAI or Google, streamed token by token, with tool
-calling. The default is a **free** Gemini Flash model on Google's free tier, and there is a no-key
-instant path that needs no account at all. Paid models — Claude Fable 5.2, GPT-6.2 Astra — are one
-tap away and labelled `paid` wherever they appear.
+**Chat, backed by a real model.** Anthropic, OpenAI, Google, DeepSeek and Groq, streamed token by
+token, with tool calling. Switch model from the bar above the chat — one tap, no settings. Each
+provider keeps its own key, so switching never loses one. The default is a **free** Gemini Flash
+model, and there is a no-key instant path that needs no account at all.
 
 **A workspace, not a chat log.** Every file Classic writes lands in the Workspace panel with a live
 preview. Multi-file projects work: `index.html`, `style.css`, `app.js` are inlined and run together.
@@ -56,6 +56,11 @@ without changing who it is.
 | Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 | paid Anthropic key | $8/$40, $4/$20, $2/$10 per million tokens |
 | GPT-6.2 Astra / Sol | paid OpenAI key | $8/$40, $2/$10 per million tokens |
 | Groq GPT-OSS 120B / 20B / Qwen 3.8 | Groq key, free tier available | cheap: $0.17–$0.80 in / $0.36–$4.00 out per million |
+| DeepSeek V4.1 Flash / V4 Pro | paid DeepSeek key | $0.15/$0.60 and $0.66/$1.98 off-peak, double at peak |
+| Anything else (OpenRouter, Ollama, xAI, Mistral…) | its key and base URL, under **Other** | whatever that provider charges; **Load models** pulls its live list |
+
+Nothing on Anthropic or OpenAI is free, and neither offers a free API tier — a Claude or ChatGPT
+subscription is a different product and does not cover API calls.
 
 Everything else is free: static hosting (GitHub Pages or any file host), the built-in tools
 (Wikipedia index, the r.jina.ai reader, Pollinations images), and MCP servers — whatever those

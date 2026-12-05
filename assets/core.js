@@ -145,6 +145,16 @@ window.C = window.C || {};
         { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8 27B', note: 'strong coder · $0.80/$4.00' }
       ]
     },
+    deepseek: {
+      label: 'DeepSeek',
+      base: 'https://api.deepseek.com',
+      keys: 'https://platform.deepseek.com/api_keys',
+      hint: 'DeepSeek key, sk-…',
+      models: [
+        { id: 'deepseek-flash', name: 'DeepSeek V4.1 Flash', note: 'very cheap · $0.15/$0.60 off-peak · tools + vision' },
+        { id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', note: 'strong coder · $0.66/$1.98 off-peak' }
+      ]
+    },
     custom: {
       label: 'Other',
       base: '',
@@ -157,6 +167,16 @@ window.C = window.C || {};
     }
   };
 
+  C.keyFor = function (cfg) {
+    if (cfg.keys && cfg.keys[cfg.provider]) return cfg.keys[cfg.provider];
+    return cfg.key || '';
+  };
+  C.setKey = function (cfg, provider, value) {
+    cfg.keys = cfg.keys || {};
+    if (value) cfg.keys[provider] = value;
+    else delete cfg.keys[provider];
+    if (cfg.provider === provider) cfg.key = value || '';
+  };
   C.modelName = function (cfg) {
     var p = C.PROVIDERS[cfg.provider] || C.PROVIDERS.anthropic;
     var m = (p.models || []).filter(function (x) { return x.id === cfg.model; })[0];
@@ -202,6 +222,13 @@ window.C = window.C || {};
     seen: C.load('seen', false)
   };
   C.state.mcp.forEach(function (s) { s.status = 'off'; s.tools = []; s.sessionId = ''; s._rid = 0; });
+
+  // one key per provider, migrated from the single-key version
+  C.state.cfg.keys = C.state.cfg.keys || {};
+  if (C.state.cfg.key && !C.state.cfg.keys[C.state.cfg.provider]) {
+    C.state.cfg.keys[C.state.cfg.provider] = C.state.cfg.key;
+  }
+  C.state.cfg.lists = C.state.cfg.lists || {};
 
   // anyone who never connected a key lands on the free path, not a paid default
   if (!C.state.cfg.key && C.state.cfg.provider === 'anthropic' && C.state.cfg.model === 'claude-fable-5-2') {

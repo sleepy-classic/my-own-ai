@@ -207,7 +207,7 @@
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-api-key': cfg.key,
+        'x-api-key': C.keyFor(cfg),
         'anthropic-version': '2023-06-01',
         'anthropic-dangerous-direct-browser-access': 'true'
       },
@@ -272,7 +272,8 @@
     };
 
     var headers = { 'content-type': 'application/json' };
-    if (cfg.key) headers.authorization = 'Bearer ' + cfg.key;
+    var apiKey = C.keyFor(cfg);
+    if (apiKey) headers.authorization = 'Bearer ' + apiKey;
 
     function attempt(withTools) {
       var b = JSON.parse(JSON.stringify(body));

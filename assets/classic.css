@@ -602,3 +602,30 @@ input::placeholder,textarea::placeholder{color:#4c5370}
   #modelChip{max-width:40vw;font-size:10.5px}
   .provs{grid-template-columns:repeat(2,1fr)}
 }
+
+
+/* ---------- model switch bar ---------- */
+.modelbar{
+  flex:none;display:flex;gap:6px;overflow-x:auto;
+  padding:11px 16px 2px;scrollbar-width:none;
+  width:100%;max-width:900px;margin:0 auto;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 16px),transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 16px),transparent 100%);
+}
+.modelbar::-webkit-scrollbar{display:none}
+.mchip{
+  flex:none;display:inline-flex;align-items:center;gap:6px;
+  border:1px solid var(--line);background:var(--panel);border-radius:999px;
+  padding:6px 12px;font-size:11.5px;color:var(--dim);cursor:pointer;
+  transition:color .16s,border-color .16s,background .16s,transform .16s;white-space:nowrap;
+}
+.mchip:hover{color:var(--text);border-color:var(--line2);background:rgba(255,255,255,.06)}
+.mchip:active{transform:scale(.97)}
+.mchip .dot2{width:5px;height:5px;border-radius:50%;background:var(--warn);flex:none;box-shadow:0 0 7px rgba(251,191,36,.8)}
+.mchip.free .dot2{background:var(--ok);box-shadow:0 0 8px rgba(52,211,153,.85)}
+.mchip.on{color:#07080d;background:var(--grad);border-color:transparent;font-weight:650}
+.mchip.on .dot2{background:#07080d;box-shadow:none}
+@media (max-width:760px){
+  .modelbar{padding:9px 12px 0}
+  .mchip{font-size:11px;padding:5px 10px}
+}

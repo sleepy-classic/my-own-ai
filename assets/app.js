@@ -497,6 +497,46 @@
     });
   }
 
+  function renderModelBar() {
+    var host = $('#modelbar');
+    if (!host) return;
+    host.textContent = '';
+    var items = [];
+    Object.keys(C.PROVIDERS).forEach(function (k) {
+      if (k === 'custom') return;
+      var p = C.PROVIDERS[k];
+      (p.models || []).forEach(function (m) {
+        items.push({ k: k, m: m, free: !!m.free || !!p.keyless });
+      });
+    });
+    items.sort(function (a, b) { return (a.free ? 0 : 1) - (b.free ? 0 : 1); });
+    items.forEach(function (it) {
+      var on = S.cfg.provider === it.k && S.cfg.model === it.m.id;
+      var b = C.el('button', 'mchip' + (on ? ' on' : '') + (it.free ? ' free' : ''));
+      b.type = 'button';
+      b.appendChild(C.el('span', 'dot2'));
+      b.appendChild(C.el('span', null, it.m.name));
+      b.title = C.PROVIDERS[it.k].label + ' · ' + it.m.note + (it.free ? ' · free' : ' · paid');
+      b.onclick = function () { switchModel(it.k, it.m.id); };
+      host.appendChild(b);
+    });
+  }
+
+  function switchModel(provider, model) {
+    var prov = C.PROVIDERS[provider] || {};
+    S.cfg.provider = provider;
+    S.cfg.model = model;
+    C.persist();
+    updateChip();
+    renderModelBar();
+    if (!prov.keyless && !C.keyFor(S.cfg)) {
+      C.toast('Add a ' + (prov.label || '') + ' key to use this model');
+      settings();
+      return;
+    }
+    C.toast('Switched to ' + C.modelName(S.cfg));
+  }
+
   function showView(name) {
     ['chat', 'build', 'conn', 'mem'].forEach(function (v) {
       var el = $('#v-' + v);
@@ -933,28 +973,45 @@
         C.persist();
         closeSheet();
         settings();
+        renderModelBar();
+        updateChip();
       };
       provs.appendChild(b);
     });
     sheet.appendChild(provs);
 
-    sheet.appendChild(C.el('label', 'fl', 'API key'));
+    sheet.appendChild(C.el('label', 'fl', 'API key for ' + ((C.PROVIDERS[S.cfg.provider] || {}).label || '')));
     var key = C.el('input');
     key.type = 'password';
-    key.value = S.cfg.key || '';
+    key.value = C.keyFor(S.cfg);
     key.placeholder = (C.PROVIDERS[S.cfg.provider] || {}).hint || 'key';
+    if ((C.PROVIDERS[S.cfg.provider] || {}).keyless) {
+      key.disabled = true;
+      key.placeholder = 'no key needed';
+    }
     sheet.appendChild(key);
+    sheet.appendChild(C.el('p', 'mini', 'Each provider keeps its own key, so switching models never loses one.'));
 
     sheet.appendChild(C.el('label', 'fl', 'Model'));
     var sel = C.el('select');
     var p = C.PROVIDERS[S.cfg.provider];
+    var seen = {};
     (p.models || []).forEach(function (m) {
+      seen[m.id] = 1;
       var o = C.el('option', null, m.name + ' — ' + m.note + (m.free ? '  ·  FREE' : '  ·  paid'));
       o.value = m.id;
       if (m.id === S.cfg.model) o.selected = true;
       sel.appendChild(o);
     });
-    if (!(p.models || []).some(function (m) { return m.id === S.cfg.model; })) {
+    (((S.cfg.lists || {})[S.cfg.provider]) || []).forEach(function (id) {
+      if (seen[id]) return;
+      seen[id] = 1;
+      var o = C.el('option', null, id + '  ·  from the provider');
+      o.value = id;
+      if (id === S.cfg.model) o.selected = true;
+      sel.appendChild(o);
+    });
+    if (!seen[S.cfg.model]) {
       var o2 = C.el('option', null, S.cfg.model);
       o2.value = S.cfg.model; o2.selected = true;
       sel.appendChild(o2);
@@ -972,6 +1029,42 @@
     base.value = S.cfg.base || '';
     base.placeholder = p.base || 'https://…';
     sheet.appendChild(base);
+
+    var loadRow = C.el('div');
+    loadRow.style.display = 'flex';
+    loadRow.style.gap = '8px';
+    loadRow.style.alignItems = 'center';
+    loadRow.style.marginTop = '8px';
+    var load = C.el('button', 'btn ghost sm', 'Load models');
+    var loadNote = C.el('span', 'mini', 'pull the live list from this provider');
+    loadRow.appendChild(load);
+    loadRow.appendChild(loadNote);
+    sheet.appendChild(loadRow);
+
+    load.onclick = async function () {
+      var url = (base.value.trim() || p.base || '').replace(/\/+$/, '');
+      if (!url) { C.toast('Add a base URL first'); return; }
+      load.textContent = 'Loading…';
+      try {
+        var h = {};
+        if (key.value.trim()) h.authorization = 'Bearer ' + key.value.trim();
+        var r = await fetch(url + '/models', { headers: h });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var j = await r.json();
+        var arr = j.data || j.models || [];
+        var ids = arr.map(function (m) { return m.id || m.name; }).filter(Boolean);
+        if (!ids.length) throw new Error('none returned');
+        S.cfg.lists = S.cfg.lists || {};
+        S.cfg.lists[S.cfg.provider] = ids;
+        C.persist();
+        closeSheet();
+        settings();
+        C.toast(ids.length + ' models loaded');
+      } catch (e) {
+        load.textContent = 'Load models';
+        C.toast('Could not load: ' + e.message);
+      }
+    };
 
     sheet.appendChild(C.el('label', 'fl', 'Search connector (for web_search)'));
     var sp = C.el('select');
@@ -1003,7 +1096,7 @@
     var row = C.el('div', 'sact');
     var save = C.el('button', 'btn', 'Save');
     save.onclick = function () {
-      S.cfg.key = key.value.trim();
+      C.setKey(S.cfg, S.cfg.provider, key.value.trim());
       S.cfg.model = sel.value;
       S.cfg.base = base.value.trim();
       S.search = { provider: sp.value, key: skey.value.trim() };
@@ -1011,6 +1104,7 @@
       C.persist();
       closeSheet();
       updateChip();
+      renderModelBar();
       C.toast('Saved');
     };
     var data = C.el('button', 'btn ghost', 'Export data');
@@ -1055,7 +1149,7 @@
     }
     var sub = $('#tbSub');
     if (sub) {
-      var ready = !!S.cfg.key || C.keyless(S.cfg);
+      var ready = !!C.keyFor(S.cfg) || C.keyless(S.cfg);
       sub.textContent = ready
         ? (C.isFree(S.cfg) ? 'free · ' : 'paid · ') +
           C.Tools.count() + ' tools · ' +
@@ -1104,7 +1198,7 @@
 
     var input = $('#onKey');
     input.disabled = !!p.keyless;
-    input.value = p.keyless ? '' : (S.cfg.key || '');
+    input.value = p.keyless ? '' : (C.keyFor({ provider: onProvider, key: S.cfg.key, keys: S.cfg.keys }) || '');
     input.placeholder = p.keyless ? 'no key needed — it just works' : (p.hint || 'key');
 
     var kh = $('#keyHint');
@@ -1131,10 +1225,11 @@
     if (S.cfg.key && S.seen) {
       $('#onboard').classList.add('hide');
     }
-    $('#onKey').value = S.cfg.key || '';
+    $('#onKey').value = C.keyFor(S.cfg);
 
     renderThread();
     renderModes();
+    renderModelBar();
     renderFiles();
     refreshPreview();
     updateChip();
@@ -1242,7 +1337,7 @@
       }
       S.cfg.provider = onProvider;
       S.cfg.model = model;
-      S.cfg.key = key;
+      C.setKey(S.cfg, onProvider, key);
       S.seen = true;
       C.persist();
       $('#onboard').classList.add('hide');
