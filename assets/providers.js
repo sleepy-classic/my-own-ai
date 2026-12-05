@@ -278,6 +278,8 @@
     function attempt(withTools) {
       var b = JSON.parse(JSON.stringify(body));
       if (!withTools) { delete b.tools; delete b.tool_choice; }
+      var mi = C.modelInfo(cfg);
+      if (mi && mi.noToolChoice) delete b.tool_choice;
       text = '';
       acc = {};
       return sse(base + '/chat/completions', {

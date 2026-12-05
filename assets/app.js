@@ -1213,7 +1213,9 @@
         ? 'The Flash models are free on the Google AI Studio tier: a free key, no card. Carbon and Neon are paid.'
         : onProvider === 'anthropic'
           ? 'Claude is billed per token — Fable 5.2 is $8 in / $40 out per million, and there is no free tier. Nothing here is free.'
-          : 'OpenAI is billed per token — GPT-6.2 Astra is $8 in / $40 out per million, and there is no free tier. Nothing here is free.';
+          : onProvider === 'openrouter'
+            ? 'OpenRouter: the :free models cost nothing, but the account gets 50 requests a day in total, or 1,000 a day after you have bought at least 10 credits. The key comes from openrouter.ai/keys, which needs a free account.'
+            : 'OpenAI is billed per token — GPT-6.2 Astra is $8 in / $40 out per million, and there is no free tier. Nothing here is free.';
   }
 
   function boot() {

@@ -57,7 +57,8 @@ without changing who it is.
 | GPT-6.2 Astra / Sol | paid OpenAI key | $8/$40, $2/$10 per million tokens |
 | Groq GPT-OSS 120B / 20B / Qwen 3.8 | Groq key, free tier available | cheap: $0.17–$0.80 in / $0.36–$4.00 out per million |
 | DeepSeek V4.1 Flash / V4 Pro | paid DeepSeek key | $0.15/$0.60 and $0.66/$1.98 off-peak, double at peak |
-| Anything else (OpenRouter, Ollama, xAI, Mistral…) | its key and base URL, under **Other** | whatever that provider charges; **Load models** pulls its live list |
+| OpenRouter `:free` models (Nemotron 3 Ultra, Gemma 4, Nemotron 3.5, ERNIE 5.5, Flint, Particle-1…) | free OpenRouter key, needs a free account | **free**: 50 requests/day account-wide, 1,000/day after buying 10 credits |
+| Anything else (Ollama, xAI, Mistral…) | its key and base URL, under **Other** | whatever that provider charges; **Load models** pulls its live list |
 
 Nothing on Anthropic or OpenAI is free, and neither offers a free API tier — a Claude or ChatGPT
 subscription is a different product and does not cover API calls.
