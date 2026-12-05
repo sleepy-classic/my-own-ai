@@ -62,6 +62,7 @@
           '. The browser or network may have blocked the request (for example, CORS or a provider outage).');
       err.code = 'net';
       err.host = host;
+      err.offline = offline;
       err.cause = e;
       throw err;
     }
@@ -375,7 +376,7 @@
     function b64url(bytes) {
       var binary = '';
       for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-      return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+      return btoa(binary).split('+').join('-').split('/').join('_').replace(/=+$/g, '');
     }
 
     function randomToken(size) {
