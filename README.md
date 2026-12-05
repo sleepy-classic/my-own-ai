@@ -88,9 +88,12 @@ limit. Then you do pay for the usage.
 
 ## Privacy
 
-Everything lives in your browser's localStorage: key, files, memory, thread. The only outbound
-requests are to the model provider you pick, plus whatever tools you invoke. No analytics, no
-account, no server of ours.
+Files, memory, conversation and regular provider keys live in this browser's localStorage.
+Pollinations' short-lived user-authorized key stays in sessionStorage for the current tab only;
+it is not written to localStorage or included in exported backups. Disconnecting removes it from
+this tab but does not revoke the issued provider key; revoke it in your Pollinations account.
+Outbound requests go directly to the provider you select and the tools you invoke. No analytics,
+no account or server is operated by Classic.
 
 ## Files
 
