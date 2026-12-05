@@ -1368,3 +1368,46 @@ input:focus,textarea:focus,select:focus{border-color:rgba(112,173,255,.55);box-s
   #pin, #mic { width: 30px; min-width: 30px; }
   .send { width: 38px; min-width: 38px; height: 38px; }
 }
+
+
+/* ---------- iOS visual viewport + keyboard layout ---------- */
+@media (max-width:760px) {
+  .app {
+    top: var(--app-top, 0px);
+    height: var(--app-height, 100dvh);
+    bottom: auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  main, #v-chat { min-height: 0; min-width: 0; }
+  #v-chat { display:flex; flex-direction:column; }
+  #v-chat.hide { display:none; }
+  #thread { flex:1 1 0; min-height:0; }
+  .composer-wrap { flex:0 0 auto; }
+}
+@media (max-width:760px) {
+  html.keyboard-open, html.keyboard-open body {
+    height: var(--app-height, 100dvh);
+    min-height: 0;
+    overflow: hidden;
+  }
+  html.keyboard-open .app {
+    top: var(--app-top, 0px);
+    height: var(--app-height, 100dvh);
+    padding-bottom: 0;
+    grid-template-rows: minmax(0,1fr) 0;
+  }
+  html.keyboard-open .rail {
+    display:none !important;
+  }
+  html.keyboard-open .composer-wrap {
+    padding-bottom: 8px;
+    background:var(--bg);
+  }
+  html.keyboard-open .thread {
+    padding-bottom: 8px;
+  }
+  html.keyboard-open .composer textarea {
+    max-height: min(28vh, 180px);
+  }
+}
