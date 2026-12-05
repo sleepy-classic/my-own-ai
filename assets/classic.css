@@ -614,9 +614,9 @@ select{
 /* ---------- mobile ---------- */
 /* iPhone: fill the whole screen, respect the notch, the home indicator
    and Safari's moving toolbar, and never let the tab bar sit under the badge */
-@supports (height:100svh){
-  html,body{height:100svh}
-  .app{height:100svh}
+@supports (height:100dvh){
+  html,body{height:100dvh}
+  .app{height:100dvh}
 }
 @media (max-width:760px){
   html,body{position:fixed;inset:0;width:100%}
@@ -660,4 +660,99 @@ select{
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+
+
+/* ---------- refined chat surface + responsive rendering ---------- */
+.modelbar{
+  position:relative;z-index:4;max-width:100%;margin:0;
+  padding:10px 16px 11px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--bg-2) 94%,transparent),color-mix(in srgb,var(--bg) 88%,transparent));
+  backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  overscroll-behavior-x:contain;scroll-padding-inline:16px;
+}
+.mchip{min-height:36px}
+.thread{
+  position:relative;z-index:1;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--line-2) transparent;
+  scroll-padding-block:18px;
+}
+.thread::-webkit-scrollbar{width:5px}
+.thread::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:8px}
+.msg{align-items:flex-start}
+.msg .body{overflow-wrap:anywhere;word-break:normal}
+.msg.ai .body{max-width:min(100%,760px)}
+.msg.user .body{max-width:min(82%,700px)}
+.bubble,.md{overflow-wrap:anywhere}
+.md a{overflow-wrap:anywhere;word-break:break-word}
+.md table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}
+.code{max-width:100%;min-width:0}
+.code pre{max-width:100%;overflow:auto;overscroll-behavior-x:contain}
+.composer-wrap{position:relative;z-index:3}
+.modebar{overscroll-behavior-x:contain;scroll-padding-inline:8px}
+.error-card{
+  display:flex;flex-direction:column;gap:8px;max-width:100%;
+  padding:14px 15px;border:1px solid color-mix(in srgb,var(--err) 45%,transparent);
+  border-radius:17px;background:linear-gradient(155deg,color-mix(in srgb,var(--err) 9%,var(--surface)),var(--surface));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 12px 30px -22px rgba(0,0,0,.7);
+}
+.error-kicker{font:650 9px/1.2 var(--mono);letter-spacing:.18em;color:var(--err)}
+.error-copy{margin:0;color:var(--text);font-size:13.5px;line-height:1.55;overflow-wrap:anywhere}
+.error-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}
+.error-actions .btn{min-height:38px}
+.rail{z-index:5}
+
+@media (max-width:760px){
+  html,body{height:100%;min-height:0}
+  .app{
+    position:fixed;top:0;right:0;bottom:auto;left:0;
+    height:var(--app-height,100dvh);min-height:0;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-left:env(safe-area-inset-left,0px);
+    padding-right:env(safe-area-inset-right,0px);
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+  }
+  main{min-height:0;overflow:hidden}
+  .view{min-height:0;overflow:hidden}
+  .topbar{z-index:6;min-height:54px}
+  .modelbar{
+    flex:none;min-height:48px;padding:8px 10px 10px;gap:7px;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--bg-2) 98%,transparent),color-mix(in srgb,var(--bg) 93%,transparent));
+  }
+  .mchip{font-size:11.5px;padding:8px 11px;min-height:36px}
+  .thread{padding:16px 12px 18px;gap:16px}
+  .msg{gap:9px}
+  .msg.ai .avatar{width:27px;height:27px}
+  .msg.user .body{max-width:88%}
+  .bubble{padding:11px 13px;border-radius:20px 20px 7px 20px}
+  .md{font-size:15px;line-height:1.62}
+  .composer-wrap{
+    max-width:none;padding:0 10px 9px;
+    background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--bg) 96%,transparent) 30%);
+  }
+  .modebar{padding:0 3px 8px;gap:6px}
+  .mode{min-height:34px;padding:8px 11px;font-size:9px}
+  .composer{min-height:64px;padding:7px 7px 7px 13px;border-radius:22px;gap:5px}
+  .composer textarea{min-height:42px;max-height:160px;padding:9px 0;font-size:16px;line-height:1.4}
+  #pin,#mic{width:38px;height:42px}
+  .send{width:46px;height:46px}
+  .hint{margin-top:7px;font-size:8px;letter-spacing:.08em}
+  .rail{
+    z-index:7;min-height:calc(68px + env(safe-area-inset-bottom));
+    height:calc(68px + env(safe-area-inset-bottom));
+    padding:5px 6px calc(7px + env(safe-area-inset-bottom));
+  }
+  .nav{height:100%;align-items:center}
+  .railbtn{width:min(20vw,70px);min-height:48px;padding:7px 2px 6px}
+  .railbtn .rl{font-size:8px}
+  .railbtn .ic{width:19px;height:19px}
+  .error-card{padding:12px;border-radius:15px}
+  .error-copy{font-size:13px}
+}
+
+@media (max-height:720px) and (max-width:760px){
+  .thread{padding-top:10px;gap:13px}
+  .composer-wrap{padding-bottom:6px}
+  .hint{display:none}
+  .rail{min-height:calc(60px + env(safe-area-inset-bottom));height:calc(60px + env(safe-area-inset-bottom))}
 }
