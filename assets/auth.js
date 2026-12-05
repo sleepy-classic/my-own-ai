@@ -4,7 +4,7 @@
   'use strict';
   var URL = 'https://lwxtgbleoysggleccprd.supabase.co';
   var KEY = 'sb_publishable_FVptZb-QgFyTcqUnt25yuA_98G0Cr-K';
-  var client = null, user = null, profile = null, timer = null, busy = false;
+  var client = null, user = null, profile = null, timer = null, busy = false, refreshing = null, cloudLoadedFor = null;
   function $(s, r) { return (r || document).querySelector(s); }
   function el(tag, cls, txt) { var n=document.createElement(tag); if(cls)n.className=cls; if(txt!=null)n.textContent=txt; return n; }
   function esc(s) { return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -31,8 +31,9 @@
   async function loadCloud() {
     var {data,error}=await client.from('user_data').select('data,updated_at').eq('user_id',user.id).maybeSingle();
     if(error) { toast('Could not load cloud data: '+error.message); return; }
-    if(!data || !data.data) { await cloudSync(true); return; }
-    if(hasLocalData()) { await cloudSync(false); return; }
+    if(cloudLoadedFor === user.id) return;
+    if(!data || !data.data) { cloudLoadedFor = user.id; await cloudSync(true); return; }
+    if(hasLocalData()) { cloudLoadedFor = user.id; await cloudSync(false); return; }
     var d=data.data, s=C.state;
     s.turns=Array.isArray(d.turns)?d.turns:[];
     s.files=d.files && typeof d.files==='object'?d.files:{};
@@ -47,7 +48,8 @@
       s.cfg=Object.assign(s.cfg,safe);
     }
     if(C.persist) C.persist();
-    location.reload();
+    cloudLoadedFor = user.id;
+    if(typeof C.onCloudDataLoaded === 'function') C.onCloudDataLoaded();
   }
   function modal() {
     var old=$('#accountModal'); if(old)old.remove();
@@ -116,30 +118,41 @@
         if(up.error){status.textContent=up.error.message;return;}
         avatarUrl=client.storage.from('classic-avatars').getPublicUrl(path).data.publicUrl;
       }
-      var r=await client.from('profiles').upsert({id:user.id,username:un||null,display_name:display.value.trim(),bio:bio.value.trim(),avatar_url:avatarUrl||null,updated_at:new Date().toISOString()});
-      if(r.error){status.textContent=r.error.message;return;}
-      await client.auth.updateUser({data:{display_name:display.value.trim()}});
-      await refresh(); showProfile(); toast('Profile saved');
+      try {
+        var r=await client.from('profiles').upsert({id:user.id,username:un||null,display_name:display.value.trim(),bio:bio.value.trim(),avatar_url:avatarUrl||null,updated_at:new Date().toISOString()}).select('*').single();
+        if(r.error) throw r.error;
+        profile=r.data;
+        var updated=await client.auth.updateUser({data:{display_name:display.value.trim()}});
+        if(updated.error) throw updated.error;
+        showProfile(); toast('Profile saved');
+      } catch(e) { status.textContent=e.message||'Could not save profile'; }
     });
     button(p,'Sync this device to your account','ghost',async function(){await cloudSync(true);});
     button(p,'Sign out','ghost',async function(){await cloudSync(false);await client.auth.signOut();$('#accountModal').remove();await refresh();toast('Signed out');});
     p.appendChild(el('p','account-foot','Your provider API keys stay on this device. Classic never uploads them to your account.'));
   }
   async function refresh() {
-    if(!client)return;
-    var r=await client.auth.getUser(); user=r.data&&r.data.user||null;
-    profile=null;
-    if(user){
-      var q=await client.from('profiles').select('*').eq('id',user.id).maybeSingle();
-      profile=q.data||{display_name:user.user_metadata&&user.user_metadata.display_name||''};
-      var b=$('#accountBtn'); if(b){b.textContent=profile.display_name||profile.username||'Account';b.title=user.email||'Account';}
-      await loadCloud();
-      if(timer)clearInterval(timer);
-      timer=setInterval(function(){cloudSync(false);},30000);
-    } else {
-      if(timer)clearInterval(timer);
-      var b=$('#accountBtn'); if(b)b.textContent='Sign in';
-    }
+    if(!client) return;
+    if(refreshing) return refreshing;
+    refreshing=(async function(){
+      var r=await client.auth.getUser();
+      var nextUser=r.data&&r.data.user||null;
+      if((user&&nextUser&&user.id!==nextUser.id)||(!nextUser&&user)) cloudLoadedFor=null;
+      user=nextUser;
+      profile=null;
+      if(user){
+        var q=await client.from('profiles').select('*').eq('id',user.id).maybeSingle();
+        profile=q.data||{display_name:user.user_metadata&&user.user_metadata.display_name||''};
+        var b=$('#accountBtn'); if(b){b.textContent=profile.display_name||profile.username||'Account';b.title=user.email||'Account';}
+        await loadCloud();
+        if(timer)clearInterval(timer);
+        timer=setInterval(function(){cloudSync(false);},30000);
+      } else {
+        if(timer)clearInterval(timer);
+        var b=$('#accountBtn'); if(b)b.textContent='Sign in';
+      }
+    })().finally(function(){refreshing=null;});
+    return refreshing;
   }
   function init() {
     client=makeClient();
@@ -147,7 +160,9 @@
     if(btn)btn.addEventListener('click',function(){if(user)showProfile();else showAuth('login');});
     if(!client){if(btn)btn.title='Account service unavailable';return;}
     client.auth.onAuthStateChange(function(event,session){
-      user=session&&session.user||null;
+      var next=session&&session.user||null;
+      if(user&&next&&user.id!==next.id) cloudLoadedFor=null;
+      user=next;
       if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED') setTimeout(refresh,0);
       if(event==='SIGNED_OUT') refresh();
     });
