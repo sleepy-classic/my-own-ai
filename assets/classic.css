@@ -1469,3 +1469,30 @@ input:focus,textarea:focus,select:focus{border-color:rgba(112,173,255,.55);box-s
     padding-bottom:max(8px, env(safe-area-inset-bottom, 0px));
   }
 }
+
+
+/* ---------- iOS Home Screen standalone keyboard viewport ---------- */
+/* Standalone iOS web apps do not always resize the layout viewport when the
+   software keyboard opens. app.js measures visualViewport.height; consume
+   that measurement here instead of leaving the fixed app behind the keyboard. */
+@media (max-width:760px) {
+  .app {
+    top:0 !important;
+    bottom:auto !important;
+    height:var(--app-height, 100dvh) !important;
+    min-height:0 !important;
+    max-height:var(--app-height, 100dvh) !important;
+  }
+  .app:has(#in:focus) {
+    height:var(--app-height, 100dvh) !important;
+    max-height:var(--app-height, 100dvh) !important;
+  }
+  .app:has(#in:focus) > main {
+    min-height:0 !important;
+    overflow:hidden !important;
+  }
+  .app:has(#in:focus) #v-chat {
+    min-height:0 !important;
+    overflow:hidden !important;
+  }
+}
