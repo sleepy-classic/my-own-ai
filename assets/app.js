@@ -164,7 +164,9 @@
     mdEl._q = requestAnimationFrame(function () {
       mdEl._q = 0;
       mdEl.textContent = '';
-      mdEl.appendChild(text ? C.md(text) : document.createTextNode(''));
+      // Read the latest stream buffer, not the first chunk captured by the frame.
+      var latest = mdEl._t || '';
+      mdEl.appendChild(latest ? C.md(latest) : document.createTextNode(''));
       scrollBottom();
     });
   }
@@ -374,7 +376,10 @@
   function friendlyError(e) {
     if (e && e.name === 'AbortError') return 'Stopped.';
     var msg = (e && e.message) || 'Something went wrong.';
-    if (e && e.code === 'net') return msg + ' Classic calls providers directly from this browser; it does not hide CORS or network restrictions behind a proxy.';
+    if (e && e.code === 'net') {
+      if (e.offline) return msg;
+      return msg + ' Classic calls providers directly from this browser, so the provider must allow requests from this site.';
+    }
     if (S.cfg.provider === 'instant' && (!C.Pollinations || !C.Pollinations.connected())) {
       return 'Your Pollinations connection is missing or expired. Open Setup and connect your account again.';
     }
@@ -1355,7 +1360,17 @@
      wiring
      ============================================================ */
   function wire() {
-    $$('.railbtn[data-view]').forEach(function (b) {
+    // Let modern mobile browsers resize the app to the visible viewport when the keyboard opens.
+    function syncViewport() {
+      var height = window.visualViewport && window.visualViewport.height
+        ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-height', Math.round(height) + 'px');
+    }
+    syncViewport();
+    window.addEventListener('resize', syncViewport, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewport, { passive: true });
+
+    $('.railbtn[data-view]').forEach(function (b) {
       b.onclick = function () { showView(b.dataset.view); };
     });
     $$('.railbtn[data-act]').forEach(function (b) {
