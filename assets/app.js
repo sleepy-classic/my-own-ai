@@ -253,10 +253,10 @@
     var t = $('#thread');
     t.textContent = '';
     var w = C.el('div', 'welcome');
-    var h = C.el('h1', null, 'What are we building?');
+    var h = C.el('h1', null, 'Build beyond the obvious.');
     w.appendChild(h);
     w.appendChild(C.el('p', null,
-      'Classic writes real files, runs them in a live preview, and calls real tools. Ask for a website, a game, a Discord bot — or something nobody has thought of yet.'));
+      'One workspace for ideas, software and execution. Describe the outcome — Classic can write the files, run the preview and use connected tools.'));
     var seeds = C.el('div', 'seeds');
     [
       { ic: 'globe', t: 'A landing page', d: 'Clean, responsive, real copy', p: 'Build me a landing page for a small coffee roastery called Ember. Warm, editorial, no clutter.' },
@@ -637,9 +637,11 @@
       var on = S.cfg.provider === it.k && S.cfg.model === it.m.id;
       var b = C.el('button', 'mchip' + (on ? ' on' : '') + (it.free ? ' free' : ''));
       b.type = 'button';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.appendChild(C.el('span', 'dot2'));
       b.appendChild(C.el('span', null, it.m.name));
       b.title = C.PROVIDERS[it.k].label + ' · ' + it.m.note + (it.free ? ' · free' : ' · paid');
+      if (on) b.setAttribute('aria-current', 'true');
       b.onclick = function () { switchModel(it.k, it.m.id); };
       host.appendChild(b);
     });
