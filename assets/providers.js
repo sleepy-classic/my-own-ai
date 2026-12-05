@@ -34,27 +34,35 @@
     } catch (e) {
       if (body && body.length < 220) msg += ' — ' + body.trim();
     }
-    if (status === 401 || status === 403) msg = 'Your key was rejected (' + status + '). Check it in Setup.';
-    if (status === 402) msg = 'The free endpoint is out of slots. Wait about a minute, or add a free Google key in Setup for a much higher limit.';
-    if (status === 404) msg = 'Model or endpoint not found (404). Check the model name in Setup.';
-    if (status === 413) msg = 'This chat has grown past the free no-key limit (16,000 characters per request). Start a new thread, or switch to a free Google model, which has a far bigger limit.';
-    if (status === 429) msg = 'Rate limited (429). Wait a moment and try again.';
-    if (status >= 500) msg = 'The provider had a problem (' + status + '). Try again.';
+    if (status === 401) msg = 'The provider rejected the API key or session (401). Check the connection in Setup.';
+    if (status === 403) msg = 'The provider denied this request (403). Check model access and account permissions.';
+    if (status === 402) msg = 'The provider says the account balance or approved request budget is insufficient (402). Review the provider account before retrying.';
+    if (status === 404) msg = 'Model or endpoint not found (404). Check the model name and provider in Setup.';
+    if (status === 413) msg = 'The request is too large for this provider (413). Shorten the conversation or reduce the attached content.';
+    if (status === 429) msg = 'The provider rate limit was reached (429). Wait a moment and try again.';
+    if (status >= 500) msg = 'The provider returned a server error (' + status + '). Try again shortly.';
     var e = new Error(msg);
     e.code = 'http';
     e.status = status;
     return e;
   }
 
-  /* read an SSE stream, hand each `data:` payload to onData */
+  /* Read a server-sent event stream, including its final unterminated frame. */
   async function sse(url, init, onData) {
     var res;
     try {
       res = await fetch(url, init);
     } catch (e) {
-      var err = new Error('Could not reach the model. ' +
-        (navigator.onLine ? 'The network or the provider blocked the request.' : 'You are offline.'));
+      var host = '';
+      try { host = new URL(url).host; } catch (ignored) { }
+      var offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      var err = new Error(offline
+        ? 'You appear to be offline. Reconnect and try again.'
+        : 'Could not reach ' + (host || 'the selected provider') +
+          '. The browser or network may have blocked the request (for example, CORS or a provider outage).');
       err.code = 'net';
+      err.host = host;
+      err.cause = e;
       throw err;
     }
     if (!res.ok) {
@@ -62,26 +70,35 @@
       try { body = await res.text(); } catch (e2) { }
       throw httpError(res.status, body);
     }
-    if (!res.body) throw new Error('This browser cannot stream responses.');
+    if (!res.body || !res.body.getReader) throw new Error('This browser cannot read streaming responses.');
 
     var reader = res.body.getReader();
     var dec = new TextDecoder();
     var buf = '';
-    onData._stop = false;
-    for (;;) {
-      var r = await reader.read();
-      if (r.done) break;
-      buf += dec.decode(r.value, { stream: true }).replace(/\r/g, '');
-      var idx;
-      while ((idx = buf.indexOf('\n\n')) >= 0) {
-        var chunk = buf.slice(0, idx);
-        buf = buf.slice(idx + 2);
-        var data = [];
-        chunk.split('\n').forEach(function (ln) {
-          if (ln.slice(0, 5) === 'data:') data.push(ln.slice(5).trim());
-        });
-        if (data.length) onData(data.join('\n'));
+
+    function dispatch(frame) {
+      var data = [];
+      frame.split('\n').forEach(function (ln) {
+        if (ln.slice(0, 5) === 'data:') data.push(ln.slice(5).replace(/^ /, ''));
+      });
+      if (data.length) onData(data.join('\n'));
+    }
+
+    try {
+      for (;;) {
+        var r = await reader.read();
+        if (r.done) break;
+        buf += dec.decode(r.value, { stream: true }).replace(/\r\n?/g, '\n');
+        var idx;
+        while ((idx = buf.indexOf('\n\n')) >= 0) {
+          dispatch(buf.slice(0, idx));
+          buf = buf.slice(idx + 2);
+        }
       }
+      buf += dec.decode();
+      if (buf.trim()) dispatch(buf);
+    } finally {
+      try { reader.releaseLock(); } catch (ignored) { }
     }
   }
 
@@ -322,11 +339,15 @@
     try {
       await attempt(true);
     } catch (e) {
-      // some free endpoints reject a tools array outright — retry as plain chat
+      // Some OpenAI-compatible endpoints reject tool calling; retry once without tools.
       if (e && e.status === 400 && body.tools) {
         await attempt(false);
         o.noTools = true;
       } else {
+        if (cfg.provider === 'instant' && e && e.status === 401 && C.Pollinations) {
+          C.Pollinations.disconnect();
+          e.message = 'Your Pollinations connection expired or was revoked. Reconnect it in Setup.';
+        }
         throw e;
       }
     }
@@ -342,9 +363,144 @@
     return { text: text, calls: calls };
   }
 
+  /* Pollinations Pay: OAuth + PKCE. The short-lived user key stays in sessionStorage,
+     never in localStorage, exported backups, the URL, or logs. */
+  C.Pollinations = (function () {
+    var TOKEN = 'classic2_pollinations_token';
+    var EXPIRY = 'classic2_pollinations_expiry';
+    var VERIFIER = 'classic2_pollinations_verifier';
+    var STATE = 'classic2_pollinations_state';
+    var REDIRECT = 'classic2_pollinations_redirect';
+
+    function b64url(bytes) {
+      var binary = '';
+      for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+    }
+
+    function randomToken(size) {
+      var bytes = new Uint8Array(size);
+      crypto.getRandomValues(bytes);
+      return b64url(bytes);
+    }
+
+    function connected() {
+      try {
+        var exp = Number(sessionStorage.getItem(EXPIRY) || 0);
+        if (exp && Date.now() >= exp) { disconnect(); return false; }
+        return !!sessionStorage.getItem(TOKEN);
+      } catch (e) { return false; }
+    }
+
+    function disconnect() {
+      try {
+        sessionStorage.removeItem(TOKEN);
+        sessionStorage.removeItem(EXPIRY);
+      } catch (e) { }
+    }
+
+    async function authorize() {
+      if (!window.isSecureContext || !window.crypto || !crypto.subtle || !window.sessionStorage) {
+        throw new Error('Pollinations sign-in requires HTTPS and a browser with secure PKCE support. Open Classic from its HTTPS site.');
+      }
+      var verifier = randomToken(48);
+      var state = randomToken(24);
+      var digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+      var challenge = b64url(new Uint8Array(digest));
+      var redirectUri = location.origin + location.pathname;
+      try {
+        sessionStorage.setItem(VERIFIER, verifier);
+        sessionStorage.setItem(STATE, state);
+        sessionStorage.setItem(REDIRECT, redirectUri);
+      } catch (e) {
+        throw new Error('This browser blocked session storage. Allow it for Classic, then try again.');
+      }
+      var params = new URLSearchParams({
+        response_type: 'code',
+        redirect_uri: redirectUri,
+        state: state,
+        code_challenge: challenge,
+        code_challenge_method: 'S256',
+        models: 'text',
+        expiry: '7'
+      });
+      // The provider asks the user to review and choose its spending limit on the consent screen.
+      location.assign('https://enter.pollinations.ai/authorize?' + params.toString());
+    }
+
+    async function handleRedirect() {
+      var params = new URLSearchParams(location.search || '');
+      var code = params.get('code');
+      var authError = params.get('error');
+      if (!code && !authError) return false;
+
+      var verifier = '';
+      var expectedState = '';
+      var redirectUri = '';
+      try {
+        verifier = sessionStorage.getItem(VERIFIER) || '';
+        expectedState = sessionStorage.getItem(STATE) || '';
+        redirectUri = sessionStorage.getItem(REDIRECT) || (location.origin + location.pathname);
+        sessionStorage.removeItem(VERIFIER);
+        sessionStorage.removeItem(STATE);
+        sessionStorage.removeItem(REDIRECT);
+      } catch (e) { }
+      function cleanUrl() {
+        try { history.replaceState(null, document.title, location.pathname + (location.hash || '')); } catch (e) { }
+      }
+
+      if (authError) {
+        cleanUrl();
+        C.toast(authError === 'access_denied' ? 'Pollinations connection was canceled.' : 'Pollinations sign-in did not complete.');
+        return false;
+      }
+      if (!code || !verifier || !expectedState || params.get('state') !== expectedState) {
+        cleanUrl();
+        C.toast('Pollinations sign-in could not be verified. Please connect again.');
+        return false;
+      }
+
+      try {
+        var response = await fetch('https://enter.pollinations.ai/api/oauth/token', {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            grant_type: 'authorization_code',
+            code: code,
+            redirect_uri: redirectUri,
+            code_verifier: verifier
+          })
+        });
+        var result = await response.json();
+        if (!response.ok || !result || !result.access_token) {
+          throw new Error((result && (result.error_description || result.error)) || ('HTTP ' + response.status));
+        }
+        sessionStorage.setItem(TOKEN, result.access_token);
+        if (result.expires_in) sessionStorage.setItem(EXPIRY, String(Date.now() + Number(result.expires_in) * 1000));
+        C.state.cfg.provider = 'instant';
+        if (!C.state.cfg.model || C.state.cfg.model === 'openai-fast') C.state.cfg.model = 'openai/gpt-5.4-nano';
+        C.state.seen = true;
+        C.persist();
+        cleanUrl();
+        C.toast('Pollinations connected in this tab.');
+        return true;
+      } catch (e) {
+        disconnect();
+        cleanUrl();
+        C.toast('Could not finish Pollinations sign-in: ' + (e.message || 'try again'));
+        return false;
+      }
+    }
+
+    return { connected: connected, disconnect: disconnect, authorize: authorize, handleRedirect: handleRedirect };
+  })();
+
   C.Providers = {
     run: function (o) {
       var p = C.state.cfg.provider;
+      if (p === 'instant' && !C.Pollinations.connected()) {
+        return Promise.reject(new Error('Connect Pollinations in Setup before sending a request. Review its spending limit before approving access.'));
+      }
       return p === 'anthropic' ? runAnthropic(o) : runOpenAI(o);
     }
   };
