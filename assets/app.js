@@ -1060,8 +1060,8 @@
     if (p.oauth) {
       sheet.appendChild(C.el('label', 'fl', 'Pollinations connection'));
       var authNote = C.el('p', 'mini', C.Pollinations.connected()
-        ? 'Connected in this tab. Requests use your Pollinations account balance. Review the spending limit and expiry on the provider consent screen.'
-        : 'Connect your own Pollinations account. Requests use your balance; review the spending limit and expiry carefully before approving.');
+        ? 'Connected in this tab. Requests can use the account balance. Pollinations says a final charge can exceed its displayed budget, so check the terms and ask the account owner before using it.'
+        : 'Connect your own Pollinations account. Requests can use its balance, and a final charge may exceed the displayed budget. Review the terms and ask the account owner before approving.');
       sheet.appendChild(authNote);
       var authRow = C.el('div', 'sact');
       var connect = C.el('button', 'btn', C.Pollinations.connected() ? 'Reconnect account' : 'Connect account');
@@ -1315,7 +1315,7 @@
 
     var note = $('#onNote');
     if (note) note.textContent = p.oauth
-      ? 'Pollinations is no longer a no-signup endpoint. Connect your own account, then review the spending limit and expiry shown by Pollinations before you approve. The short-lived key stays in this browser tab only.'
+      ? 'Pollinations is no longer a no-signup endpoint. Requests can use your account balance, and Pollinations says a final charge may exceed the displayed budget. Review its terms and ask the account owner before approving. The short-lived key stays in this browser tab only.'
       : p.keyless
         ? 'This provider currently needs an account connection. You can look around first and connect a model later in Setup.'
         : onProvider === 'google'
