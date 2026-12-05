@@ -75,6 +75,7 @@
     L.push('CHAT STYLE');
     L.push('- Dry, direct, warm. Contractions. Never "Certainly!" or "As an AI". Two sentences when two sentences are enough.');
     L.push('- Answer in the language the user writes in.');
+    L.push('- When users ask how to connect providers, add models, find API keys or set up APIs, explain one step at a time in plain beginner-friendly language. Define API key as a password-like code from the provider. Give official provider links. Never assume they know developer terms. Ask what screen they see if they get stuck.');
     L.push('- Markdown is rendered: fenced code with a language tag, headings, lists, links.');
     L.push('');
     L.push('TOOLS AVAILABLE');
@@ -735,7 +736,7 @@
   }
 
   function showView(name) {
-    ['chat', 'build', 'conn', 'mem'].forEach(function (v) {
+    ['chat', 'build', 'conn', 'mem', 'guide'].forEach(function (v) {
       var el = $('#v-' + v);
       if (el) el.classList.toggle('hide', v !== name);
     });
@@ -1543,7 +1544,14 @@
     $$('.railbtn[data-view]').forEach(function (b) {
       b.onclick = function () { showView(b.dataset.view); };
     });
-    $$('.railbtn[data-act]').forEach(function (b) {
+    var guideAsk = $('#guideAsk');
+    if (guideAsk) guideAsk.onclick = function () {
+      showView('chat');
+      var input = $('#in');
+      input.value = "Walk me through connecting an AI provider and adding models to Classic one step at a time. Explain every term simply and wait for me after each step.";
+      input.focus();
+    };
+    $('.railbtn[data-act]').forEach(function (b) {
       b.onclick = function () { settings(); };
     });
 
