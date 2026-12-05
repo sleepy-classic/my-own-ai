@@ -288,10 +288,12 @@
     setBusy(true);
     controller = new AbortController();
     var round = 0;
+    var activeView = null;
     try {
       while (round < 10) {
         round++;
         var view = newAssistantMsg();
+        activeView = view;
         var text = '';
         var res = await C.Providers.run({
           system: systemPrompt(),
@@ -339,15 +341,27 @@
         C.persist();
       }
     } catch (e) {
-      var m = newAssistantMsg();
+      // Reuse the current assistant message: don't leave a second empty typing bubble.
+      var m = activeView || newAssistantMsg();
+      if (m.md._q) { cancelAnimationFrame(m.md._q); m.md._q = 0; }
       m.md.textContent = '';
-      var box = C.el('div', 'row');
-      box.style.borderColor = 'rgba(251,113,133,.45)';
-      box.appendChild(C.el('span', 'rt', friendlyError(e)));
-      m.md.appendChild(box);
       if (e && e.name === 'AbortError') {
-        m.md.textContent = '';
         m.md.appendChild(C.el('p', null, 'Stopped.'));
+      } else {
+        var box = C.el('div', 'error-card');
+        box.appendChild(C.el('span', 'error-kicker', 'REQUEST FAILED'));
+        box.appendChild(C.el('p', 'error-copy', friendlyError(e)));
+        var actions = C.el('div', 'error-actions');
+        var retry = C.el('button', 'btn ghost sm', 'Retry');
+        retry.type = 'button';
+        retry.onclick = function () { if (!busy) agent(); };
+        var setup = C.el('button', 'btn sm', 'Setup');
+        setup.type = 'button';
+        setup.onclick = function () { showView('chat'); settings(); };
+        actions.appendChild(retry);
+        actions.appendChild(setup);
+        box.appendChild(actions);
+        m.md.appendChild(box);
       }
     } finally {
       busy = false;
@@ -360,8 +374,13 @@
   function friendlyError(e) {
     if (e && e.name === 'AbortError') return 'Stopped.';
     var msg = (e && e.message) || 'Something went wrong.';
-    if (/no key|key was rejected|401/.test(msg)) msg += ' Open Setup and paste your API key.';
-    if (/CORS|Failed to fetch|network/i.test(msg)) msg += ' If this is a connector, the server must allow requests from this page.';
+    if (e && e.code === 'net') return msg + ' Classic calls providers directly from this browser; it does not hide CORS or network restrictions behind a proxy.';
+    if (S.cfg.provider === 'instant' && (!C.Pollinations || !C.Pollinations.connected())) {
+      return 'Your Pollinations connection is missing or expired. Open Setup and connect your account again.';
+    }
+    if (/no key|key was rejected|401/i.test(msg)) msg += ' Open Setup and check the selected provider connection.';
+    if (/403/.test(msg)) msg += ' Confirm that this model is enabled for your provider account.';
+    if (/402/.test(msg)) msg += ' Review the provider account balance and the spending limit you approved.';
     return msg;
   }
 
@@ -519,6 +538,10 @@
       b.title = C.PROVIDERS[it.k].label + ' · ' + it.m.note + (it.free ? ' · free' : ' · paid');
       b.onclick = function () { switchModel(it.k, it.m.id); };
       host.appendChild(b);
+    });
+    var selected = host.querySelector('.mchip.on');
+    if (selected) requestAnimationFrame(function () {
+      selected.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     });
   }
 
@@ -1019,25 +1042,57 @@
     });
     sheet.appendChild(provs);
 
-    sheet.appendChild(C.el('label', 'fl', 'API key for ' + ((C.PROVIDERS[S.cfg.provider] || {}).label || '')));
+    var p = C.PROVIDERS[S.cfg.provider] || {};
     var key = C.el('input');
     key.type = 'password';
-    key.value = C.keyFor(S.cfg);
-    key.placeholder = (C.PROVIDERS[S.cfg.provider] || {}).hint || 'key';
-    if ((C.PROVIDERS[S.cfg.provider] || {}).keyless) {
+    key.value = p.oauth ? '' : C.keyFor(S.cfg);
+    key.placeholder = p.hint || 'key';
+    if (p.keyless) {
       key.disabled = true;
       key.placeholder = 'no key needed';
     }
-    sheet.appendChild(key);
-    sheet.appendChild(C.el('p', 'mini', 'Each provider keeps its own key, so switching models never loses one.'));
+
+    if (p.oauth) {
+      sheet.appendChild(C.el('label', 'fl', 'Pollinations connection'));
+      var authNote = C.el('p', 'mini', C.Pollinations.connected()
+        ? 'Connected in this tab. Requests use your Pollinations account balance. Review the spending limit and expiry on the provider consent screen.'
+        : 'Connect your own Pollinations account. Requests use your balance; review the spending limit and expiry carefully before approving.');
+      sheet.appendChild(authNote);
+      var authRow = C.el('div', 'sact');
+      var connect = C.el('button', 'btn', C.Pollinations.connected() ? 'Reconnect account' : 'Connect account');
+      connect.type = 'button';
+      connect.onclick = async function () {
+        connect.disabled = true;
+        connect.textContent = 'Opening secure sign-in…';
+        try { await C.Pollinations.authorize(); }
+        catch (e) { connect.disabled = false; connect.textContent = 'Connect account'; C.toast(e.message || 'Could not start sign-in'); }
+      };
+      authRow.appendChild(connect);
+      if (C.Pollinations.connected()) {
+        var disconnect = C.el('button', 'btn ghost', 'Disconnect this tab');
+        disconnect.type = 'button';
+        disconnect.onclick = function () {
+          C.Pollinations.disconnect();
+          closeSheet();
+          updateChip();
+          settings();
+        };
+        authRow.appendChild(disconnect);
+      }
+      sheet.appendChild(authRow);
+    } else {
+      sheet.appendChild(C.el('label', 'fl', 'API key for ' + (p.label || 'provider')));
+      sheet.appendChild(key);
+      sheet.appendChild(C.el('p', 'mini', 'Each provider keeps its own key in this browser, so switching models never loses it.'));
+    }
 
     sheet.appendChild(C.el('label', 'fl', 'Model'));
     var sel = C.el('select');
-    var p = C.PROVIDERS[S.cfg.provider];
     var seen = {};
     (p.models || []).forEach(function (m) {
       seen[m.id] = 1;
-      var o = C.el('option', null, m.name + ' — ' + m.note + (m.free ? '  ·  FREE' : '  ·  paid'));
+      var billingLabel = m.free ? '  ·  FREE' : (p.oauth ? '  ·  account balance' : '  ·  paid');
+      var o = C.el('option', null, m.name + ' — ' + m.note + billingLabel);
       o.value = m.id;
       if (m.id === S.cfg.model) o.selected = true;
       sel.appendChild(o);
@@ -1063,11 +1118,13 @@
     mid.onchange = function () { if (mid.value.trim()) { S.cfg.model = mid.value.trim(); } };
     sheet.appendChild(mid);
 
-    sheet.appendChild(C.el('label', 'fl', 'Base URL (blank for the default)'));
     var base = C.el('input');
     base.value = S.cfg.base || '';
     base.placeholder = p.base || 'https://…';
-    sheet.appendChild(base);
+    if (!p.oauth) {
+      sheet.appendChild(C.el('label', 'fl', 'Base URL (blank for the default)'));
+      sheet.appendChild(base);
+    }
 
     var loadRow = C.el('div');
     loadRow.style.display = 'flex';
@@ -1078,7 +1135,7 @@
     var loadNote = C.el('span', 'mini', 'pull the live list from this provider');
     loadRow.appendChild(load);
     loadRow.appendChild(loadNote);
-    sheet.appendChild(loadRow);
+    if (!p.oauth) sheet.appendChild(loadRow);
 
     load.onclick = async function () {
       var url = (base.value.trim() || p.base || '').replace(/\/+$/, '');
@@ -1135,9 +1192,9 @@
     var row = C.el('div', 'sact');
     var save = C.el('button', 'btn', 'Save');
     save.onclick = function () {
-      C.setKey(S.cfg, S.cfg.provider, key.value.trim());
+      if (!p.oauth) C.setKey(S.cfg, S.cfg.provider, key.value.trim());
       S.cfg.model = sel.value;
-      S.cfg.base = base.value.trim();
+      if (!p.oauth) S.cfg.base = base.value.trim();
       S.search = { provider: sp.value, key: skey.value.trim() };
       C.save('search', S.search);
       C.persist();
@@ -1179,21 +1236,22 @@
      ============================================================ */
   function updateChip() {
     var chip = $('#modelChip');
+    var provider = C.PROVIDERS[S.cfg.provider] || {};
     if (chip) {
       var free = C.isFree(S.cfg);
       chip.textContent = C.modelName(S.cfg);
       chip.classList.toggle('free', free);
-      chip.title = (C.PROVIDERS[S.cfg.provider] || {}).label + ' · ' + S.cfg.model +
-        (free ? ' · free' : ' · paid, billed per token');
+      chip.title = provider.label + ' · ' + S.cfg.model +
+        (provider.oauth ? ' · uses your account balance' : free ? ' · free' : ' · paid, billed by provider');
     }
     var sub = $('#tbSub');
     if (sub) {
       var ready = !!C.keyFor(S.cfg) || C.keyless(S.cfg);
       sub.textContent = ready
-        ? (C.isFree(S.cfg) ? 'free · ' : 'paid · ') +
+        ? (provider.oauth ? 'connected · ' : C.isFree(S.cfg) ? 'free · ' : 'paid · ') +
           C.Tools.count() + ' tools · ' +
           S.mcp.filter(function (s) { return s.status === 'on'; }).length + ' connectors · ready'
-        : 'no key yet — open setup';
+        : provider.oauth ? 'connect Pollinations in setup' : 'no key yet — open setup';
     }
   }
 
@@ -1226,6 +1284,11 @@
     });
 
     var p = C.PROVIDERS[onProvider] || C.PROVIDERS.google;
+    var keyLabel = $('#onKey').previousElementSibling;
+    if (keyLabel) keyLabel.style.display = p.oauth ? 'none' : '';
+    $('#onKey').style.display = p.oauth ? 'none' : '';
+    var enter = $('#onGo');
+    if (enter && enter.firstChild) enter.firstChild.nodeValue = p.oauth ? 'Connect Pollinations' : 'Enter Classic';
 
     var sel = $('#onModel');
     sel.textContent = '';
@@ -1236,19 +1299,21 @@
     });
 
     var input = $('#onKey');
-    input.disabled = !!p.keyless;
-    input.value = p.keyless ? '' : (C.keyFor({ provider: onProvider, key: S.cfg.key, keys: S.cfg.keys }) || '');
-    input.placeholder = p.keyless ? 'no key needed — it just works' : (p.hint || 'key');
+    input.disabled = !!p.keyless || !!p.oauth;
+    input.value = (p.keyless || p.oauth) ? '' : (C.keyFor({ provider: onProvider, key: S.cfg.key, keys: S.cfg.keys }) || '');
+    input.placeholder = p.oauth ? 'connect below' : p.keyless ? 'no key needed' : (p.hint || 'key');
 
     var kh = $('#keyHint');
-    if (kh) kh.textContent = p.keyless
-      ? 'nothing to sign up for'
-      : p.keys ? 'free at ' + p.keys.replace(/^https?:\/\//, '') : 'stays in this browser';
+    if (kh) kh.textContent = p.oauth
+      ? 'account sign-in · tab only'
+      : p.keyless ? 'no account required' : p.keys ? 'available at ' + p.keys.replace(/^https?:\/\//, '') : 'stays in this browser';
 
     var note = $('#onNote');
-    if (note) note.textContent = p.keyless
-      ? 'The instant path costs nothing and needs no account. It is rate-limited to about one reply every 45 seconds and 100 a day, and replies stop at 1,500 tokens — fine for a taste, not for building a project. Pick Gemini for real work.'
-      : onProvider === 'google'
+    if (note) note.textContent = p.oauth
+      ? 'Pollinations is no longer a no-signup endpoint. Connect your own account, then review the spending limit and expiry shown by Pollinations before you approve. The short-lived key stays in this browser tab only.'
+      : p.keyless
+        ? 'This provider currently needs an account connection. You can look around first and connect a model later in Setup.'
+        : onProvider === 'google'
         ? 'The Flash models are free on the Google AI Studio tier: a free key, no card. Carbon and Neon are paid.'
         : onProvider === 'anthropic'
           ? 'Claude is billed per token — Fable 5.2 is $8 in / $40 out per million, and there is no free tier. Nothing here is free.'
@@ -1257,16 +1322,16 @@
             : 'OpenAI is billed per token — GPT-6.2 Astra is $8 in / $40 out per million, and there is no free tier. Nothing here is free.';
   }
 
-  function boot() {
+  async function boot() {
+    // Complete an in-tab Pollinations OAuth callback before rendering provider status.
+    if (C.Pollinations) await C.Pollinations.handleRedirect();
     C.setTheme(C.getTheme());
     C.paintIcons();
     if (S.cfg.provider && C.PROVIDERS[S.cfg.provider]) onProvider = S.cfg.provider;
     paintOnboard();
     wire();
 
-    if (S.cfg.key && S.seen) {
-      $('#onboard').classList.add('hide');
-    }
+    if (S.seen) $('#onboard').classList.add('hide');
     $('#onKey').value = C.keyFor(S.cfg);
 
     renderThread();
@@ -1371,15 +1436,22 @@
     $('#btnAddMcp').onclick = addMcp;
     $('#btnEvolve').onclick = evolve;
 
-    $('#onGo').onclick = function () {
+    $('#onGo').onclick = async function () {
       var key = $('#onKey').value.trim();
       var model = $('#onModel').value;
-      if (!key && !(C.PROVIDERS[onProvider] || {}).keyless) {
-        C.toast('Paste a key, or choose the free no-key option');
-        return;
-      }
+      var provider = C.PROVIDERS[onProvider] || {};
       S.cfg.provider = onProvider;
       S.cfg.model = model;
+      if (provider.oauth) {
+        C.persist();
+        try { await C.Pollinations.authorize(); }
+        catch (e) { C.toast(e.message || 'Could not start secure sign-in'); }
+        return;
+      }
+      if (!key && !provider.keyless) {
+        C.toast('Add the selected provider key, or look around and connect it later in Setup.');
+        return;
+      }
       C.setKey(S.cfg, onProvider, key);
       S.seen = true;
       C.persist();
