@@ -1607,7 +1607,8 @@
       var root = document.documentElement;
       root.style.setProperty('--app-height', Math.round(layoutHeight) + 'px');
       root.style.setProperty('--keyboard-inset', keyboardInset + 'px');
-      root.classList.toggle('keyboard-open', chatInputFocused);
+      if (chatInputFocused) root.classList.add('keyboard-open');
+      else root.classList.remove('keyboard-open');
     }
     syncViewport();
     window.addEventListener('resize', syncViewport, { passive: true });
