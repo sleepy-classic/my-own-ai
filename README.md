@@ -31,6 +31,8 @@ Edit any file by hand, export the whole thing as a `.zip`.
 | Read the web | Fetches any URL as readable text, through r.jina.ai |
 | Image generation | Returns a real image URL the AI can drop into HTML |
 | Scaffolds | Working starters: website, canvas game, discord.js v14 bot |
+| Live free-model discovery | Fetches OpenRouter's current `:free` text-chat catalog into the model picker; marks models that advertise tool calling |
+| Public API inspection | Read-only HTTPS GET checks for public API endpoints; no credentials or write requests |
 
 **Real MCP connectors.** Add any remote MCP server over https, with an auth header. Classic runs
 `initialize`, `tools/list` and `tools/call` itself, straight from your browser, and hands the tools
@@ -47,7 +49,7 @@ to the model. Nothing is proxied through anyone.
 instructions you can edit or have Classic rewrite from your own transcript (Mind → Refine).
 
 **Modes.** Auto, Website, Game, Discord bot, Research, Writing — each reshapes how Classic works
-without changing who it is.
+without changing who it is. For implementation tasks, Classic is instructed to research official docs, inspect public API responses, make the workspace changes, read them back and verify before reporting. It does not invent credentials or embed secrets in generated files.
 
 ## What it costs
 
@@ -59,7 +61,7 @@ without changing who it is.
 | GPT-6.2 Astra / Sol | paid OpenAI key | $8/$40, $2/$10 per million tokens |
 | Groq GPT-OSS 120B / 20B / Qwen 3.8 | Groq key, free tier available | cheap: $0.17–$0.80 in / $0.36–$4.00 out per million |
 | DeepSeek V4.1 Flash / V4 Pro | paid DeepSeek key | $0.15/$0.60 and $0.66/$1.98 off-peak, double at peak |
-| OpenRouter `:free` models (Nemotron 3 Ultra, Gemma 4, Nemotron 3.5, ERNIE 5.5, Flint, Particle-1…) | free OpenRouter key, needs a free account | **free**: 50 requests/day account-wide, 1,000/day after buying 10 credits |
+| OpenRouter `:free` models | free OpenRouter API key, needs a free account | **free**, rate-limited; live catalog is refreshed from OpenRouter |
 | Anything else (Ollama, xAI, Mistral…) | its key and base URL, under **Other** | whatever that provider charges; **Load models** pulls its live list |
 
 Nothing on Anthropic or OpenAI is free, and neither offers a free API tier — a Claude or ChatGPT
