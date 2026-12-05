@@ -1163,16 +1163,39 @@
       key.placeholder = 'no key needed';
     }
 
+    var appKeyInput = null;
     if (p.oauth) {
-      sheet.appendChild(C.el('label', 'fl', 'Pollinations connection'));
+      sheet.appendChild(C.el('label', 'fl', 'Pollinations public App Key'));
+      appKeyInput = C.el('input');
+      appKeyInput.type = 'text';
+      appKeyInput.value = S.cfg.pollinationsAppKey || '';
+      appKeyInput.placeholder = 'pk_…';
+      appKeyInput.autocomplete = 'off';
+      appKeyInput.spellcheck = false;
+      sheet.appendChild(appKeyInput);
+      var appKeyHelp = C.el('p', 'mini', 'This public key identifies Classic; it is not your secret API key. Register the app and add this exact site URL as its redirect URI. The account owner must review and approve any account-balance use.');
+      sheet.appendChild(appKeyHelp);
+      var appKeyLink = C.el('a', 'linky', 'Pollinations app-key registration');
+      appKeyLink.href = 'https://enter.pollinations.ai/keys';
+      appKeyLink.target = '_blank';
+      appKeyLink.rel = 'noopener noreferrer';
+      sheet.appendChild(appKeyLink);
       var authNote = C.el('p', 'mini', C.Pollinations.connected()
-        ? 'Connected in this tab. Requests can use the account balance. Pollinations says a final charge can exceed its displayed budget, so check the terms and ask the account owner before using it. Disconnecting only clears this tab; it does not revoke the issued key.'
-        : 'Connect your own Pollinations account. Requests can use its balance, and a final charge may exceed the displayed budget. Review the terms and ask the account owner before approving.');
+        ? 'Connected in this tab. The temporary key stays in this tab only. Disconnecting clears the local copy; revoke the issued key in the provider account to invalidate it.'
+        : 'Not connected. You will be redirected to the provider consent screen after entering the public App Key.');
       sheet.appendChild(authNote);
       var authRow = C.el('div', 'sact');
       var connect = C.el('button', 'btn', C.Pollinations.connected() ? 'Reconnect account' : 'Connect account');
       connect.type = 'button';
       connect.onclick = async function () {
+        var appKey = appKeyInput.value.trim();
+        if (!/^pk_[A-Za-z0-9_-]+$/.test(appKey)) {
+          C.toast('Enter a valid Pollinations public App Key (pk_…) first');
+          appKeyInput.focus();
+          return;
+        }
+        S.cfg.pollinationsAppKey = appKey;
+        C.persist();
         connect.disabled = true;
         connect.textContent = 'Opening secure sign-in…';
         try { await C.Pollinations.authorize(); }
@@ -1304,6 +1327,7 @@
     var save = C.el('button', 'btn', 'Save');
     save.onclick = function () {
       if (!p.oauth) C.setKey(S.cfg, S.cfg.provider, key.value.trim());
+      else if (appKeyInput) S.cfg.pollinationsAppKey = appKeyInput.value.trim();
       S.cfg.model = mid.value.trim() || sel.value;
       if (!p.oauth) S.cfg.base = base.value.trim();
       S.search = { provider: sp.value, key: skey.value.trim() };
@@ -1396,8 +1420,11 @@
 
     var p = C.PROVIDERS[onProvider] || C.PROVIDERS.google;
     var keyLabel = $('#onKey').previousElementSibling;
-    if (keyLabel) keyLabel.style.display = p.oauth ? 'none' : '';
-    $('#onKey').style.display = p.oauth ? 'none' : '';
+    if (keyLabel) {
+      keyLabel.style.display = '';
+      keyLabel.firstChild.nodeValue = p.oauth ? 'Pollinations public App Key ' : 'API key ';
+    }
+    $('#onKey').style.display = '';
     var enter = $('#onGo');
     if (enter && enter.firstChild) enter.firstChild.nodeValue = p.oauth ? 'Connect Pollinations' : 'Enter Classic';
 
@@ -1410,18 +1437,21 @@
     });
 
     var input = $('#onKey');
-    input.disabled = !!p.keyless || !!p.oauth;
-    input.value = (p.keyless || p.oauth) ? '' : (C.keyFor({ provider: onProvider, key: S.cfg.key, keys: S.cfg.keys }) || '');
-    input.placeholder = p.oauth ? 'connect below' : p.keyless ? 'no key needed' : (p.hint || 'key');
+    input.disabled = !!p.keyless;
+    input.value = p.oauth ? (S.cfg.pollinationsAppKey || '') :
+      p.keyless ? '' : (C.keyFor({ provider: onProvider, key: S.cfg.key, keys: S.cfg.keys }) || '');
+    input.placeholder = p.oauth ? 'pk_…' : p.keyless ? 'no key needed' : (p.hint || 'key');
+    input.autocomplete = 'off';
+    input.spellcheck = false;
 
     var kh = $('#keyHint');
     if (kh) kh.textContent = p.oauth
-      ? 'account sign-in · tab only'
+      ? 'public App Key · required for OAuth'
       : p.keyless ? 'no account required' : p.keys ? 'available at ' + p.keys.replace(/^https?:\/\//, '') : 'stays in this browser';
 
     var note = $('#onNote');
     if (note) note.textContent = p.oauth
-      ? 'Pollinations is no longer a no-signup endpoint. Requests can use your account balance, and Pollinations says a final charge may exceed the displayed budget. Review its terms and ask the account owner before approving. The short-lived key stays in this browser tab only; disconnecting here does not revoke the issued key.'
+      ? 'Optional BYOP connection: enter a public App Key from enter.pollinations.ai/keys. Register this exact site URL as its redirect URI. The provider consent screen will ask the account owner to approve usage; do not approve charges without the account owner.'
       : p.keyless
         ? 'This provider currently needs an account connection. You can look around first and connect a model later in Setup.'
         : onProvider === 'google'
@@ -1564,6 +1594,12 @@
       S.cfg.provider = onProvider;
       S.cfg.model = model;
       if (provider.oauth) {
+        if (!/^pk_[A-Za-z0-9_-]+$/.test(key)) {
+          C.toast('Enter a valid public Pollinations App Key (pk_…) first');
+          $('#onKey').focus();
+          return;
+        }
+        S.cfg.pollinationsAppKey = key;
         C.persist();
         try { await C.Pollinations.authorize(); }
         catch (e) { C.toast(e.message || 'Could not start secure sign-in'); }
