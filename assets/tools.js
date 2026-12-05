@@ -202,9 +202,117 @@
         var r = C.Workspace.scaffold(a.kind, a.name);
         return r.error ? bad(r.error) : ok(r.message);
       }
+    },
+    {
+      name: 'discover_free_models',
+      icon: 'grid',
+      label: 'Discover free models',
+      desc: 'Fetch the live OpenRouter text-chat catalog using the saved OpenRouter API key, find each currently available :free model, and add the models to Classic model picker.',
+      schema: { type: 'object', properties: {} },
+      run: async function () {
+        try {
+          var savedKey = C.keyFor({ provider: 'openrouter', keys: C.state.cfg.keys || {} });
+          if (!savedKey) return bad('Connect your own OpenRouter API key in Settings first. The model catalog and model requests are provider services; Classic does not supply a shared key.');
+          var res = await fetch('https://openrouter.ai/api/v1/models?output_modalities=text', {
+            headers: { accept: 'application/json', authorization: 'Bearer ' + savedKey },
+            cache: 'no-store'
+          });
+          if (!res.ok) return bad('OpenRouter model catalog returned HTTP ' + res.status + '.');
+          var json = await res.json();
+          var all = Array.isArray(json.data) ? json.data : [];
+          var free = all.filter(function (m) {
+            var id = String(m && m.id || '');
+            var price = m && m.pricing || {};
+            var zero = Number(price.prompt) === 0 && Number(price.completion) === 0;
+            var textOutput = !m.architecture || !Array.isArray(m.architecture.output_modalities) ||
+              m.architecture.output_modalities.indexOf('text') >= 0;
+            var chat = !Array.isArray(m.endpoints) || m.endpoints.indexOf('/api/v1/chat/completions') >= 0;
+            return id.endsWith(':free') && zero && textOutput && chat;
+          });
+          var unique = {};
+          free.forEach(function (m) { unique[m.id] = m; });
+          var models = Object.keys(unique).sort().map(function (id) { return unique[id]; });
+          if (!models.length) return bad('The live catalog returned no free text chat models. Try again later.');
+          C.state.cfg.lists = C.state.cfg.lists || {};
+          C.state.cfg.modelDetails = C.state.cfg.modelDetails || {};
+          C.state.cfg.lists.openrouter = models.map(function (m) { return m.id; });
+          C.state.cfg.modelDetails.openrouter = {};
+          models.forEach(function (m) {
+            var supportsTools = Array.isArray(m.supported_parameters) && m.supported_parameters.indexOf('tools') >= 0;
+            var context = Number(m.context_length) || 0;
+            C.state.cfg.modelDetails.openrouter[m.id] = {
+              name: String(m.name || m.id).slice(0, 100),
+              note: 'free · ' + (context ? Math.round(context / 1000) + 'K context · ' : '') +
+                (supportsTools ? 'tool calling supported' : 'tool support not listed'),
+              contextLength: context,
+              tools: supportsTools,
+              free: true
+            };
+          });
+          C.state.cfg.freeModelsUpdatedAt = Date.now();
+          C.persist();
+          if (C.onModelsChanged) C.onModelsChanged();
+          var toolCount = models.filter(function (m) {
+            return Array.isArray(m.supported_parameters) && m.supported_parameters.indexOf('tools') >= 0;
+          }).length;
+          var lines = models.slice(0, 100).map(function (m) {
+            var supportsTools = Array.isArray(m.supported_parameters) && m.supported_parameters.indexOf('tools') >= 0;
+            return '- ' + (m.name || m.id) + ' — ' + m.id + (supportsTools ? ' · tools' : ' · no documented tool support');
+          });
+          return ok('Added ' + models.length + ' live free OpenRouter text-chat models to Classic\'s model picker (' +
+            toolCount + ' advertise tool calling). Refreshed: ' + new Date(C.state.cfg.freeModelsUpdatedAt).toISOString() +
+            '. A user-owned OpenRouter API key is required to send requests. Free endpoints have provider availability and rate limits; :free models are not guaranteed uptime.\n\n' +
+            lines.join('\n') + (models.length > 100 ? '\n…' + (models.length - 100) + ' more are available in the picker.' : ''));
+        } catch (e) {
+          return bad('Could not refresh the OpenRouter catalog: ' + (e.message || 'network error') +
+            '. The catalog is public, but this browser may be blocking the request.');
+        }
+      }
+    },
+    {
+      name: 'inspect_public_api',
+      icon: 'globe',
+      label: 'Inspect public API',
+      desc: 'Make a read-only HTTPS GET request to a public API endpoint and return its status, content type and a bounded response sample. No credentials or write methods are accepted.',
+      schema: {
+        type: 'object',
+        properties: { url: { type: 'string', description: 'Public HTTPS API endpoint' } },
+        required: ['url']
+      },
+      run: async function (a) {
+        var raw = String(a.url || '').trim();
+        var parsed;
+        try { parsed = new URL(raw); } catch (e) { return bad('Enter a valid public HTTPS URL.'); }
+        var sensitiveQuery = false;
+        parsed.searchParams.forEach(function (value, key) {
+          if (/(key|token|secret|auth|password)/i.test(key)) sensitiveQuery = true;
+        });
+        if (parsed.protocol !== 'https:' || parsed.username || parsed.password || sensitiveQuery ||
+            /^(localhost|.*\.local|.*\.localhost)$/i.test(parsed.hostname) ||
+            /^(127\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|169\.254\.)/.test(parsed.hostname) ||
+            parsed.hostname === '::1' || parsed.hostname === '[::1]' ||
+            /^\d{1,3}(\.\d{1,3}){3}$/.test(parsed.hostname) || parsed.hostname.indexOf(':') >= 0) {
+          return bad('Only public HTTPS endpoints are allowed. Private/local hosts, embedded credentials and secret query parameters are blocked.');
+        }
+        try {
+          var res = await fetch(parsed.href, {
+            method: 'GET',
+            headers: { accept: 'application/json, text/plain, */*' },
+            cache: 'no-store',
+            redirect: 'error'
+          });
+          var type = res.headers.get('content-type') || 'unknown';
+          var body = await res.text();
+          return ok('HTTP ' + res.status + ' ' + res.statusText + '\nContent-Type: ' + type +
+            '\nEndpoint: ' + parsed.origin + parsed.pathname + '\n\n' + cut(body, 12000));
+        } catch (e) {
+          return bad('Public API request failed: ' + e.message +
+            '. The API may block browser CORS requests; use its official docs and implement the call through an appropriate server-side backend if needed.');
+        }
+      }
     }
   ];
-
+ 
   var builtinMap = {};
   T.builtins.forEach(function (b) { builtinMap[b.name] = b; });
 

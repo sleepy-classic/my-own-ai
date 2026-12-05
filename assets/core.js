@@ -183,21 +183,13 @@ window.C = window.C || {};
     },
     openrouter: {
       label: 'OpenRouter',
+      // The free router selects an eligible free model per request.
+      // Live :free model variants are loaded by discover_free_models.
       base: 'https://openrouter.ai/api/v1',
       keys: 'https://openrouter.ai/keys',
       hint: 'OpenRouter key, sk-or-v1-…',
       models: [
-        { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', name: 'Nemotron 3 Ultra', note: 'free · NVIDIA · 550B MoE reasoning · 1M context · free endpoint logs data', free: true },
-        { id: 'google/gemma-4-31b-it:free', name: 'Gemma 4 31B', note: 'free · Google · 262K context', free: true },
-        { id: 'google/gemma-4-26b-a4b-it:free', name: 'Gemma 4 26B A4B', note: 'free · Google · fast mixture-of-experts · 262K', free: true },
-        { id: 'nvidia/nemotron-3.5-super-vl:free', name: 'Nemotron 3.5 Super VL', note: 'free · NVIDIA · 1M context · free endpoint logs data', free: true },
-        { id: 'nvidia/nemotron-3.5-lightning:free', name: 'Nemotron 3.5 Lightning', note: 'free · NVIDIA · fast · 1M context', free: true },
-        { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', name: 'Nemotron 3 Nano Omni', note: 'free · NVIDIA · reasoning · 256K', free: true, noToolChoice: true },
-        { id: 'baidu/ernie-5.5-flash-preview:free', name: 'ERNIE 5.5 Flash (preview)', note: 'free · Baidu · 1M context', free: true },
-        { id: 'recursive/flint-v1.1:free', name: 'Flint 1.1', note: 'free · Recursive · 262K context', free: true },
-        { id: 'particle-ai/particle-1:free', name: 'Particle-1', note: 'free · Particle AI · 1M context', free: true },
-        { id: 'stealth/tinsel-alpha', name: 'Tinsel Alpha (stealth)', note: 'free · 1M context · provider may retain prompts', free: true },
-        { id: 'liquid/lfm-3-1.7b:free', name: 'LiquidAI LFM3 1.7B', note: 'free · small · 262K · prompts may train Liquid models', free: true }
+        { id: 'openrouter/free', name: 'OpenRouter Free Router', note: 'free · automatically routes to a free model that supports your request', free: true }
       ]
     },
     custom: {

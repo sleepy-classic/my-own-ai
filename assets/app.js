@@ -65,6 +65,12 @@
     L.push('- Games: real loop, pointer and keyboard input, score, restart. Playable in ten seconds with no explanation.');
     L.push('- Discord bots: Node, discord.js v14, slash commands, secrets in .env, a README with exact run steps.');
     L.push('- Never invent an API, a version or a behaviour. If unsure, use web_search or fetch_url and read the real documentation.');
+    L.push('- EXECUTE, DO NOT JUST ADVISE: when the user asks to add, connect, configure, integrate or fix something, inspect the current workspace, research the official API/docs, make the actual file changes with tools, read the changed files back, and verify consistency before reporting.');
+    L.push('- For requests about free AI models, call discover_free_models first. It refreshes Classic\'s live OpenRouter free text-chat catalog and adds the results to the model picker. Distinguish models that advertise tool calling from models that do not list that capability. A user-owned OpenRouter key is still required for inference.');
+    L.push('- For API integrations, use web_search/fetch_url for official documentation and inspect_public_api for read-only public endpoint checks. Implement the real request/response flow, validation, loading/error states, and .env.example or setup instructions. Never invent endpoints or claim a live authenticated test without credentials.');
+    L.push('- Never put API keys, OAuth secrets, bot tokens or passwords in source files, generated client bundles, chat output, or exports. Use user-entered local settings for browser-only integrations, or environment variables on a server for private credentials. Ask the user to connect credentials when required.');
+    L.push('- Do not stop at a plan when tools can complete the task. Continue the tool cycle until the implementation is complete or a real permission, credential, provider, or hosting limit blocks it. State the exact blocker.');
+    L.push('- Preserve the existing Classic interface and design system unless the user explicitly asks for a redesign. Functional requests must not trigger a visual redesign of Classic itself.');
     L.push('');
     L.push('CHAT STYLE');
     L.push('- Dry, direct, warm. Contractions. Never "Certainly!" or "As an AI". Two sentences when two sentences are enough.');
@@ -76,6 +82,9 @@
     L.push('- web_search, fetch_url — the live web');
     L.push('- generate_image — returns an image URL you can place in HTML');
     L.push('- scaffold — a starting skeleton for a site, a game or a bot');
+    L.push('- discover_free_models — refresh and add the current OpenRouter :free text-chat catalog to the model picker');
+    L.push('- inspect_public_api — read-only GET checks for public HTTPS APIs');
+    L.push('- MCP connectors — real external tools the user explicitly connects');
     var mt = C.Tools.mcpTools();
     if (mt.length) {
       L.push('- connector tools: ' + mt.map(function (t) { return t.name; }).join(', '));
@@ -172,7 +181,9 @@
       web_search: 'Searching the web',
       fetch_url: 'Reading a web source',
       generate_image: 'Generating an image asset',
-      scaffold: 'Preparing a project scaffold'
+      scaffold: 'Preparing a project scaffold',
+      discover_free_models: 'Refreshing the free model catalog',
+      inspect_public_api: 'Inspecting a public API endpoint'
     };
     if (labels[name]) return labels[name];
     var readable = String(name || 'tool').replace(/^mcp__/, '').replace(/[_-]+/g, ' ');
@@ -360,7 +371,7 @@
     var activeView = null;
     var activityView = null;
     try {
-      while (round < 10) {
+      while (round < 20) {
         round++;
         var view = newAssistantMsg(round === 1);
         activeView = view;
@@ -441,7 +452,7 @@
       }
       if (activityView && activityView.activity && !activityView.activity.finished) {
         finishActivity(activityView.activity, 'Cycle limit reached',
-          'Classic reached the 10-step action limit. Review the current result and send a follow-up to continue.',
+          'Classic reached the 20-step action limit. Review the current result and send a follow-up to continue.',
           'stopped');
       }
     } catch (e) {
@@ -630,11 +641,25 @@
     if (!host) return;
     host.textContent = '';
     var items = [];
+    var seenModels = {};
     Object.keys(C.PROVIDERS).forEach(function (k) {
       if (k === 'custom') return;
       var p = C.PROVIDERS[k];
       (p.models || []).forEach(function (m) {
+        seenModels[k + ':' + m.id] = true;
         items.push({ k: k, m: m, free: !!m.free || !!p.keyless });
+      });
+    });
+    // Live OpenRouter free variants discovered by Classic's own agent tool.
+    var liveIds = ((S.cfg.lists || {}).openrouter) || [];
+    var liveDetails = ((S.cfg.modelDetails || {}).openrouter) || {};
+    liveIds.forEach(function (id) {
+      if (seenModels['openrouter:' + id]) return;
+      var detail = liveDetails[id] || {};
+      items.push({
+        k: 'openrouter',
+        m: { id: id, name: detail.name || id, note: detail.note || 'live free model catalog' },
+        free: true
       });
     });
     items.sort(function (a, b) { return (a.free ? 0 : 1) - (b.free ? 0 : 1); });
@@ -1234,7 +1259,10 @@
     (((S.cfg.lists || {})[S.cfg.provider]) || []).forEach(function (id) {
       if (seen[id]) return;
       seen[id] = 1;
-      var o = C.el('option', null, id + '  ·  from the provider');
+      var detail = (((S.cfg.modelDetails || {})[S.cfg.provider]) || {})[id] || {};
+      var label = detail.name || id;
+      var note = detail.note ? ' — ' + detail.note : '  ·  from the provider';
+      var o = C.el('option', null, label + note);
       o.value = id;
       if (id === S.cfg.model) o.selected = true;
       sel.appendChild(o);
@@ -1389,6 +1417,12 @@
         : provider.oauth ? 'connect Pollinations in setup' : 'no key yet — open setup';
     }
   }
+
+  // Built-in tools call this after updating the persisted live model catalog.
+  C.onModelsChanged = function () {
+    renderModelBar();
+    updateChip();
+  };
 
   /* ============================================================
      onboarding
