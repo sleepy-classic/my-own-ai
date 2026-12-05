@@ -1476,7 +1476,7 @@
     window.addEventListener('resize', syncViewport, { passive: true });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewport, { passive: true });
 
-    $( '.railbtn[data-view]' ).forEach(function (b) {
+    $$('.railbtn[data-view]').forEach(function (b) {
       b.onclick = function () { showView(b.dataset.view); };
     });
     $$('.railbtn[data-act]').forEach(function (b) {
