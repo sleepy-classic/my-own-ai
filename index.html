@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="graphite">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Classic — one AI that builds</title>
 <meta name="description" content="Classic is one AI that builds websites, games, Discord bots and anything else. It writes real files, runs them in a live preview, and connects to real tools.">
-<meta name="theme-color" content="#05060b">
+<meta name="theme-color" content="#060607">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,8 +16,8 @@
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="assets/classic.css">
-    <link rel="icon" type="image/png" href="favicon.png">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
 
@@ -64,6 +64,9 @@
       </div>
       <div class="tb-r">
         <button class="chip mono" id="modelChip" title="Model">model</button>
+        <button class="iconbtn" id="themeBtn" title="Themes">
+          <span class="ic" data-ic="palette"></span>
+        </button>
         <button class="iconbtn" id="palBtn" title="Command palette (Ctrl K)">
           <span class="ic" data-ic="search"></span>
         </button>
@@ -217,7 +220,7 @@
     </div>
 
     <button class="btn wide" id="onGo">Enter Classic<span class="ic" data-ic="arrow"></span></button>
-    <p class="mini mono center">or <button class="linky" id="onSkip">look around without a key</button> — chat needs a key, the workspace does not.</p>
+    <p class="mini mono center">or <button class="linky" id="onSkip">look around without a key</button> — the free instant model needs no key, but it cannot run tools.</p>
   </div>
 </div>
 

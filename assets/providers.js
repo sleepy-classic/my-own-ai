@@ -6,6 +6,26 @@
 (function (C) {
   'use strict';
 
+  /* the no-key endpoint caps one request at 16,000 characters, system prompt
+     and history included: keep the newest turns that fit, drop the rest */
+  C.trimForBudget = function (turns, system, limit) {
+    var budget = (limit || 14000) - (system ? system.length : 0);
+    var kept = [];
+    var used = 0;
+    for (var i = turns.length - 1; i >= 0; i--) {
+      var t = turns[i];
+      var size = (t.text ? t.text.length : 0) +
+        (t.results ? t.results.reduce(function (n, r) { return n + String(r.content || '').length; }, 0) : 0) +
+        (t.calls ? JSON.stringify(t.calls).length : 0);
+      if (used + size > budget && kept.length) break;
+      used += size;
+      kept.unshift(t);
+    }
+    // a tool result must follow its call, so never start on an orphan
+    while (kept.length && kept[0].role === 'tool') kept.shift();
+    return kept;
+  };
+
   function httpError(status, body) {
     var msg = 'HTTP ' + status;
     try {
@@ -17,7 +37,7 @@
     if (status === 401 || status === 403) msg = 'Your key was rejected (' + status + '). Check it in Setup.';
     if (status === 402) msg = 'The free endpoint is out of slots. Wait about a minute, or add a free Google key in Setup for a much higher limit.';
     if (status === 404) msg = 'Model or endpoint not found (404). Check the model name in Setup.';
-    if (status === 413) msg = 'That prompt is too long for the free endpoint (16,000 characters). Add a free Google key in Setup for a bigger budget.';
+    if (status === 413) msg = 'This chat has grown past the free no-key limit (16,000 characters per request). Start a new thread, or switch to a free Google model, which has a far bigger limit.';
     if (status === 429) msg = 'Rate limited (429). Wait a moment and try again.';
     if (status >= 500) msg = 'The provider had a problem (' + status + '). Try again.';
     var e = new Error(msg);
@@ -231,12 +251,21 @@
     var base = cleanBase(cfg.base) || (C.PROVIDERS[cfg.provider] || {}).base;
     if (!base) throw new Error('Add a base URL for this provider in Setup.');
 
+    var keyless = !!(C.PROVIDERS[cfg.provider] || {}).keyless;
+    var system = o.system;
+    var turns = o.turns;
+    if (keyless) {
+      // the free no-key endpoint caps one request at 16,000 characters
+      system = String(system || '').slice(0, 2000);
+      turns = C.trimForBudget(turns, system, 14000);
+    }
+
     var body = {
       model: cfg.model,
-      messages: toOpenAI(o.turns, o.system),
+      messages: toOpenAI(turns, system),
       stream: true
     };
-    if (o.tools && o.tools.length) {
+    if (o.tools && o.tools.length && !keyless) {
       body.tools = o.tools.map(function (t) {
         return { type: 'function', function: { name: t.name, description: t.desc, parameters: t.schema } };
       });

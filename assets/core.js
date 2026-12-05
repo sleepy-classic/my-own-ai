@@ -65,7 +65,8 @@ window.C = window.C || {};
     bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 14h.5M14.5 14h.5M9 17h6"/>',
     game: '<path d="M7 8h10a5 5 0 0 1 4.5 7.2l-.8 1.8A3 3 0 0 1 16 17l-1-1h-6l-1 1a3 3 0 0 1-4.7 0l-.8-1.8A5 5 0 0 1 7 8z"/><path d="M7.5 12h2M8.5 11v2M15 12h.5M16.5 13.5h.5"/>',
     volume: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
-    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>'
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+    palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="8" r="1.2"/>'
   };
   C.iconHTML = function (n) {
     var d = P[n] || P.spark;
@@ -84,6 +85,31 @@ window.C = window.C || {};
       e.dataset.painted = '1';
     });
   };
+
+  /* ---------- themes: black and grey first, then colour ---------- */
+  C.THEMES = [
+    { id: 'graphite', name: 'Graphite', note: 'black & grey · default', swatch: ['#060607', '#a1a1aa'] },
+    { id: 'midnight', name: 'Midnight', note: 'deep blue', swatch: ['#030713', '#3b82f6'] },
+    { id: 'crimson', name: 'Crimson', note: 'red', swatch: ['#070203', '#ef4444'] },
+    { id: 'ember', name: 'Ember', note: 'orange', swatch: ['#080402', '#f97316'] },
+    { id: 'solar', name: 'Solar', note: 'yellow', swatch: ['#070600', '#facc15'] },
+    { id: 'emerald', name: 'Emerald', note: 'green', swatch: ['#020705', '#10b981'] },
+    { id: 'glacier', name: 'Glacier', note: 'cyan ice', swatch: ['#020608', '#22d3ee'] },
+    { id: 'amethyst', name: 'Amethyst', note: 'purple', swatch: ['#060309', '#a855f7'] },
+    { id: 'sakura', name: 'Sakura', note: 'pink', swatch: ['#070306', '#ec4899'] },
+    { id: 'pearl', name: 'Pearl', note: 'white, light mode', swatch: ['#e8eaee', '#18181b'] }
+  ];
+  C.setTheme = function (id) {
+    var ok = C.THEMES.some(function (t) { return t.id === id; });
+    id = ok ? id : 'graphite';
+    document.documentElement.setAttribute('data-theme', id);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    var t = C.THEMES.filter(function (x) { return x.id === id; })[0];
+    if (meta && t) meta.setAttribute('content', t.swatch[0]);
+    C.state && (C.state.theme = id);
+    C.save('theme', id);
+  };
+  C.getTheme = function () { return C.load('theme', 'graphite'); };
 
   /* ---------- model catalog ---------- */
   C.PROVIDERS = {

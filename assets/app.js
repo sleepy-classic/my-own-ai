@@ -537,6 +537,44 @@
     C.toast('Switched to ' + C.modelName(S.cfg));
   }
 
+  function themePicker() {
+    var sheet = openSheet();
+    sheet.appendChild(C.el('h3', null, 'Theme'));
+    sheet.appendChild(C.el('p', 'sd', 'Black and grey is the default. Pick a colour and the whole app follows it — glow, glass, orb and buttons.'));
+    var grid = C.el('div', 'themegrid');
+    var current = C.getTheme();
+    C.THEMES.forEach(function (t) {
+      var b = C.el('button', 'theme' + (current === t.id ? ' on' : ''));
+      b.type = 'button';
+      var sw = C.el('div', 'swatch');
+      sw.style.background = 'linear-gradient(135deg,' + t.swatch[0] + ' 0%,' + t.swatch[0] + ' 40%,' + t.swatch[1] + ' 100%)';
+      var inner = C.el('div', 'swbg');
+      inner.style.background = 'linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.02)),' + t.swatch[0];
+      sw.appendChild(inner);
+      var dot = C.el('div');
+      dot.style.cssText = 'position:absolute;right:12px;bottom:10px;width:22px;height:22px;border-radius:50%;' +
+        'background:radial-gradient(circle at 32% 26%,#fff 0%,' + t.swatch[1] + ' 60%,' + t.swatch[1] + ');' +
+        'box-shadow:0 0 18px ' + t.swatch[1] + ';';
+      sw.appendChild(dot);
+      b.appendChild(sw);
+      b.appendChild(C.el('b', null, t.name));
+      b.appendChild(C.el('span', 'tnote', t.note));
+      b.onclick = function () {
+        C.setTheme(t.id);
+        grid.querySelectorAll('.theme').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        C.toast(t.name + ' theme');
+      };
+      grid.appendChild(b);
+    });
+    sheet.appendChild(grid);
+    var row = C.el('div', 'sact');
+    var done = C.el('button', 'btn', 'Done');
+    done.onclick = closeSheet;
+    row.appendChild(done);
+    sheet.appendChild(row);
+  }
+
   function showView(name) {
     ['chat', 'build', 'conn', 'mem'].forEach(function (v) {
       var el = $('#v-' + v);
@@ -921,7 +959,8 @@
     { id: 'new', ic: 'plus', label: 'New project', run: function () { showView('build'); newProject(); } },
     { id: 'zip', ic: 'download', label: 'Export workspace as zip', run: function () { C.Workspace.download(); } },
     { id: 'clear', ic: 'trash', label: 'Clear this thread', run: function () { S.turns = []; C.persist(); renderThread(); showView('chat'); } },
-    { id: 'key', ic: 'key', label: 'Change API key', run: function () { settings(); } }
+    { id: 'key', ic: 'key', label: 'Change API key', run: function () { settings(); } },
+    { id: 'theme', ic: 'palette', label: 'Change theme', run: function () { themePicker(); } }
   ];
 
   function openPal() {
@@ -1219,6 +1258,7 @@
   }
 
   function boot() {
+    C.setTheme(C.getTheme());
     C.paintIcons();
     if (S.cfg.provider && C.PROVIDERS[S.cfg.provider]) onProvider = S.cfg.provider;
     paintOnboard();
@@ -1258,6 +1298,7 @@
     });
 
     $('#palBtn').onclick = openPal;
+    $('#themeBtn').onclick = themePicker;
     $('#palIn').oninput = function (e) { paintPal(e.target.value); };
     $('#palIn').onkeydown = function (e) {
       if (e.key === 'Escape') closePal();
