@@ -151,13 +151,13 @@ window.C = window.C || {};
       ]
     },
     instant: {
-      label: 'Instant',
-      base: 'https://text.pollinations.ai/openai',
-      keys: 'https://pollinations.ai',
-      hint: 'no key needed',
-      keyless: true,
+      label: 'Pollinations',
+      base: 'https://gen.pollinations.ai/v1',
+      keys: 'https://enter.pollinations.ai',
+      hint: 'Connect your Pollinations account',
+      oauth: true,
       models: [
-        { id: 'openai-fast', name: 'Free — no signup', note: 'instant · rate-limited · short replies', free: true }
+        { id: 'openai/gpt-5.4-nano', name: 'GPT-5.4 Nano', note: 'fast general-purpose model' }
       ]
     },
     groq: {
@@ -212,6 +212,11 @@ window.C = window.C || {};
   };
 
   C.keyFor = function (cfg) {
+    // Pollinations issues a user-authorized secret key. Keep it in this tab only.
+    if (cfg.provider === 'instant') {
+      try { return sessionStorage.getItem('classic2_pollinations_token') || ''; }
+      catch (e) { return ''; }
+    }
     if (cfg.keys && cfg.keys[cfg.provider]) return cfg.keys[cfg.provider];
     return cfg.key || '';
   };
@@ -273,6 +278,12 @@ window.C = window.C || {};
     C.state.cfg.keys[C.state.cfg.provider] = C.state.cfg.key;
   }
   C.state.cfg.lists = C.state.cfg.lists || {};
+
+  // Replace the retired no-key Pollinations endpoint/model saved by older builds.
+  if (C.state.cfg.provider === 'instant' && C.state.cfg.model === 'openai-fast') {
+    C.state.cfg.model = 'openai/gpt-5.4-nano';
+  }
+  if (/text\\.pollinations\\.ai/.test(C.state.cfg.base || '')) C.state.cfg.base = '';
 
   // anyone who never connected a key lands on the free path, not a paid default
   if (!C.state.cfg.key && C.state.cfg.provider === 'anthropic' && C.state.cfg.model === 'claude-fable-5-2') {
