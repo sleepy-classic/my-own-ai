@@ -1,0 +1,50 @@
+name: Validate Classic
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - fix/provider-reliability-mobile-ui
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          set -e
+          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js; do
+            node --check "$file"
+          done
+      - name: Check app shell references
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          for (const file of [
+            'assets/core.js',
+            'assets/providers.js',
+            'assets/tools.js',
+            'assets/workspace.js',
+            'assets/app.js'
+          ]) {
+            if (!html.includes('src="' + file + '"')) {
+              throw new Error('index.html does not load ' + file);
+            }
+          }
+          const css = fs.readFileSync('assets/classic.css', 'utf8');
+          const opens = (css.match(/{/g) || []).length;
+          const closes = (css.match(/}/g) || []).length;
+          if (opens !== closes) throw new Error('Unbalanced CSS braces: ' + opens + '/' + closes);
+          console.log('Static app checks passed.');
+          NODE
