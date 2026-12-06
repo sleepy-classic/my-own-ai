@@ -23,7 +23,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -e
-          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/studio.js server.js api/auth/handoff.js; do
+          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/studio.js github-connect.js server.js api/auth/handoff.js; do
             node --check "$file"
           done
       - name: Check app shell references
@@ -39,7 +39,8 @@ jobs:
             'assets/app.js',
             'assets/shell.js',
             'assets/auth.js',
-            'assets/studio.js'
+            'assets/studio.js',
+            'github-connect.js'
           ]) {
             if (!html.includes('src="' + file)) {
               throw new Error('index.html does not load ' + file);
@@ -85,6 +86,21 @@ jobs:
           const studio = fs.readFileSync('assets/studio.js', 'utf8');
           if (!studio.includes('Studio.renderWorkflows') || !studio.includes('Studio.renderProjects')) {
             throw new Error('Studio workflow/project views are not exported');
+          }
+          if (!studio.includes('function publishProject') || !studio.includes('Publish PR')) {
+            throw new Error('Project GitHub publishing action is missing');
+          }
+          const github = fs.readFileSync('github-connect.js', 'utf8');
+          if (!github.includes('github_open_pull_request') || !github.includes('API_ORIGIN')) {
+            throw new Error('Secure GitHub PR connector is not wired for the app origins');
+          }
+          const toolSource = fs.readFileSync('assets/tools.js', 'utf8');
+          if (!toolSource.includes('function githubTools') || !toolSource.includes('githubTools()')) {
+            throw new Error('GitHub tools are not exposed to the AI tool loop');
+          }
+          const auth = fs.readFileSync('assets/auth.js', 'utf8');
+          if (!auth.includes('function collectStudioData') || !auth.includes('studio: collectStudioData()')) {
+            throw new Error('Studio projects and settings are missing from account cloud sync');
           }
           const server = fs.readFileSync('server.js', 'utf8');
           if (!server.includes("'OPTIONS /api/auth/handoff'")) {
