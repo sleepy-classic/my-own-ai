@@ -190,6 +190,11 @@
         if (C.Auth && C.Auth.current()) C.Auth.showProfile();
         else if (C.Auth) C.Auth.showGate();
       } },
+      { t: 'Connect Home Screen app', s: 'Pair this iPhone app with your signed-in browser', a: function () {
+        C.UI.closeSheet();
+        if (C.Auth && C.Auth.current() && C.Auth.showHandoffCode) C.Auth.showHandoffCode();
+        else if (C.Auth) C.Auth.showGate();
+      } },
       { g: 'THIS DEVICE' },
       { t: 'Theme', s: C.getTheme(), a: function () { C.UI.themePicker(); } },
       { t: 'Chats', s: 'all conversations', a: function () { C.Shell.openThreads(); } },
@@ -478,7 +483,10 @@
       orb.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } };
     }
     var profileBtn = C.$('#accountBtn');
-    if (profileBtn) profileBtn.onclick = null;
+    if (profileBtn) profileBtn.onclick = function () {
+      if (C.Auth && C.Auth.current()) openProfile();
+      else if (C.Auth) C.Auth.showGate();
+    };
     var modelsBtn = C.$('#modelChip');
     if (modelsBtn) {
       modelsBtn.onclick = function (e) {
