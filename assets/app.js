@@ -851,6 +851,7 @@
     var f = $('#preview'), empty = $('#buildEmpty');
     if (!f) return;
     var html = C.Workspace.assemble();
+    if (C.Studio && C.Studio.clearRuntimeReport) C.Studio.clearRuntimeReport();
     if (!html) {
       f.hidden = true;
       if (empty) empty.classList.remove('hide');
