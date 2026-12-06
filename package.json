@@ -1,0 +1,5 @@
+{
+  "name": "my-own-ai",
+  "private": true,
+  "engines": { "node": ">=18" }
+}
