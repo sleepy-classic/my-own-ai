@@ -153,7 +153,7 @@
       var safeProject = Object.assign({}, project, { files: {} });
       Object.keys(project.files).forEach(function (path) {
         // Never sync common private key/config files as project assets.
-        if (/(^|\\/)\\.env(?:$|\\.)|(^|\\/)(?:id_rsa|id_ed25519|credentials\\.json|secrets?\\.json)$/i.test(path)) return;
+        if (/(^|\/)\.env(?:$|\.)|(^|\/)(?:id_rsa|id_ed25519|credentials\.json|secrets?\.json)$/i.test(path)) return;
         safeProject.files[path] = String(project.files[path]);
       });
       safeProject.fileCount = Object.keys(safeProject.files).length;
