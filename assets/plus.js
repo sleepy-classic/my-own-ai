@@ -512,6 +512,7 @@
     openSettings: openSettings,
     openMenu: openMenu,
     renderSuggest: renderSuggest,
+    exportData: exportData,
     checkUpdate: checkUpdate,
     prompts: PROMPTS
   };
