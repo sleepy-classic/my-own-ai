@@ -957,3 +957,7 @@ html[data-theme="pearl"] .composer{background:rgba(255,255,255,.6)}
 
 @keyframes stepIn{from{transform:translateX(-5px)}to{transform:none}}
 @keyframes gIn{from{transform:translateY(9px)}to{transform:none}}
+
+
+.thread{padding-bottom:26px;scroll-padding-bottom:26px}
+@media (max-width:760px){.thread{padding-bottom:22px}}

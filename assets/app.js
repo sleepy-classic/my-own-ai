@@ -476,7 +476,12 @@
         finishActivity(activityView && activityView.activity, 'Stopped', 'Request stopped by you.', 'stopped');
         m.md.appendChild(C.el('p', null, 'Stopped.'));
       } else {
-        finishActivity(activityView && activityView.activity, 'Request failed', friendlyError(e), 'error');
+        var act = activityView && activityView.activity;
+        if (act) {
+          act.finished = true;
+          if (act.timer) clearInterval(act.timer);
+          if (act.root && act.root.parentNode) act.root.parentNode.removeChild(act.root);
+        }
         var box = C.el('div', 'error-card');
         box.appendChild(C.el('span', 'error-kicker', 'REQUEST FAILED'));
         box.appendChild(C.el('p', 'error-copy', friendlyError(e)));
