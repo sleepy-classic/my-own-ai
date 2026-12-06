@@ -21,6 +21,18 @@
   /* ---------------- built-ins ---------------- */
   T.builtins = [
     {
+      name: 'run_workspace_tests',
+      icon: 'check',
+      label: 'Test workspace',
+      desc: 'Check the current build for JavaScript syntax errors, missing local HTML assets and unbalanced CSS braces. This is a static validation pass; it does not execute the app.',
+      schema: { type: 'object', properties: {} },
+      run: function () {
+        var result = C.Workspace.test();
+        if (result.ok) return ok('Workspace checks passed. Checked ' + result.checked + ' JavaScript/CSS files and local asset references.');
+        return bad('Workspace checks found issues:\n- ' + result.issues.join('\n- '));
+      }
+    },
+    {
       name: 'write_file',
       icon: 'file',
       label: 'Write files',
@@ -122,6 +134,20 @@
         if (!q) return bad('Empty query.');
         var sk = C.state.search || {};
         try {
+          if (sk.provider === 'firecrawl') {
+            if (!sk.key) return bad('Add your Firecrawl API key in Setup → Web search provider. Create a key at https://firecrawl.dev/app/api-keys.');
+            var fc = await fetch('https://api.firecrawl.dev/v2/search', {
+              method: 'POST',
+              headers: { Authorization: 'Bearer ' + sk.key, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query: q, limit: 6, sources: [{ type: 'web' }] })
+            });
+            var fcData = await fc.json().catch(function () { return {}; });
+            if (!fc.ok || fcData.success === false) return bad('Firecrawl Search returned ' + fc.status + ': ' + (fcData.error || fcData.message || 'Request failed. Check the key and Firecrawl account limits.'));
+            var fcRows = fcData.data && fcData.data.web || [];
+            return ok(fcRows.map(function (row) {
+              return '### ' + (row.title || 'Untitled result') + '\\n' + (row.url || '') + '\\n' + (row.description || '');
+            }).join('\\n\\n') || 'Firecrawl returned no web results.');
+          }
           if (sk.provider === 'tavily' && sk.key) {
             var tr = await fetch('https://api.tavily.com/search', {
               method: 'POST',
