@@ -12,9 +12,11 @@ On iPhone: Safari → Share → Add to Home Screen.
 ## What it does
 
 **Chat, backed by a real model.** Anthropic, OpenAI, Google, DeepSeek and Groq, streamed token by
-token, with tool calling. Switch model from the bar above the chat — one tap, no settings. Each
-provider keeps its own key, so switching never loses one. The default is a **free** Gemini Flash
-model, and there is a no-key instant path that needs no account at all.
+token, with tool calling. Every active response shows elapsed time and the current observable stage:
+connecting, receiving output, running a tool, returning to the model, or complete. This is execution
+status, not a transcript of private model reasoning. Switch models from the bar above the chat.
+Each provider keeps its own key. The default is a **free** Gemini Flash model; Pollinations is an
+optional account-connected BYOP route, not a no-signup tier.
 
 **A workspace, not a chat log.** Every file Classic writes lands in the Workspace panel with a live
 preview. Multi-file projects work: `index.html`, `style.css`, `app.js` are inlined and run together.
@@ -29,6 +31,8 @@ Edit any file by hand, export the whole thing as a `.zip`.
 | Read the web | Fetches any URL as readable text, through r.jina.ai |
 | Image generation | Returns a real image URL the AI can drop into HTML |
 | Scaffolds | Working starters: website, canvas game, discord.js v14 bot |
+| Live free-model discovery | Fetches OpenRouter's current `:free` text-chat catalog into the model picker; marks models that advertise tool calling |
+| Public API inspection | Read-only HTTPS GET checks for public API endpoints; no credentials or write requests |
 
 **Real MCP connectors.** Add any remote MCP server over https, with an auth header. Classic runs
 `initialize`, `tools/list` and `tools/call` itself, straight from your browser, and hands the tools
@@ -45,31 +49,55 @@ to the model. Nothing is proxied through anyone.
 instructions you can edit or have Classic rewrite from your own transcript (Mind → Refine).
 
 **Modes.** Auto, Website, Game, Discord bot, Research, Writing — each reshapes how Classic works
-without changing who it is.
+without changing who it is. For implementation tasks, Classic is instructed to research official docs, inspect public API responses, make the workspace changes, read them back and verify before reporting. It does not invent credentials or embed secrets in generated files.
 
 ## What it costs
 
 | Path | Setup | Cost |
 | --- | --- | --- |
 | Gemini 3.8 Flash / 4 Hydrogen / 3.5 Flash-Lite — **the default** | free Google AI Studio key, no card | **free**, rate-limited |
-| Instant (Pollinations) | nothing at all — no account | **free**, ~1 request/45s, 100/day per IP, 1,500-token replies |
+| Pollinations (optional BYOP) | Register a public App Key at enter.pollinations.ai/keys; add the deployed site's exact redirect URI; connect via OAuth | Uses the approving account's balance. It is not a no-signup/free tier; the account owner must review permissions and costs before consent |
 | Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 | paid Anthropic key | $8/$40, $4/$20, $2/$10 per million tokens |
 | GPT-6.2 Astra / Sol | paid OpenAI key | $8/$40, $2/$10 per million tokens |
 | Groq GPT-OSS 120B / 20B / Qwen 3.8 | Groq key, free tier available | cheap: $0.17–$0.80 in / $0.36–$4.00 out per million |
 | DeepSeek V4.1 Flash / V4 Pro | paid DeepSeek key | $0.15/$0.60 and $0.66/$1.98 off-peak, double at peak |
-| OpenRouter `:free` models (Nemotron 3 Ultra, Gemma 4, Nemotron 3.5, ERNIE 5.5, Flint, Particle-1…) | free OpenRouter key, needs a free account | **free**: 50 requests/day account-wide, 1,000/day after buying 10 credits |
+| OpenRouter `:free` models | free OpenRouter API key, needs a free account | **free**, rate-limited; live catalog is refreshed from OpenRouter |
 | Anything else (Ollama, xAI, Mistral…) | its key and base URL, under **Other** | whatever that provider charges; **Load models** pulls its live list |
 
 Nothing on Anthropic or OpenAI is free, and neither offers a free API tier — a Claude or ChatGPT
 subscription is a different product and does not cover API calls.
 
-Everything else is free: static hosting (GitHub Pages or any file host), the built-in tools
-(Wikipedia index, the r.jina.ai reader, Pollinations images), and MCP servers — whatever those
-servers themselves charge, usually nothing.
+Static hosting (GitHub Pages or any file host) and the built-in Wikipedia index and r.jina.ai
+reader do not require a paid hosting plan. MCP server costs, if any, depend on the server you connect.
+Pollinations text requests use OAuth authorization-code + PKCE. Register a public `pk_` App Key,
+then register the deployed site's exact callback URL (the app origin plus its path). Classic sends the
+App Key as OAuth `client_id`, keeps the temporary `sk_` access key in the current tab's
+`sessionStorage`, and never stores that secret in localStorage. The account owner must review
+permissions and costs before approving; this is not a free no-signup route.
 
 **Nothing in Classic requires a paid model.** The free Gemini tier is the recommended path: a free
 key from [aistudio.google.com/api-keys](https://aistudio.google.com/api-keys), no card, and it
 supports tool calling, so Classic can build files with it.
+
+## Accounts and cloud profiles
+
+Classic now supports Supabase email/password accounts, optional Google OAuth, public profile cards
+(display name, username, bio and avatar), and private per-user cloud backups for conversations,
+workspace files, memory and non-secret settings. Provider API keys and Pollinations App Keys are
+deliberately excluded from cloud sync and remain in the current browser.
+
+The account backend is a separate Supabase project named `classic-ai` in Frankfurt. Its
+`profiles` and `user_data` tables use row-level security so each signed-in user can only change
+their own records. Avatar uploads use the `classic-avatars` storage bucket with per-user upload
+policies.
+
+**Google login setup:** In the Supabase Dashboard, open Authentication → Sign In / Providers →
+Google and enable Google. Create a Google OAuth Web client in Google Cloud, add the deployed site
+origin to Authorized JavaScript origins, add the Supabase Auth callback URL shown on the provider
+page to Authorized redirect URIs, and enter the Google client ID and secret in Supabase. In
+Authentication → URL Configuration, allow the deployed GitHub Pages URL
+(`https://sleepy-classic.github.io/my-own-ai/`) as a redirect URL. Email/password sign-in can be
+used without configuring Google OAuth.
 
 ## Who pays
 
@@ -86,9 +114,12 @@ limit. Then you do pay for the usage.
 
 ## Privacy
 
-Everything lives in your browser's localStorage: key, files, memory, thread. The only outbound
-requests are to the model provider you pick, plus whatever tools you invoke. No analytics, no
-account, no server of ours.
+Files, memory, conversation and regular provider keys live in this browser's localStorage.
+Pollinations' short-lived user-authorized key stays in sessionStorage for the current tab only;
+it is not written to localStorage or included in exported backups. Disconnecting removes it from
+this tab but does not revoke the issued provider key; revoke it in your Pollinations account.
+Outbound requests go directly to the provider you select and the tools you invoke. No analytics,
+no account or server is operated by Classic.
 
 ## Files
 
