@@ -349,7 +349,7 @@
     { id: 'WRITING', label: 'Writing', note: 'Draft and refine content', icon: 'file' },
     { id: 'MEDIA', label: 'Media', note: 'Visuals, video and audio', icon: 'play' },
     { id: 'PERSONAL', label: 'Personal', note: 'Account and preferences', icon: 'brain' },
-    { id: 'LEARN', label: 'Learn', note: 'Skills and guided practice', icon: 'book' }
+    { id: 'LEARN', label: 'Learn', note: 'Skills and guided practice', icon: 'file' }
   ];
 
   function launchPrompt(prompt) {
