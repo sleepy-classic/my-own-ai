@@ -486,7 +486,7 @@
     var count = el('div', 'menu-results-count', 'Showing 100 workflows');
     var clear = el('button', 'menu-clear-search', 'Clear search');
     clear.type = 'button';
-    clear.onclick = function () { search.value = ''; activeCategory = 'ALL'; paint(); };
+    clear.onclick = function () { search.value = ''; setCategory('ALL'); };
     footer.appendChild(count);
     footer.appendChild(clear);
     library.appendChild(footer);
