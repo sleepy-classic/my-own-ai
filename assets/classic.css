@@ -1744,3 +1744,11 @@ body::before{content:"";position:fixed;inset:-28%;z-index:0;pointer-events:none;
 .studio-workspace-select{min-width:145px;min-height:36px;padding:0 34px 0 11px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface-2);color:var(--text);font:600 10px/1 var(--sans)}
 .studio-project-page-actions{display:flex;align-items:center;gap:8px;flex:none}
 @media(max-width:760px){.studio-project-page-actions{width:100%;flex-wrap:wrap}.studio-project-page-actions .studio-workspace-select{flex:1}.studio-workspace-select{min-height:40px}}
+
+
+/* Knowledge vault and reminder tools */
+.studio-home-tool-actions{display:flex;flex-wrap:wrap;gap:9px;padding:4px 0 2px}
+.studio-knowledge-list,.studio-automation-list{display:flex;flex-direction:column;gap:9px;margin-top:12px;max-height:48vh;overflow:auto}
+.studio-knowledge-item{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.studio-knowledge-item p{margin:8px 0 0;color:var(--dim);font-size:11px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.studio-knowledge-item .studio-project-actions,.studio-automation-list .studio-version-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
