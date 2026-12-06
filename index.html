@@ -15,7 +15,7 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261206-email-first-1">
+<link rel="stylesheet" href="assets/classic.css?v=20261206-menu-bridge-2">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -48,10 +48,10 @@
   <aside class="rail">
     <div class="logo" title="Classic" aria-hidden="true"><i></i></div>
     <nav class="nav" id="nav">
-      <button class="railbtn" data-act="menu" title="Menu" aria-label="Menu">
-        <span class="ic" data-ic="list"></span><span class="rl">Categories</span>
+      <button class="railbtn on" data-view="menu" title="Menu" aria-label="Menu">
+        <span class="ic" data-ic="grid"></span><span class="rl">Menu</span>
       </button>
-      <button class="railbtn on" data-view="chat" title="Chat">
+      <button class="railbtn" data-view="chat" title="Chat">
         <span class="ic" data-ic="chat"></span><span class="rl">Chat</span>
       </button>
       <button class="railbtn" data-view="build" title="Workspace">
@@ -101,8 +101,18 @@
       </div>
     </header>
 
+    <!-- MENU / COMMAND CENTRE -->
+    <section class="view" id="v-menu" aria-label="Menu">
+      <div class="menu-scroll" id="homeDashboard" aria-live="polite">
+        <div class="menu-loading">
+          <span class="menu-loading-orb"></span>
+          <span>Preparing your workspace…</span>
+        </div>
+      </div>
+    </section>
+
     <!-- CHAT -->
-    <section class="view" id="v-chat">
+    <section class="view hide" id="v-chat">
       <div class="modelbar-head">
         <span><i class="model-live-dot"></i> MODEL NETWORK</span>
         <span class="modelbar-hint mono">SELECT AN ENGINE</span>
@@ -269,7 +279,8 @@
     </form>
     <button class="auth-gate-retry hide" id="authRetry" type="button">Check again</button>
     <button class="auth-gate-password" id="authUsePassword" type="button">Other sign-in options</button>
-        <p class="auth-gate-foot">We’ll email you a one-time sign-in link. Open it on this device to continue. Your AI provider key is a separate step and is only requested when Classic needs it.</p>
+    <button class="auth-gate-password" id="authUsePairCode" type="button">Connect using a code from your browser</button>
+        <p class="auth-gate-foot">We’ll email you a one-time sign-in link. iOS keeps Home Screen apps separate from Safari; use the one-time device code from your signed-in browser to connect this installed app without reinstalling.</p>
   </div>
 </div>
 
@@ -324,11 +335,11 @@
 <script src="assets/tools.js?v=20261206-command-center-1"></script>
 <script src="assets/workspace.js?v=20261206-command-center-1"></script>
 <script src="assets/home.js?v=20261206-command-center-1"></script>
-<script src="assets/app.js?v=20261206-email-first-2"></script>
-<script src="assets/shell.js?v=20261206-email-first-2"></script>
-<script src="assets/plus.js?v=20261206-email-first-2"></script>
+<script src="assets/app.js?v=20261206-menu-bridge-2"></script>
+<script src="assets/shell.js?v=20261206-menu-bridge-2"></script>
+<script src="assets/plus.js?v=20261206-menu-bridge-2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
-<script src="assets/auth.js?v=20261206-email-first-2"></script>
+<script src="assets/auth.js?v=20261206-menu-bridge-2"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');
