@@ -15,11 +15,17 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261208-shell-2">
+<link rel="stylesheet" href="assets/classic.css?v=20261208-plus-1">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
+
+<div class="update-banner hide" id="updateBanner">
+  <span class="ub-dot"></span>
+  <span class="ub-text" id="updateText">Updated</span>
+  <button class="iconbtn xs" id="updateClose" title="Dismiss"><span class="ic" data-ic="x"></span></button>
+</div>
 
 <div class="intro" id="intro" role="status" aria-live="polite">
   <div class="intro-inner">
@@ -66,7 +72,7 @@
 
     <header class="topbar">
       <div class="tb-l">
-        <div class="orb sm" id="orb"></div>
+        <div class="orb sm" id="orb" title="Home" role="button" tabindex="0" aria-label="Home"></div>
         <div class="tb-txt">
           <div class="tk mono">CLASSIC</div>
           <div class="ts mono" id="tbSub">private · adaptive workspace</div>
@@ -118,6 +124,7 @@
       </div>
 
       <div class="composer-wrap">
+        <div class="suggest" id="suggestRow"></div>
         <div class="attach hide" id="attach"></div>
         <div class="modebar" id="modebar"></div>
         <form class="composer" id="composer" autocomplete="off">
@@ -293,7 +300,8 @@
 <script src="assets/workspace.js?v=20261208-shell-1"></script>
 <script src="assets/home.js?v=20261208-shell-1"></script>
 <script src="assets/app.js?v=20261208-shell-2"></script>
-<script src="assets/shell.js?v=20261208-shell-2"></script>
+<script src="assets/shell.js?v=20261208-plus-1"></script>
+<script src="assets/plus.js?v=20261208-plus-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="assets/auth.js?v=20261207-redesign-1"></script>
 <script>
