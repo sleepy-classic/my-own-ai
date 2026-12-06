@@ -292,8 +292,19 @@
   /* ---------- Google Gemini Developer API (native streaming) ----------
      Use Google's native endpoint rather than the OpenAI-compatibility shim.
      This keeps Gemini API-key auth and function-call round-trips native. */
+  function cloneGoogleParts(parts) {
+    return (parts || []).map(function (part) {
+      try { return JSON.parse(JSON.stringify(part)); }
+      catch (e) { return part; }
+    });
+  }
+
   function toGoogle(turns) {
     var out = [];
+    // Older saved Classic chats did not keep Gemini signatures. Never replay
+    // those unsigned functionCall parts: convert their call/results to text so
+    // the rest of the conversation remains useful without triggering a 400.
+    var legacyCalls = Object.create(null);
     turns.forEach(function (t) {
       if (t.role === 'user') {
         var parts = [];
@@ -304,20 +315,48 @@
         });
         if (parts.length) out.push({ role: 'user', parts: parts });
       } else if (t.role === 'assistant') {
+        // The native response parts are the source of truth. This preserves
+        // thoughtSignature metadata on functionCall parts and any other part.
+        if (Array.isArray(t.googleParts) && t.googleParts.length) {
+          out.push({ role: 'model', parts: cloneGoogleParts(t.googleParts) });
+          return;
+        }
         var parts = [];
         if (t.text) parts.push({ text: t.text });
         (t.calls || []).forEach(function (c) {
-          parts.push({ functionCall: { name: c.name, args: c.input || {} } });
+          var signature = c.thoughtSignature || c.thought_signature;
+          if (typeof signature === 'string' && signature) {
+            var callPart = { functionCall: { name: c.name, args: c.input || {} } };
+            callPart.thoughtSignature = signature;
+            parts.push(callPart);
+          } else {
+            legacyCalls[String(c.id || '')] = true;
+            parts.push({
+              text: '[Earlier tool call whose Gemini signature was not saved: ' +
+                String(c.name || 'unnamed tool') + '. Arguments: ' +
+                JSON.stringify(c.input || {}) + ']'
+            });
+          }
         });
         if (parts.length) out.push({ role: 'model', parts: parts });
       } else if (t.role === 'tool') {
-        var parts = (t.results || []).map(function (r) {
-          return {
+        var parts = [];
+        (t.results || []).forEach(function (r) {
+          if (legacyCalls[String(r.id || '')]) {
+            delete legacyCalls[String(r.id || '')];
+            parts.push({
+              text: '[Result of earlier tool call ' + String(r.name || r.id || '') +
+                ']: ' + String(r.content || '').slice(0, 60000) +
+                (r.isError ? ' (tool reported an error)' : '')
+            });
+            return;
+          }
+          parts.push({
             functionResponse: {
               name: r.name || r.id,
               response: { content: String(r.content || ''), isError: !!r.isError }
             }
-          };
+          });
         });
         if (parts.length) out.push({ role: 'user', parts: parts });
       }
@@ -373,6 +412,7 @@
 
     var text = '';
     var calls = [];
+    var googleParts = [];
     var onData = function (payload) {
       if (payload === '[DONE]') return;
       var ev;
@@ -380,16 +420,46 @@
       if (ev.error) throw new Error(ev.error.message || 'Google Gemini returned an error.');
       var parts = ev.candidates && ev.candidates[0] && ev.candidates[0].content && ev.candidates[0].content.parts || [];
       parts.forEach(function (part) {
-        if (part.text) {
+        if (typeof part.text === 'string') {
           text += part.text;
           if (o.onText) o.onText(text);
         }
+
+        // streamGenerateContent can split text into small deltas. Coalesce only
+        // adjacent plain-text parts, while retaining signatures and all other
+        // metadata exactly as returned by the Google API.
+        if (part && typeof part === 'object') {
+          var savedPart = JSON.parse(JSON.stringify(part));
+          var previous = googleParts[googleParts.length - 1];
+          var partMeta = Object.keys(savedPart).filter(function (key) { return key !== 'text'; });
+          var previousMeta = previous && typeof previous === 'object'
+            ? Object.keys(previous).filter(function (key) { return key !== 'text'; })
+            : [];
+          var signatureKeys = ['thoughtSignature', 'thought_signature'];
+          var canMergeText = typeof savedPart.text === 'string' &&
+            previous && typeof previous.text === 'string' &&
+            partMeta.every(function (key) { return signatureKeys.indexOf(key) >= 0; }) &&
+            previousMeta.every(function (key) { return signatureKeys.indexOf(key) >= 0; }) &&
+            partMeta.every(function (key) {
+              return !previous[key] || !savedPart[key] || previous[key] === savedPart[key];
+            });
+          if (canMergeText) {
+            previous.text += savedPart.text;
+            partMeta.forEach(function (key) { previous[key] = savedPart[key]; });
+          } else {
+            googleParts.push(savedPart);
+          }
+        }
+
         if (part.functionCall && part.functionCall.name) {
-          calls.push({
+          var call = {
             id: 'google_' + calls.length + '_' + part.functionCall.name,
             name: part.functionCall.name,
             input: part.functionCall.args || {}
-          });
+          };
+          var signature = part.thoughtSignature || part.thought_signature;
+          if (typeof signature === 'string' && signature) call.thoughtSignature = signature;
+          calls.push(call);
         }
       });
     };
@@ -400,7 +470,7 @@
       body: JSON.stringify(body),
       signal: o.signal
     }, onData, o.onStatus);
-    return { text: text, calls: calls };
+    return { text: text, calls: calls, googleParts: googleParts };
   }
 
   function waitForRetry(ms, signal) {
