@@ -122,21 +122,25 @@
         if (!q) return bad('Empty query.');
         var sk = C.state.search || {};
         if (!sk.key) {
+          var firecrawlEnabled = C.load('ccFirecrawlEnabled', false);
           var localFirecrawlKey = C.load('ccFirecrawlKey', '');
-          if (localFirecrawlKey) sk = { provider: 'firecrawl', key: localFirecrawlKey };
+          if (firecrawlEnabled) sk = { provider: 'firecrawl', key: localFirecrawlKey };
         }
         try {
-          if (sk.provider === 'firecrawl' && sk.key) {
+          if (sk.provider === 'firecrawl') {
+            var firecrawlHeaders = { 'content-type': 'application/json' };
+            if (sk.key) firecrawlHeaders.authorization = 'Bearer ' + sk.key;
             var fc = await fetch('https://api.firecrawl.dev/v2/search', {
               method: 'POST',
-              headers: { 'content-type': 'application/json', authorization: 'Bearer ' + sk.key },
-              body: JSON.stringify({ query: q, limit: 6 })
+              headers: firecrawlHeaders,
+              body: JSON.stringify({ query: q, sources: ['web'], limit: 6 })
             });
             var fj = await fc.json().catch(function () { return {}; });
-            if (!fc.ok) return bad('Firecrawl returned HTTP ' + fc.status + ': ' + (fj.error || fj.message || 'search failed') + '. Check the key and account limits.');
-            return ok((fj.data || []).map(function (r) {
-              return '### ' + (r.title || r.url) + '\\n' + r.url + '\\n' + (r.description || r.markdown || '').slice(0, 900);
-            }).join('\\n\\n') || 'No results returned by Firecrawl.');
+            if (!fc.ok) return bad('Firecrawl returned HTTP ' + fc.status + ': ' + (fj.error || fj.message || 'search failed') + '. Check your key or keyless usage limit.');
+            var firecrawlResults = fj.data && Array.isArray(fj.data.web) ? fj.data.web : (Array.isArray(fj.data) ? fj.data : []);
+            return ok(firecrawlResults.map(function (r) {
+              return '### ' + (r.title || r.url) + '\n' + r.url + '\n' + (r.description || r.markdown || '').slice(0, 900);
+            }).join('\n\n') || 'No results returned by Firecrawl.');
           }
           if (sk.provider === 'tavily' && sk.key) {
             var tr = await fetch('https://api.tavily.com/search', {
