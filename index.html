@@ -15,7 +15,7 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261206-command-center-1">
+<link rel="stylesheet" href="assets/classic.css?v=20261206-email-first-1">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -247,6 +247,32 @@
   </main>
 </div>
 
+<div class="auth-gate checking" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
+  <div class="auth-gate-panel">
+    <div class="auth-gate-brand">
+      <img src="favicon.png" alt="">
+      <span>CLASSIC</span>
+    </div>
+    <h1 id="authGateTitle">Your workspace starts here.</h1>
+    <p class="auth-gate-copy">Sign in with your email to keep your chats, projects and files connected to your account.</p>
+    <div class="auth-gate-status" id="authStatus" role="status" aria-live="polite">Checking if you’re already signed in…</div>
+    <form class="auth-gate-form" id="authForm">
+      <label class="auth-gate-field">
+        <span>Your name</span>
+        <input id="authDisplayName" type="text" maxlength="32" autocomplete="name" placeholder="How should Classic greet you?">
+      </label>
+      <label class="auth-gate-field">
+        <span>Email address</span>
+        <input id="authEmail" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
+      </label>
+      <button class="btn auth-gate-submit" id="authSendLink" type="submit">Send sign-in link</button>
+    </form>
+    <button class="auth-gate-retry hide" id="authRetry" type="button">Check again</button>
+    <button class="auth-gate-password" id="authUsePassword" type="button">Already use a password? Sign in another way</button>
+    <p class="auth-gate-foot">We’ll email you a one-time sign-in link. Open it on this device to continue. Your AI provider key is a separate step and is only requested when Classic needs it.</p>
+  </div>
+</div>
+
 <div class="modal hide" id="modal" role="dialog" aria-modal="true">
   <div class="sheet" id="modalBody"></div>
 </div>
@@ -258,7 +284,7 @@
   </div>
 </div>
 
-<div class="onboard" id="onboard">
+<div class="onboard hide" id="onboard">
   <div class="onwrap">
     <div class="onlogo"><div class="orb big" id="onOrb"></div></div>
     <div class="on-kicker mono">A WORKSPACE THAT BUILDS</div>
@@ -282,7 +308,7 @@
       <select id="onModel" class="hide" aria-hidden="true" tabindex="-1"></select>
 
       <button class="btn wide" id="onGo">Connect and continue<span class="ic" data-ic="arrow"></span></button>
-      <p class="mini mono center on-skip">No key yet? <button class="linky" id="onSkip">Explore Classic first</button></p>
+      <p class="mini mono center on-skip">No key right now? <button class="linky" id="onSkip">I’ll add it later</button></p>
       <p class="on-security-note">Your API key stays in this browser. Model providers may apply usage limits or charges; check their terms before using paid models.</p>
     </div>
   </div>
