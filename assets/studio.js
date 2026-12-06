@@ -485,7 +485,7 @@
     var shortcutGrid = el('div', 'studio-shortcut-grid');
     var picks = shortcuts();
     if (!picks.length) shortcutGrid.appendChild(el('p', 'studio-empty', 'No shortcuts yet. Add a few workflows to make this area yours.'));
-    picks.forEach(function (item) {
+    picks.slice(0, 4).forEach(function (item) {
       var tile = el('button', 'studio-shortcut');
       tile.type = 'button';
       tile.appendChild(el('span', 'studio-shortcut-icon', item.icon === 'game' ? '◈' : item.icon === 'globe' ? '◎' : item.icon === 'search' ? '⌕' : '✦'));
