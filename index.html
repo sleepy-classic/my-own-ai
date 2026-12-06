@@ -54,7 +54,13 @@
       <button class="railbtn" data-view="chat" title="Chat">
         <span class="ic" data-ic="chat"></span><span class="rl">Chat</span>
       </button>
-      <button class="railbtn" data-view="workflows" title="Workflow Library">\n        <span class="ic" data-ic="search"></span><span class="rl">Workflows</span>\n      </button>\n      <button class="railbtn" data-view="projects" title="Project Library">\n        <span class="ic" data-ic="box"></span><span class="rl">Projects</span>\n      </button>\n      <button class="railbtn" data-view="build" title="Studio">
+      <button class="railbtn" data-view="workflows" title="Workflow Library">
+        <span class="ic" data-ic="search"></span><span class="rl">Workflows</span>
+      </button>
+      <button class="railbtn" data-view="projects" title="Project Library">
+        <span class="ic" data-ic="box"></span><span class="rl">Projects</span>
+      </button>
+      <button class="railbtn" data-view="build" title="Studio">
         <span class="ic" data-ic="code"></span><span class="rl">Studio</span>
         <b class="dot hide" id="buildDot"></b>
       </button>
@@ -174,7 +180,8 @@
           <p class="sub mono" id="buildSub">no project yet</p>
         </div>
         <div class="hact">
-          <button class="btn ghost sm" id="btnNewProj"><span class="ic" data-ic="plus"></span>New</button>\n          <button class="btn ghost sm" id="btnVisualEdit" type="button">Visual edit</button>
+          <button class="btn ghost sm" id="btnNewProj"><span class="ic" data-ic="plus"></span>New</button>
+          <button class="btn ghost sm" id="btnVisualEdit" type="button">Visual edit</button>
           <button class="btn ghost sm" id="btnRefresh"><span class="ic" data-ic="refresh"></span>Run</button>
           <button class="btn ghost sm" id="btnZip"><span class="ic" data-ic="download"></span>Export</button>
         </div>
@@ -342,14 +349,15 @@
 
 <script src="assets/core.js?v=20261206-command-center-1"></script>
 <script src="assets/providers.js?v=20261206-command-center-1"></script>
-<script src="assets/tools.js?v=20261206-command-center-1"></script>
-<script src="assets/workspace.js?v=20261206-command-center-1"></script>
+<script src="assets/tools.js?v=20261206-studio-2"></script>
+<script src="assets/workspace.js?v=20261206-studio-2"></script>
 <script src="assets/home.js?v=20261206-command-center-1"></script>
-<script src="assets/app.js?v=20261206-menu-bridge-4"></script>
-<script src="assets/shell.js?v=20261206-classic-100-2"></script>\n<script src="assets/studio.js?v=20261206-studio-1"></script>
+<script src="assets/app.js?v=20261206-studio-2"></script>
+<script src="assets/shell.js?v=20261206-studio-2"></script>
+<script src="assets/studio.js?v=20261206-studio-1"></script>
 <script src="assets/plus.js?v=20261206-menu-bridge-4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
-<script src="assets/auth.js?v=20261206-menu-bridge-4"></script>
+<script src="assets/auth.js?v=20261206-studio-2"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');
