@@ -1752,3 +1752,46 @@ body::before{content:"";position:fixed;inset:-28%;z-index:0;pointer-events:none;
 .studio-knowledge-item{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .studio-knowledge-item p{margin:8px 0 0;color:var(--dim);font-size:11px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .studio-knowledge-item .studio-project-actions,.studio-automation-list .studio-version-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+
+/* Classic Studio ambient motion — GPU-friendly, deliberately quiet, and reduced-motion aware. */
+.studio-home,.studio-projects-page{position:relative;isolation:isolate}
+.studio-home:before,.studio-projects-page:before{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 82% 4%,rgba(116,178,190,.10),transparent 36%),
+    radial-gradient(ellipse at 8% 68%,rgba(120,98,165,.075),transparent 34%);
+  background-size:150% 150%;
+  animation:studio-aurora-drift 32s ease-in-out infinite alternate;
+}
+.studio-home:after,.studio-projects-page:after{
+  content:"";position:absolute;z-index:-1;top:3%;right:-190px;width:300px;height:300px;
+  border-radius:50%;background:radial-gradient(circle,rgba(129,186,197,.075),transparent 70%);
+  transform:translate3d(0,0,0);
+  animation:studio-orb-drift 38s ease-in-out infinite alternate;pointer-events:none;
+}
+@keyframes studio-aurora-drift{to{background-position:100% 70%,0 100%}}
+@keyframes studio-orb-drift{to{transform:translate3d(-72px,64px,0) scale(1.08)}}
+.studio-shortcut-field,.studio-shortcut-prompt{
+  width:100%;min-width:0;margin:6px 0;padding:12px 13px;
+  border:1px solid var(--line-2);border-radius:11px;background:var(--surface);
+  color:var(--text);font:500 16px/1.45 var(--sans);outline:none;
+}
+.studio-shortcut-prompt{min-height:112px;resize:vertical}
+.studio-shortcut-field:focus-visible,.studio-shortcut-prompt:focus-visible{
+  outline:2px solid var(--a1);outline-offset:2px;border-color:var(--a1)
+}
+.studio-custom-shortcut-list{display:flex;flex-direction:column;gap:8px}
+.studio-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.studio-tool-card{min-width:0;padding:14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.studio-tool-card b{font-size:11px}.studio-tool-card small{color:var(--dim);font-size:9px;line-height:1.45}
+.studio-shortcuts-page .studio-page-head{gap:14px}
+@media(max-width:760px){
+  .studio-home:before,.studio-projects-page:before{animation-duration:42s}
+  .studio-shortcut-field,.studio-shortcut-prompt{font-size:16px}
+  .studio-tool-grid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  .studio-home:before,.studio-projects-page:before,
+  .studio-home:after,.studio-projects-page:after{animation:none}
+}
