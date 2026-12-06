@@ -51,6 +51,8 @@ jobs:
           path.write_text(html, encoding="utf-8")
           print(f"Stamped {count} local asset URLs with build {version}")
           PY
+      - name: Remove private documentation from the site
+        run: rm -rf ai-system
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:

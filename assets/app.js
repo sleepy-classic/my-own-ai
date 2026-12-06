@@ -264,7 +264,10 @@
   function welcome() {
     var t = $('#thread');
     t.textContent = '';
-C.Home.render(t);
+    var w = C.el('div', 'empty-chat');
+    w.appendChild(C.el('div', 'empty-chat-mark'));
+    w.appendChild(C.el('p', 'empty-chat-line', 'What should we build?'));
+    t.appendChild(w);
   }
 
   function renderThread() {
@@ -426,7 +429,6 @@ C.Home.render(t);
             updateActivity(activityView && activityView.activity, 'Tool completed', toolActivityLabel(call.name) + ' · result received', 'tools');
           }
           results.push({ id: call.id, name: call.name, content: out.content, isError: out.isError });
-          C.Home.bump('tools');
         }
         updateActivity(activityView && activityView.activity, 'Preparing next step', 'Action results collected · sending them back to the model…', 'working');
         S.turns.push({ role: 'tool', results: results });
@@ -520,11 +522,10 @@ C.Home.render(t);
     paintAttach();
 
     S.turns.push({ role: 'user', text: full, display: shown, images: imgs, ts: C.now() });
-    C.Home.bump('msg');
     if (!S.turns.filter(function (t) { return t.role === 'user'; }).length || S.turns.length === 1) {
       $('#thread').textContent = '';
     } else {
-      var w = $('#thread .home');
+      var w = $('#thread .empty-chat');
       if (w) w.remove();
     }
     newUserMsg(shown, imgs);
