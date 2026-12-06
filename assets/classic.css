@@ -598,15 +598,17 @@ html.keyboard-open .rail,
 
 :root{
   --wash:
-    radial-gradient(125% 62% at 50% -8%, color-mix(in srgb, var(--a1) 30%, transparent) 0%, transparent 64%),
-    radial-gradient(95% 58% at 100% 104%, color-mix(in srgb, var(--a2) 42%, transparent) 0%, transparent 68%),
-    radial-gradient(90% 44% at 0% 58%, color-mix(in srgb, var(--a1) 12%, transparent) 0%, transparent 72%),
+    radial-gradient(125% 60% at 50% -6%, color-mix(in srgb, var(--a1) 34%, transparent) 0%, transparent 62%),
+    radial-gradient(120% 44% at 50% 104%, color-mix(in srgb, var(--a1) 22%, transparent) 0%, transparent 68%),
+    radial-gradient(88% 48% at 88% 94%, color-mix(in srgb, var(--a2) 52%, transparent) 0%, transparent 70%),
+    radial-gradient(90% 44% at 0% 56%, color-mix(in srgb, var(--a1) 14%, transparent) 0%, transparent 72%),
     var(--bg);
 }
 html[data-theme="pearl"]{
   --wash:
-    radial-gradient(125% 62% at 50% -8%, color-mix(in srgb, var(--a1) 9%, transparent) 0%, transparent 64%),
-    radial-gradient(95% 58% at 100% 104%, color-mix(in srgb, var(--a2) 11%, transparent) 0%, transparent 68%),
+    radial-gradient(125% 60% at 50% -6%, color-mix(in srgb, var(--a1) 10%, transparent) 0%, transparent 62%),
+    radial-gradient(120% 44% at 50% 104%, color-mix(in srgb, var(--a1) 8%, transparent) 0%, transparent 68%),
+    radial-gradient(88% 48% at 88% 94%, color-mix(in srgb, var(--a2) 12%, transparent) 0%, transparent 70%),
     var(--bg);
 }
 html,body{background:var(--wash)}
