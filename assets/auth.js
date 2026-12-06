@@ -439,7 +439,9 @@
   async function signOut() {
     if (!client) return;
     try {
-      await cloudSync(false);
+      try { await cloudSync(false); } catch (syncError) {
+        console.warn('Cloud data could not sync before sign-out:', syncError && syncError.message);
+      }
       var result = await client.auth.signOut();
       if (result.error) throw result.error;
       if ($('#accountModal')) $('#accountModal').remove();
@@ -521,7 +523,7 @@
     try {
       client.auth.onAuthStateChange(function (event, session) {
         var next = session && session.user || null;
-        if (user && next && user.id !== next.id) {
+        if (user && (!next || user.id !== next.id)) {
           cloudLoadedFor = null;
           profile = null;
         }
