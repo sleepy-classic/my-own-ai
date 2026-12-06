@@ -1016,6 +1016,8 @@
     greeting: greeting,
     projects: projects,
     goHome: goHome,
-    isHome: function () { return atHome; }
+    isHome: function () { return atHome; },
+    workflows: function () { return MENU_COMMANDS.slice(); },
+    runWorkflow: runMenuCommand
   };
 })(window.C);
