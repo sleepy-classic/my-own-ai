@@ -208,7 +208,12 @@
       { t: 'Update check', s: 'version ' + version(), a: checkUpdate },
       { t: 'About Classic', s: 'one AI that builds', a: function () { C.toast('Classic — one AI, real tools'); } },
       { t: 'Source', s: 'github.com/sleepy-classic/my-own-ai', a: function () { window.open('https://github.com/sleepy-classic/my-own-ai', '_blank'); } },
-      { t: 'Sign in', s: 'cloud backup', a: function () { var b = C.$('#accountBtn'); if (b) b.click(); } },
+      { t: 'Sign in', s: 'cloud backup', a: function () {
+        C.UI.closeSheet();
+        var m = C.$('#accountModal');
+        if (m) m.classList.remove('hide');
+        else C.toast('Sign-in is unavailable');
+      } },
       { t: 'Erase everything', s: 'this device only', a: eraseAll }
     ];
   }
@@ -265,6 +270,8 @@
   }
 
   function openProfile() {
+    var other = C.$('#accountModal');
+    if (other) other.classList.add('hide');
     var sheet = C.UI.openSheet();
     var head = el('div', 'pf-head');
     var av = el('div', 'pf-av', (String(S.cfg.name || 'C').trim().charAt(0) || 'C').toUpperCase());
