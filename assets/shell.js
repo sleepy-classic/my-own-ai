@@ -1,0 +1,421 @@
+(function (C) {
+  'use strict';
+
+  var S = C.state;
+  var THREADS = 'threads';
+  var ACTIVE = 'active';
+
+  function uid() { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function list() {
+    var a = C.load(THREADS, null);
+    if (!Array.isArray(a)) a = [];
+    return a;
+  }
+  function store(a) { C.save(THREADS, a.slice(0, 60)); }
+
+  function titleOf(turns) {
+    for (var i = 0; i < turns.length; i++) {
+      if (turns[i].role === 'user') {
+        var t = String(turns[i].display || turns[i].text || '').replace(/\s+/g, ' ').trim();
+        if (t) return t.length > 46 ? t.slice(0, 43) + '…' : t;
+      }
+    }
+    return 'New chat';
+  }
+
+  function activeId() {
+    var id = C.load(ACTIVE, '');
+    var a = list();
+    if (id && a.some(function (t) { return t.id === id; })) return id;
+    return a.length ? a[0].id : '';
+  }
+
+  function migrate() {
+    var a = list();
+    if (a.length) return a;
+    var id = uid();
+    a = [{
+      id: id,
+      title: titleOf(S.turns || []),
+      turns: S.turns || [],
+      files: S.files || {},
+      project: S.proj || '',
+      updated: Date.now()
+    }];
+    store(a);
+    C.save(ACTIVE, id);
+    return a;
+  }
+
+  function saveActive() {
+    var a = migrate();
+    var id = activeId();
+    var t = a.filter(function (x) { return x.id === id; })[0];
+    if (!t) return;
+    t.turns = (S.turns || []).slice(-80);
+    t.files = S.files || {};
+    t.project = S.proj || '';
+    t.title = titleOf(t.turns);
+    t.updated = Date.now();
+    a.sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); });
+    store(a);
+    C.save(ACTIVE, id);
+  }
+
+  function newThread(project) {
+    saveActive();
+    var id = uid();
+    var a = list();
+    a.unshift({ id: id, title: 'New chat', turns: [], files: {}, project: project || '', updated: Date.now() });
+    store(a);
+    C.save(ACTIVE, id);
+    S.turns = [];
+    S.files = {};
+    S.proj = project || '';
+    C.persist();
+    if (C.UI) {
+      C.UI.showView('chat');
+      C.UI.renderThread();
+      C.UI.renderFiles();
+      C.UI.refreshPreview();
+    }
+    var inp = C.$('#in');
+    if (inp) setTimeout(function () { inp.focus(); }, 120);
+  }
+
+  function switchTo(id) {
+    if (id === activeId()) { C.UI.showView('chat'); return; }
+    saveActive();
+    var a = list();
+    var t = a.filter(function (x) { return x.id === id; })[0];
+    if (!t) return;
+    C.save(ACTIVE, id);
+    S.turns = t.turns || [];
+    S.files = t.files || {};
+    S.proj = t.project || '';
+    C.persist();
+    C.UI.showView('chat');
+    C.UI.renderThread();
+    C.UI.renderFiles();
+    C.UI.refreshPreview();
+  }
+
+  function removeThread(id) {
+    var a = list().filter(function (t) { return t.id !== id; });
+    store(a);
+    if (!a.length) { newThread(''); return; }
+    if (id === activeId()) switchTo(a[0].id);
+    else renderThreads();
+  }
+
+  function renameThread(id, name) {
+    var a = list();
+    a.forEach(function (t) { if (t.id === id) t.title = name || t.title; });
+    store(a);
+    renderThreads();
+  }
+
+  function greeting() {
+    var h = new Date().getHours();
+    var name = String(S.cfg.name || '').trim();
+    var who = name ? ', ' + name : '';
+    var last = C.load('seen_at', 0);
+    var gap = last ? Date.now() - last : null;
+    if (gap && gap > 864e5) return { a: 'Welcome back' + who, b: 'How have you been?' };
+    if (h < 5) return { a: 'Still up' + who, b: 'What are we building?' };
+    if (h < 12) return { a: 'Good morning' + who, b: 'What should we build today?' };
+    if (h < 17) return { a: 'Good afternoon' + who, b: 'Pick up where you left off.' };
+    if (h < 22) return { a: 'Good evening' + who, b: 'What should we build tonight?' };
+    return { a: 'Good night' + who, b: 'One more build?' };
+  }
+
+  function markSeen() {
+    C.save('seen_at', Date.now());
+  }
+
+  function ago(ts) {
+    var d = Math.floor((Date.now() - ts) / 1000);
+    if (d < 60) return 'just now';
+    if (d < 3600) return Math.floor(d / 60) + 'm ago';
+    if (d < 86400) return Math.floor(d / 3600) + 'h ago';
+    if (d < 172800) return 'yesterday';
+    return Math.floor(d / 86400) + 'd ago';
+  }
+
+  function projects() {
+    var map = {};
+    list().forEach(function (t) {
+      var k = t.project || 'Personal';
+      map[k] = map[k] || { name: k, threads: 0, updated: 0 };
+      map[k].threads++;
+      if ((t.updated || 0) > map[k].updated) map[k].updated = t.updated || 0;
+    });
+    return Object.keys(map).map(function (k) { return map[k]; })
+      .sort(function (a, b) { return b.updated - a.updated; });
+  }
+
+  function el(tag, cls, text) { return C.el(tag, cls, text); }
+
+  function greetingNode(text) {
+    var h = el('h1', 'hx-title');
+    Array.prototype.forEach.call(text, function (ch, i) {
+      var s = el('span', 'ch', ch === ' ' ? '\u00a0' : ch);
+      s.style.setProperty('--i', i);
+      h.appendChild(s);
+    });
+    return h;
+  }
+
+  function continueCard() {
+    var a = list().slice().sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); });
+    var t = a.filter(function (x) { return (x.turns || []).length; })[0];
+    if (!t) return null;
+    var card = el('button', 'hx-continue');
+    card.type = 'button';
+    var left = el('div', 'hx-c-left');
+    left.appendChild(el('span', 'hx-kicker', t.project ? 'WORK ON YOUR PROJECT' : 'PICK UP WHERE YOU LEFT OFF'));
+    left.appendChild(el('b', 'hx-c-title', t.project ? t.project : t.title));
+    left.appendChild(el('span', 'hx-c-sub', t.title + ' · ' + ago(t.updated)));
+    card.appendChild(left);
+    var arrow = el('span', 'hx-c-arrow');
+    arrow.innerHTML = C.iconHTML('arrow');
+    card.appendChild(arrow);
+    card.onclick = function () { switchTo(t.id); };
+    return card;
+  }
+
+  function statTile(label, value, sub) {
+    var d = el('div', 'hx-tile');
+    d.appendChild(el('span', 'hx-kicker', label));
+    d.appendChild(el('b', 'hx-val', value));
+    if (sub) d.appendChild(el('span', 'hx-sub', sub));
+    return d;
+  }
+
+  function threadRow(t) {
+    var r = el('button', 'hx-row');
+    r.type = 'button';
+    var ic = el('span', 'hx-row-ic');
+    ic.innerHTML = C.iconHTML('chat');
+    r.appendChild(ic);
+    var txt = el('div', 'hx-row-txt');
+    txt.appendChild(el('b', null, t.title));
+    txt.appendChild(el('span', 'hx-sub', (t.project || 'Personal') + ' · ' + ago(t.updated || Date.now())));
+    r.appendChild(txt);
+    var del = el('span', 'hx-row-del');
+    del.innerHTML = C.iconHTML('trash');
+    del.title = 'Delete chat';
+    del.onclick = function (e) {
+      e.stopPropagation();
+      if (confirm('Delete "' + t.title + '"?')) removeThread(t.id);
+    };
+    r.appendChild(del);
+    r.onclick = function () { switchTo(t.id); };
+    return r;
+  }
+
+  function renderHome(host) {
+    host.textContent = '';
+    var g = greeting();
+    var wrap = el('div', 'hx-home');
+
+    var hero = el('div', 'hx-hero');
+    hero.appendChild(greetingNode(g.a));
+    hero.appendChild(el('p', 'hx-sub-line', g.b));
+    var c = continueCard();
+    if (c) hero.appendChild(c);
+    wrap.appendChild(hero);
+
+    var grid = el('div', 'hx-grid');
+    var files = Object.keys(S.files || {}).length;
+    var a = list();
+    var msgs = a.reduce(function (n, t) { return n + (t.turns || []).filter(function (x) { return x.role === 'user'; }).length; }, 0);
+    grid.appendChild(statTile('MODEL', C.modelName(S.cfg), C.isFree(S.cfg) ? 'free' : 'paid'));
+    grid.appendChild(statTile('CHATS', String(a.length), a.length === 1 ? 'conversation' : 'conversations'));
+    grid.appendChild(statTile('FILES', String(files), files ? C.fmtBytes(Object.keys(S.files).reduce(function (n, k) { return n + String(S.files[k]).length; }, 0)) : 'workspace empty'));
+    grid.appendChild(statTile('MESSAGES', String(msgs), 'all chats'));
+    wrap.appendChild(grid);
+
+    var start = el('div', 'hx-start');
+    [
+      { t: 'Website', p: 'Build me a landing page for a small coffee roastery called Ember. Warm, editorial, no clutter.' },
+      { t: 'Game', p: 'Make me a fast arcade game I can play with one thumb on my phone. Add a combo meter.' },
+      { t: 'Discord bot', p: 'Build a Discord bot for a small gaming server: welcome messages, /roll and /poll.' },
+      { t: 'Research', p: 'Research the best free tools for a solo developer in 2026, with sources.' }
+    ].forEach(function (o) {
+      var b = el('button', 'hx-startbtn', o.t);
+      b.type = 'button';
+      b.onclick = function () {
+        var inp = C.$('#in');
+        if (!inp) return;
+        inp.value = o.p;
+        inp.dispatchEvent(new Event('input'));
+        inp.focus();
+      };
+      start.appendChild(b);
+    });
+    wrap.appendChild(start);
+
+    var pr = projects();
+    if (pr.length) {
+      var psec = el('div', 'hx-section');
+      psec.appendChild(el('div', 'hx-kicker', 'PROJECTS'));
+      pr.forEach(function (p) {
+        var row = el('button', 'hx-proj');
+        row.type = 'button';
+        var ic = el('span', 'hx-row-ic');
+        ic.innerHTML = C.iconHTML('box');
+        row.appendChild(ic);
+        var txt = el('div', 'hx-row-txt');
+        txt.appendChild(el('b', null, p.name));
+        txt.appendChild(el('span', 'hx-sub', p.threads + (p.threads === 1 ? ' chat' : ' chats') + ' · ' + ago(p.updated || Date.now())));
+        row.appendChild(txt);
+        row.onclick = function () { newThread(p.name); };
+        psec.appendChild(row);
+      });
+      wrap.appendChild(psec);
+    }
+
+    var recent = list().slice().sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); }).slice(0, 4);
+    if (recent.length) {
+      var sec = el('div', 'hx-section');
+      var head = el('div', 'hx-sec-head');
+      head.appendChild(el('div', 'hx-kicker', 'RECENT CHATS'));
+      var all = el('button', 'hx-more', 'See all');
+      all.type = 'button';
+      all.onclick = openThreads;
+      head.appendChild(all);
+      sec.appendChild(head);
+      recent.forEach(function (t) { sec.appendChild(threadRow(t)); });
+      wrap.appendChild(sec);
+    }
+
+    host.appendChild(wrap);
+  }
+
+  function renderThreads() {
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(el('h3', null, 'Chats'));
+    sheet.appendChild(el('p', 'sd', 'Every conversation is saved in this browser. Start a new one any time.'));
+    var a = list().slice().sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); });
+    var cur = activeId();
+    if (!a.length) sheet.appendChild(el('div', 'hx-sub', 'No chats yet.'));
+    a.forEach(function (t) {
+      var row = threadRow(t);
+      if (t.id === cur) row.classList.add('on');
+      sheet.appendChild(row);
+    });
+    var act = el('div', 'sact');
+    var nb = el('button', 'btn', 'New chat');
+    nb.onclick = function () { C.UI.closeSheet(); newThread(S.proj || ''); };
+    var np = el('button', 'btn ghost', 'New project');
+    np.onclick = function () {
+      C.UI.closeSheet();
+      var name = prompt('Project name');
+      if (name) newThread(name.trim());
+    };
+    act.appendChild(nb); act.appendChild(np);
+    sheet.appendChild(act);
+  }
+
+  function openThreads() { renderThreads(); }
+
+  function paintPreview() {
+    var frame = C.$('#pvFrame');
+    var empty = C.$('#pvEmpty');
+    var url = C.$('#pvUrl');
+    if (!frame) return;
+    var html = C.Workspace.assemble();
+    var entry = C.Workspace.entry();
+    if (url) url.textContent = entry || 'preview';
+    if (!html) {
+      frame.hidden = true;
+      if (empty) empty.hidden = false;
+      return;
+    }
+    if (empty) empty.hidden = true;
+    frame.hidden = false;
+    frame.srcdoc = html;
+  }
+
+  function togglePreview() {
+    var panel = C.$('#inlinePreview');
+    if (!panel) return;
+    var open = panel.classList.toggle('open');
+    var btn = C.$('#previewBtn');
+    if (btn) btn.classList.toggle('on', open);
+    if (open) paintPreview();
+  }
+
+  function initIntro() {
+    var node = C.$('#intro');
+    if (!node) { markSeen(); return; }
+    var g = greeting();
+    var a = C.$('#introA'), b = C.$('#introB');
+    if (a) a.textContent = g.a;
+    if (b) b.textContent = g.b;
+    document.documentElement.classList.add('intro-lock');
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      node.classList.add('out');
+      document.documentElement.classList.remove('intro-lock');
+      setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 620);
+    }
+    node.onclick = finish;
+    setTimeout(finish, 1500);
+  }
+
+  function init() {
+    migrate();
+    if (!S.turns || !S.turns.length) {
+      var a = list();
+      var id = activeId();
+      var t = a.filter(function (x) { return x.id === id; })[0];
+      if (t && (t.turns || []).length) {
+        S.turns = t.turns;
+        S.files = t.files || S.files;
+        S.proj = t.project || '';
+        if (C.UI) C.UI.renderThread();
+      }
+    }
+    initIntro();
+    if (C.UI) C.UI.renderThread();
+
+    var prev = C.$('#previewBtn');
+    if (prev) prev.onclick = togglePreview;
+    var pvClose = C.$('#pvClose');
+    if (pvClose) pvClose.onclick = togglePreview;
+    var pvReload = C.$('#pvReload');
+    if (pvReload) pvReload.onclick = paintPreview;
+    var threadsBtn = C.$('#threadsBtn');
+    if (threadsBtn) threadsBtn.onclick = openThreads;
+
+    document.addEventListener('click', function (e) {
+      var panel = e.target.closest && e.target.closest('.activity-panel');
+      if (!panel) return;
+      if (e.target.closest('.activity-toggle')) return;
+      panel.classList.toggle('collapsed');
+    });
+
+    window.addEventListener('pagehide', saveActive);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { saveActive(); markSeen(); }
+    });
+  }
+
+  C.Shell = {
+    init: init,
+    renderHome: renderHome,
+    saveActive: saveActive,
+    newThread: newThread,
+    switchTo: switchTo,
+    openThreads: openThreads,
+    removeThread: removeThread,
+    renameThread: renameThread,
+    greeting: greeting,
+    projects: projects
+  };
+})(window.C);

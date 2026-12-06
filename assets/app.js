@@ -264,13 +264,14 @@
   function welcome() {
     var t = $('#thread');
     t.textContent = '';
+    if (C.Shell) { C.Shell.renderHome(t); return; }
     if (C.Home) C.Home.render(t);
   }
 
   function renderThread() {
-    welcome();
     var t = $('#thread');
-    if (!S.turns.length) return;
+    t.textContent = '';
+    if (!S.turns.length) { welcome(); return; }
     S.turns.forEach(function (turn) {
       if (turn.role === 'user') {
         newUserMsg(turn.display || turn.text, turn.images);
@@ -523,7 +524,9 @@
     C.Home.bump('msg');
     newUserMsg(shown, imgs);
     C.persist();
+    if (C.Shell) C.Shell.saveActive();
     await agent();
+    if (C.Shell) C.Shell.saveActive();
   }
 
   function stop() {
@@ -1571,6 +1574,7 @@ if (!p.oauth) C.setKey(S.cfg, S.cfg.provider, key.value.trim());
     S.mcp.forEach(function (s) {
       if (s.url) C.Tools.connect(s).then(function () { renderConnectors(); updateChip(); }).catch(function () { });
     });
+    if (C.Shell) C.Shell.init();
   }
 
   /* ============================================================
@@ -1727,6 +1731,19 @@ if (!p.oauth) C.setKey(S.cfg, S.cfg.provider, key.value.trim());
       updateChip();
     };
   }
+
+  C.UI = {
+    showView: showView,
+    renderThread: renderThread,
+    renderFiles: renderFiles,
+    refreshPreview: refreshPreview,
+    renderModelBar: renderModelBar,
+    updateChip: updateChip,
+    openSheet: openSheet,
+    closeSheet: closeSheet,
+    settings: settings,
+    themePicker: themePicker
+  };
 
   /* go */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

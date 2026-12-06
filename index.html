@@ -15,11 +15,20 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261207-home-13">
+<link rel="stylesheet" href="assets/classic.css?v=20261208-shell-1">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
+
+<div class="intro" id="intro" role="status" aria-live="polite">
+  <div class="intro-inner">
+    <div class="intro-orb"></div>
+    <div class="intro-a" id="introA">Hello</div>
+    <div class="intro-b" id="introB">What should we build?</div>
+    <div class="intro-bar"><i></i></div>
+  </div>
+</div>
 
 <div class="aurora" aria-hidden="true">
   <span class="orb-bg b1"></span>
@@ -67,6 +76,15 @@
         <div class="session-mark mono" aria-label="Private browser workspace"><span></span> LOCAL SESSION</div>
         <button class="chip mono" id="modelChip" title="Model">model</button>
         <button class="chip mono account-chip" id="accountBtn" type="button">Sign in</button>
+        <button class="iconbtn" id="newChatBtn" title="New chat">
+          <span class="ic" data-ic="plus"></span>
+        </button>
+        <button class="iconbtn" id="threadsBtn" title="Chats">
+          <span class="ic" data-ic="list"></span>
+        </button>
+        <button class="iconbtn" id="previewBtn" title="Preview the build">
+          <span class="ic" data-ic="play"></span>
+        </button>
         <button class="iconbtn" id="themeBtn" title="Themes">
           <span class="ic" data-ic="palette"></span>
         </button>
@@ -84,6 +102,20 @@
       </div>
       <div class="modelbar" id="modelbar" aria-label="Choose a model"></div>
       <div class="thread" id="thread" aria-label="Conversation"></div>
+
+      <div class="inline-preview" id="inlinePreview">
+        <div class="pv-bar">
+          <span class="lamp"></span>
+          <span class="mono" id="pvUrl">preview</span>
+          <div class="grow"></div>
+          <button class="iconbtn xs" id="pvReload" title="Reload preview"><span class="ic" data-ic="refresh"></span></button>
+          <button class="iconbtn xs" id="pvClose" title="Hide preview"><span class="ic" data-ic="x"></span></button>
+        </div>
+        <div class="pv-body">
+          <iframe id="pvFrame" sandbox="allow-scripts allow-modals allow-forms allow-popups" title="Live preview" hidden></iframe>
+          <div class="pv-empty" id="pvEmpty">Nothing built yet. Ask Classic for a website or a game and it runs here.</div>
+        </div>
+      </div>
 
       <div class="composer-wrap">
         <div class="attach hide" id="attach"></div>
@@ -258,10 +290,21 @@
 <script src="assets/core.js?v=20261207-home-4"></script>
 <script src="assets/providers.js?v=20261207-home-4"></script>
 <script src="assets/tools.js?v=20261207-home-4"></script>
-<script src="assets/workspace.js?v=20261207-home-4"></script>
-<script src="assets/home.js?v=20261207-home-4"></script>
-<script src="assets/app.js?v=20261207-home-4"></script>
+<script src="assets/workspace.js?v=20261208-shell-1"></script>
+<script src="assets/home.js?v=20261208-shell-1"></script>
+<script src="assets/app.js?v=20261208-shell-1"></script>
+<script src="assets/shell.js?v=20261208-shell-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="assets/auth.js?v=20261207-redesign-1"></script>
+<script>
+setTimeout(function () {
+  var n = document.getElementById('intro');
+  if (n && !n.classList.contains('out')) {
+    n.classList.add('out');
+    document.documentElement.classList.remove('intro-lock');
+    setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 620);
+  }
+}, 2400);
+</script>
 </body>
 </html>
