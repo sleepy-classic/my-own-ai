@@ -6,22 +6,104 @@
 
   var W = C.Workspace = {};
 
+  function versionKey() {
+    return 'studioVersions:' + C.slug(C.state.proj || 'untitled-project');
+  }
+  W.versions = function () {
+    var rows = C.load(versionKey(), []);
+    return Array.isArray(rows) ? rows : [];
+  };
+  W.saveVersion = function (label) {
+    var files = JSON.parse(JSON.stringify(C.state.files || {}));
+    var rows = W.versions();
+    var encoded = JSON.stringify(files);
+    if (rows.length && JSON.stringify(rows[rows.length - 1].files || {}) === encoded) return rows[rows.length - 1];
+    var row = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), label: String(label || 'Saved version'), files: files, project: C.state.proj || 'Untitled project' };
+    rows.push(row);
+    C.save(versionKey(), rows.slice(-25));
+    return row;
+  };
+  W.restoreVersion = function (id) {
+    var row = W.versions().filter(function (item) { return item.id === id; })[0];
+    if (!row) return false;
+    W.saveVersion('Before restoring ' + row.label);
+    C.state.files = JSON.parse(JSON.stringify(row.files || {}));
+    C.persist();
+    if (C.onFilesChanged) C.onFilesChanged();
+    if (C.Studio && C.Studio.recordProject) C.Studio.recordProject();
+    return true;
+  };
+  W.compareVersion = function (id) {
+    var row = W.versions().filter(function (item) { return item.id === id; })[0];
+    if (!row) return 'That version is no longer available.';
+    var before = row.files || {}, after = C.state.files || {};
+    var paths = Array.from(new Set(Object.keys(before).concat(Object.keys(after)))).sort();
+    var changed = paths.filter(function (path) { return before[path] !== after[path]; });
+    if (!changed.length) return 'This version matches the current workspace.';
+    return changed.map(function (path) {
+      if (before[path] == null) return '+ ' + path + ' (new file)';
+      if (after[path] == null) return '− ' + path + ' (removed file)';
+      return '~ ' + path + ' (' + before[path].length + ' → ' + after[path].length + ' characters)';
+    }).join('\n');
+  };
+  W.test = function () {
+    var paths = W.paths(), entry = W.entry(), issues = [], checked = 0;
+    if (!entry) issues.push('No HTML entry file was found.');
+    paths.forEach(function (path) {
+      var source = String(C.state.files[path] || '');
+      if (/\.m?js$/i.test(path)) {
+        checked++;
+        try { new Function(source); } catch (error) { issues.push(path + ': ' + error.message); }
+      } else if (/\.css$/i.test(path)) {
+        checked++;
+        var braces = 0;
+        for (var i = 0; i < source.length; i++) {
+          if (source.charAt(i) === '{') braces++;
+          if (source.charAt(i) === '}') braces--;
+          if (braces < 0) break;
+        }
+        if (braces !== 0) issues.push(path + ': unbalanced CSS braces.');
+      }
+    });
+    if (entry) {
+      var html = String(C.state.files[entry] || '');
+      var refs = [];
+      html.replace(/(?:src|href)\s*=\s*["']([^"']+)["']/gi, function (_, ref) { refs.push(ref); return _; });
+      refs.forEach(function (ref) {
+        if (/^(?:https?:|data:|\/\/|#|mailto:|tel:)/i.test(ref)) return;
+        var clean = ref.split('?')[0].split('#')[0].replace(/^\.\//, '');
+        if (clean && C.state.files[clean] == null && !Object.keys(C.state.files).some(function (p) { return p.split('/').pop() === clean.split('/').pop(); })) {
+          issues.push(entry + ': missing local asset ' + clean);
+        }
+      });
+    }
+    return { ok: issues.length === 0, checked: checked, issues: issues };
+  };
+
   W.write = function (path, content) {
-    C.state.files[path] = String(content);
+    var next = String(content);
+    if (C.state.files[path] != null && C.state.files[path] !== next) W.saveVersion('Before editing ' + path);
+    C.state.files[path] = next;
     C.save('touched', Date.now());
     C.persist();
+    W.saveVersion('Updated ' + path);
+    if (C.Studio && C.Studio.recordProject) C.Studio.recordProject(path);
     if (C.onFilesChanged) C.onFilesChanged();
     return path;
   };
   W.read = function (path) { return C.state.files[path]; };
   W.remove = function (path) {
+    if (C.state.files[path] != null) W.saveVersion('Before removing ' + path);
     delete C.state.files[path];
     C.persist();
+    W.saveVersion('Removed ' + path);
     if (C.onFilesChanged) C.onFilesChanged();
   };
   W.clear = function () {
+    if (Object.keys(C.state.files || {}).length) W.saveVersion('Before clearing workspace');
     C.state.files = {};
     C.persist();
+    W.saveVersion('Cleared workspace');
     if (C.onFilesChanged) C.onFilesChanged();
   };
   W.paths = function () {
@@ -66,6 +148,17 @@
       if (!f) return m;
       return '<script>\n' + C.state.files[f].replace(/<\/script>/gi, '<\\/script>') + '\n<' + '/script>';
     });
+
+    // Optional visual selection layer. It posts a selector and safe element metadata to the parent;
+    // it never changes the user's project source.
+    if (C.Studio && C.Studio.visualEditEnabled) {
+      var visualScript = '<script>(function(){' +
+        'var style=document.createElement("style");style.textContent="html.classic-visual-edit *{cursor:crosshair!important}html.classic-visual-edit *:hover{outline:2px solid #9de5ef!important;outline-offset:2px!important}";document.documentElement.classList.add("classic-visual-edit");document.head.appendChild(style);' +
+        'function selector(el){if(el.id)return "#"+el.id;var parts=[];while(el&&el.nodeType===1&&el!==document.body){var tag=el.tagName.toLowerCase();var part=tag;if(el.classList&&el.classList.length)part+="."+Array.from(el.classList).slice(0,2).join(".");var sib=el.parentElement?Array.from(el.parentElement.children).filter(function(x){return x.tagName===el.tagName;}):[];if(sib.length>1)part+=":nth-of-type("+(sib.indexOf(el)+1)+")";parts.unshift(part);el=el.parentElement;if(parts.length>5)break;}return parts.join(" > ");}' +
+        'document.addEventListener("click",function(e){if(!document.documentElement.classList.contains("classic-visual-edit"))return;var el=e.target.closest("body *");if(!el||/^(SCRIPT|STYLE|HTML|BODY)$/.test(el.tagName))return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();var cs=getComputedStyle(el);window.parent.postMessage({type:"classic:visual-select",payload:{selector:selector(el),tag:el.tagName.toLowerCase(),text:(el.innerText||el.textContent||"").trim().slice(0,180),styles:{color:cs.color,background:cs.backgroundColor,fontSize:cs.fontSize,width:cs.width,height:cs.height}}},"*");},true);})();<' + '/script>';
+      if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, visualScript + '</body>');
+      else html += visualScript;
+    }
 
     // inline local images as data urls where we have them as text (rare) — leave others alone
     return html;
@@ -362,6 +455,8 @@
     Object.keys(set).forEach(function (k) { C.state.files[k] = set[k]; });
     C.state.proj = name || label;
     C.persist();
+    W.saveVersion('Created ' + label);
+    if (C.Studio && C.Studio.recordProject) C.Studio.recordProject();
     if (C.onFilesChanged) C.onFilesChanged();
     return {
       message: label + ' scaffolded in the workspace: ' + Object.keys(set).join(', ') +
