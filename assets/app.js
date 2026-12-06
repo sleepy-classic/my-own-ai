@@ -1085,6 +1085,12 @@
     var m = $('#modal');
     var body = $('#modalBody');
     body.textContent = '';
+    var x = C.el('button', 'sheet-x');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.innerHTML = C.iconHTML('x');
+    x.onclick = closeSheet;
+    body.appendChild(x);
     m.classList.remove('hide');
     m.onclick = function (e) { if (e.target === m) closeSheet(); };
     return body;

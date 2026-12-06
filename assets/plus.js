@@ -75,7 +75,16 @@
   }
 
   function goHome() {
-    if (C.Shell) C.Shell.newThread(S.proj || '');
+    if (!C.Shell) return;
+    var id = C.load('active', '');
+    var a = C.load('threads', []);
+    var cur = a.filter(function (t) { return t.id === id; })[0];
+    if (cur && !(cur.turns || []).length) {
+      C.UI.showView('chat');
+      C.UI.renderThread();
+      return;
+    }
+    C.Shell.newThread(S.proj || '');
   }
 
   function renderSuggest() {
@@ -131,7 +140,9 @@
     if (p.keyless) return { ok: true, why: 'no key needed' };
     if (p.oauth) return { ok: C.Pollinations && C.Pollinations.connected(), why: 'connect your account' };
     if (C.keyFor({ provider: k, key: S.cfg.key, keys: S.cfg.keys })) return { ok: true, why: C.isFree({ provider: k, model: (p.models[0] || {}).id }) ? 'free' : 'key ready' };
-    return { ok: false, why: 'needs a ' + (p.label || '') + ' key' };
+    var label = String(p.label || '');
+    var article = /^[aeiou]/i.test(label) ? 'an ' : 'a ';
+    return { ok: false, why: 'needs ' + article + label + ' key' };
   }
 
   function openModels() {
@@ -315,12 +326,24 @@
     var profileBtn = C.$('#accountBtn');
     if (profileBtn) {
       profileBtn.onclick = function (e) {
-        if (e && e.preventDefault) e.preventDefault();
+        if (e) { e.preventDefault(); e.stopPropagation(); }
         openProfile();
       };
     }
     var modelsBtn = C.$('#modelChip');
-    if (modelsBtn) modelsBtn.onclick = openModels;
+    if (modelsBtn) {
+      modelsBtn.onclick = function (e) {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        openModels();
+      };
+    }
+    document.addEventListener('click', function (e) {
+      var chip = e.target.closest && e.target.closest('.mchip.on');
+      if (!chip) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openModels();
+    }, true);
     checkUpdate();
   }
 
