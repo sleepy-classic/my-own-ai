@@ -377,7 +377,7 @@
     var empty = el('div', 'menu-no-results hide', 'No matching actions. Try another search.');
     section.appendChild(results);
     section.appendChild(empty);
-    var count = el('div', 'menu-results-count', '30 actions');
+    var count = el('div', 'menu-results-count', 'Showing 30');
     section.appendChild(count);
 
     function paint() {
@@ -406,7 +406,7 @@
         results.appendChild(card);
       });
       empty.classList.toggle('hide', !!visible.length);
-      count.textContent = visible.length + (visible.length === 1 ? ' action' : ' actions');
+      count.textContent = 'Showing ' + visible.length + (visible.length === 1 ? ' action' : ' actions');
     }
     search.addEventListener('input', paint);
     paint();
@@ -596,7 +596,10 @@
       function paint() {
         var v = Math.round(b.level * 100);
         card.querySelector('.hx-val').textContent = v + '%';
-        card.querySelector('.hx-sub').textContent = b.charging ? 'charging · ' + S.cfg.name || '' : 'battery · ' + (S.cfg.name || 'ready');
+        var deviceName = String(S.cfg.name || '').trim();
+        card.querySelector('.hx-sub').textContent = b.charging
+          ? 'charging' + (deviceName ? ' · ' + deviceName : '')
+          : 'battery' + (deviceName ? ' · ' + deviceName : '');
       }
       paint();
       b.addEventListener('levelchange', paint);
