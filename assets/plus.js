@@ -212,6 +212,7 @@
         C.UI.closeSheet();
         var m = C.$('#accountModal');
         if (m) m.classList.remove('hide');
+        else if (C.Auth && C.Auth.showAuth) C.Auth.showAuth('login');
         else C.toast('Sign-in is unavailable');
       } },
       { t: 'Erase everything', s: 'this device only', a: eraseAll }
@@ -331,12 +332,7 @@
       orb.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } };
     }
     var profileBtn = C.$('#accountBtn');
-    if (profileBtn) {
-      profileBtn.onclick = function (e) {
-        if (e) { e.preventDefault(); e.stopPropagation(); }
-        openProfile();
-      };
-    }
+    if (profileBtn) profileBtn.onclick = null;
     var modelsBtn = C.$('#modelChip');
     if (modelsBtn) {
       modelsBtn.onclick = function (e) {

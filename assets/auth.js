@@ -157,7 +157,10 @@
   function init() {
     client=makeClient();
     var btn=$('#accountBtn');
-    if(btn)btn.addEventListener('click',function(){if(user)showProfile();else showAuth('login');});
+    if(btn)btn.addEventListener('click',function(){
+      if(window.C&&C.Plus&&C.Plus.openProfile){C.Plus.openProfile();return;}
+      if(user)showProfile();else showAuth('login');
+    });
     if(!client){if(btn)btn.title='Account service unavailable';return;}
     client.auth.onAuthStateChange(function(event,session){
       var next=session&&session.user||null;
