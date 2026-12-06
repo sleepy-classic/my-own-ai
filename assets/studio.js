@@ -105,7 +105,8 @@
       thumbnail: kind === 'game' ? 'GAME' : kind === 'bot' ? 'BOT' : 'APP'
     };
     rows = [item].concat(rows.filter(function (row) { return row.id !== item.id; })).slice(0, 30);
-    C.save('studioProjects', rows);
+    try { C.save('studioProjects', rows.slice(0, 20)); }
+    catch (error) { C.toast('Project library storage is full. Export a project backup from Studio.'); return null; }
     return item;
   };
 
@@ -121,6 +122,7 @@
   Studio.setWorkspace = function (id) {
     if (!WORKSPACES.some(function (workspace) { return workspace.id === id; })) return;
     if (Studio.activeWorkspace().id === id) return;
+    if (C.Shell && C.Shell.saveActive) C.Shell.saveActive();
     if (Object.keys(S.files || {}).length) Studio.recordProject();
     C.save('studioWorkspace', id);
     var next = projectList()[0];
