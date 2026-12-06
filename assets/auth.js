@@ -166,14 +166,14 @@
   function mergeRows(localRows, remoteRows, idKey) {
     var byId = Object.create(null);
     (Array.isArray(remoteRows) ? remoteRows : []).forEach(function (item) {
-      if (!item || typeof item !== 'object') return;
-      var id = idKey ? item[idKey] : (typeof item === 'object' ? JSON.stringify(item) : String(item));
+      if (item == null) return;
+      var id = idKey ? (typeof item === 'object' ? item[idKey] : null) : (typeof item === 'object' ? JSON.stringify(item) : String(item));
       if (id == null) return;
       byId[String(id)] = item;
     });
     (Array.isArray(localRows) ? localRows : []).forEach(function (item) {
-      if (!item || typeof item !== 'object') return;
-      var id = idKey ? item[idKey] : (typeof item === 'object' ? JSON.stringify(item) : String(item));
+      if (item == null) return;
+      var id = idKey ? (typeof item === 'object' ? item[idKey] : null) : (typeof item === 'object' ? JSON.stringify(item) : String(item));
       if (id == null) return;
       var key = String(id);
       var existing = byId[key];
