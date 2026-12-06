@@ -780,3 +780,20 @@ html.intro-lock{overflow:hidden}
 .modelbar-head{display:none}
 .modelbar{padding:8px 12px 8px}
 @media (min-width:761px){.modelbar{padding:8px 20px 8px}}
+
+
+.intro-bar{width:168px;height:3px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.intro-bar i{background:linear-gradient(90deg,var(--a3),var(--a1));box-shadow:0 0 14px -2px var(--a1)}
+
+@media (max-width:520px){
+  #modelChip{display:none}
+  .account-chip{max-width:58px;font-size:9.5px;padding:6px 7px}
+  .tb-r{gap:2px}
+  .tb-r .iconbtn{width:30px;height:30px}
+  .tb-r .iconbtn .ic{width:16px;height:16px}
+  .tk{font-size:10px;letter-spacing:.12em}
+  .rail{padding:4px 4px}
+  .railbtn{width:52px;padding:5px 2px 4px;gap:4px}
+  .railbtn .ic{width:16px;height:16px}
+  .railbtn .rl{font-size:7px;letter-spacing:.08em}
+}

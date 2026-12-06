@@ -392,6 +392,8 @@
     if (pvReload) pvReload.onclick = paintPreview;
     var threadsBtn = C.$('#threadsBtn');
     if (threadsBtn) threadsBtn.onclick = openThreads;
+    var newChatBtn = C.$('#newChatBtn');
+    if (newChatBtn) newChatBtn.onclick = function () { newThread(S.proj || ''); };
 
     document.addEventListener('click', function (e) {
       var panel = e.target.closest && e.target.closest('.activity-panel');
