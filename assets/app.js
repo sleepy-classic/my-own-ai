@@ -264,13 +264,13 @@
   function welcome() {
     var t = $('#thread');
     t.textContent = '';
-    C.Home.render(t);
+    if (C.Home) C.Home.render(t);
   }
 
   function renderThread() {
+    welcome();
     var t = $('#thread');
-    t.textContent = '';
-    if (!S.turns.length) { welcome(); return; }
+    if (!S.turns.length) return;
     S.turns.forEach(function (turn) {
       if (turn.role === 'user') {
         newUserMsg(turn.display || turn.text, turn.images);
@@ -521,12 +521,6 @@
 
     S.turns.push({ role: 'user', text: full, display: shown, images: imgs, ts: C.now() });
     C.Home.bump('msg');
-    if (!S.turns.filter(function (t) { return t.role === 'user'; }).length || S.turns.length === 1) {
-      $('#thread').textContent = '';
-    } else {
-      var w = $('#thread .home');
-      if (w) w.remove();
-    }
     newUserMsg(shown, imgs);
     C.persist();
     await agent();

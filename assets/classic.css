@@ -467,15 +467,16 @@ html[data-theme="graphite"]{
 
 #v-chat{
   background:
-    radial-gradient(130% 72% at 50% -14%, color-mix(in srgb, var(--a1) 17%, transparent) 0%, transparent 70%),
-    radial-gradient(100% 58% at 100% 106%, color-mix(in srgb, var(--a2) 26%, transparent) 0%, transparent 68%),
+    radial-gradient(125% 62% at 50% -8%, color-mix(in srgb, var(--a1) 34%, transparent) 0%, transparent 64%),
+    radial-gradient(95% 58% at 100% 104%, color-mix(in srgb, var(--a2) 46%, transparent) 0%, transparent 68%),
+    radial-gradient(90% 44% at 0% 58%, color-mix(in srgb, var(--a1) 13%, transparent) 0%, transparent 72%),
     var(--bg);
 }
 #v-chat .thread{background:transparent}
 html[data-theme="pearl"] #v-chat{
   background:
-    radial-gradient(130% 72% at 50% -14%, color-mix(in srgb, var(--a1) 9%, transparent) 0%, transparent 70%),
-    radial-gradient(100% 58% at 100% 106%, color-mix(in srgb, var(--a2) 8%, transparent) 0%, transparent 68%),
+    radial-gradient(125% 62% at 50% -8%, color-mix(in srgb, var(--a1) 13%, transparent) 0%, transparent 64%),
+    radial-gradient(95% 58% at 100% 104%, color-mix(in srgb, var(--a2) 11%, transparent) 0%, transparent 68%),
     var(--bg);
 }
 
