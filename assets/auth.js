@@ -24,13 +24,106 @@
     readySettled = true;
     resolveReady(result || { user: user, error: null });
   }
+  // iOS copies first-party cookies into a Home Screen web app when it is installed.
+  // localStorage is isolated between Safari and the installed app, so keep Supabase's
+  // refreshable session in a small set of same-origin cookies instead.
+  var AUTH_STORAGE_KEY = 'sb-lwxtgbleoysggleccprd-auth-token';
+  var AUTH_COOKIE_PREFIX = '__Host-classic-auth';
+  var AUTH_COOKIE_CHUNK = 3000;
+  var AUTH_COOKIE_MAX = 6;
+  var AUTH_COOKIE_AGE = 34560000;
+
+  function readCookies() {
+    var out = {};
+    String(document.cookie || '').split(';').forEach(function (part) {
+      var i = part.indexOf('=');
+      if (i > 0) out[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+    });
+    return out;
+  }
+  function writeCookie(name, value, maxAge) {
+    document.cookie = name + '=' + value + '; Path=/; Max-Age=' + maxAge + '; SameSite=Lax; Secure';
+  }
+  function encodeStorage(value) {
+    var bytes = new TextEncoder().encode(String(value));
+    var binary = '';
+    for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+  }
+  function decodeStorage(value) {
+    var base64 = String(value).replace(/-/g, '+').replace(/_/g, '/');
+    while (base64.length % 4) base64 += '=';
+    var binary = atob(base64);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function cookieStorageSet(key, value) {
+    var encoded = encodeStorage(value);
+    var count = Math.max(1, Math.ceil(encoded.length / AUTH_COOKIE_CHUNK));
+    if (count > AUTH_COOKIE_MAX) throw new Error('Your sign-in session is too large to store safely in this browser.');
+    var old = readCookies();
+    Object.keys(old).forEach(function (name) {
+      if (name.indexOf(AUTH_COOKIE_PREFIX + '-') === 0 && name !== AUTH_COOKIE_PREFIX + '-count') {
+        writeCookie(name, '', 0);
+      }
+    });
+    for (var i = 0; i < count; i++) {
+      writeCookie(AUTH_COOKIE_PREFIX + '-' + i, encoded.slice(i * AUTH_COOKIE_CHUNK, (i + 1) * AUTH_COOKIE_CHUNK), AUTH_COOKIE_AGE);
+    }
+    writeCookie(AUTH_COOKIE_PREFIX + '-count', String(count), AUTH_COOKIE_AGE);
+  }
+  function cookieStorageGet(key) {
+    var cookies = readCookies();
+    var count = Number(cookies[AUTH_COOKIE_PREFIX + '-count'] || 0);
+    if (count > 0 && count <= AUTH_COOKIE_MAX) {
+      var encoded = '';
+      for (var i = 0; i < count; i++) {
+        if (typeof cookies[AUTH_COOKIE_PREFIX + '-' + i] !== 'string') {
+          encoded = '';
+          break;
+        }
+        encoded += cookies[AUTH_COOKIE_PREFIX + '-' + i];
+      }
+      if (encoded) {
+        try { return decodeStorage(encoded); } catch (error) {
+          console.warn('Classic cookie session could not be decoded:', error.message);
+        }
+      }
+    }
+    // Upgrade sessions from the previous localStorage-based release in place.
+    try {
+      var legacy = localStorage.getItem(key);
+      if (legacy) {
+        cookieStorageSet(key, legacy);
+        return legacy;
+      }
+    } catch (error) {
+      console.warn('Classic could not migrate the old local session:', error.message);
+    }
+    return null;
+  }
+  var cookieAuthStorage = {
+    getItem: function (key) { return cookieStorageGet(key); },
+    setItem: function (key, value) { cookieStorageSet(key, value); },
+    removeItem: function (key) {
+      var old = readCookies();
+      Object.keys(old).forEach(function (name) {
+        if (name.indexOf(AUTH_COOKIE_PREFIX + '-') === 0) writeCookie(name, '', 0);
+      });
+      try { localStorage.removeItem(key); } catch (error) { }
+    }
+  };
+
   function makeClient() {
     if (!window.supabase || !window.supabase.createClient) return null;
     return window.supabase.createClient(URL, KEY, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true
+        detectSessionInUrl: true,
+        storage: cookieAuthStorage,
+        storageKey: AUTH_STORAGE_KEY
       }
     });
   }
@@ -356,6 +449,149 @@
     panel.appendChild(el('p', 'account-foot', 'Email sign-in uses a one-time link. Your model API keys stay on this device.'));
   }
 
+  async function createHandoffCode() {
+    if (!client || !user) throw new Error('Sign in before connecting another device.');
+    var result = await client.auth.getSession();
+    if (result.error) throw result.error;
+    var session = result.data && result.data.session;
+    if (!session || !session.access_token || !session.refresh_token) throw new Error('Your sign-in session is not ready. Sign in again and retry.');
+    var response = await withTimeout(fetch('/api/auth/handoff', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({
+        action: 'create',
+        access_token: session.access_token,
+        refresh_token: session.refresh_token
+      })
+    }), 12000, 'Could not create a device code. Try again.');
+    var data = await response.json().catch(function () { return {}; });
+    if (!response.ok || !data.code) throw new Error(data.error || 'Could not create a device code.');
+    return data;
+  }
+
+  function showHandoffCode() {
+    var modal = el('div', 'modal account-modal');
+    modal.id = 'handoffModal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    var panel = el('div', 'sheet account-sheet');
+    modal.appendChild(panel);
+    document.body.appendChild(modal);
+    modal.addEventListener('click', function (event) { if (event.target === modal) modal.remove(); });
+    panel.appendChild(el('div', 'account-kicker mono', 'DEVICE CONNECTION'));
+    panel.appendChild(el('h2', '', 'Connect your Home Screen app'));
+    panel.appendChild(el('p', 'sub', 'Create a one-time code here, then enter it in Classic on your iPhone Home Screen. Your existing app does not need to be reinstalled.'));
+    var status = el('p', 'account-status', 'The code expires after 10 minutes and can only be used once.');
+    panel.appendChild(status);
+    var code = el('div', 'handoff-code hide', '');
+    code.setAttribute('aria-live', 'polite');
+    panel.appendChild(code);
+    var create = button(panel, 'Create one-time code', '', async function () {
+      create.disabled = true;
+      create.textContent = 'Creating code…';
+      status.textContent = 'Securing your current account session…';
+      try {
+        var data = await createHandoffCode();
+        code.textContent = data.code;
+        code.classList.remove('hide');
+        status.textContent = 'Enter this code in the Home Screen app within 10 minutes. It can only be used once.';
+        create.textContent = 'Create a new code';
+        create.disabled = false;
+      } catch (error) {
+        status.textContent = error.message || 'Could not create a device code.';
+        create.textContent = 'Try again';
+        create.disabled = false;
+      }
+    });
+    var copy = button(panel, 'Copy code', 'ghost', async function () {
+      var value = code.textContent.trim();
+      if (!value) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
+        else {
+          var input = el('textarea');
+          input.value = value;
+          panel.appendChild(input);
+          input.select();
+          document.execCommand('copy');
+          input.remove();
+        }
+        toast('Device code copied');
+      } catch (error) {
+        status.textContent = 'Copy was blocked. Press and hold the code to copy it.';
+      }
+    });
+    copy.classList.add('hide');
+    var oldCreate = create;
+    var observer = new MutationObserver(function () {
+      copy.classList.toggle('hide', !code.textContent.trim());
+    });
+    observer.observe(code, { childList: true, characterData: true, subtree: true });
+    panel.appendChild(el('p', 'account-foot', 'Only use this code in your own Classic app. Never send it to anyone else.'));
+  }
+
+  function showPairCodeForm() {
+    var modal = el('div', 'modal account-modal');
+    modal.id = 'pairCodeModal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    var panel = el('div', 'sheet account-sheet');
+    modal.appendChild(panel);
+    document.body.appendChild(modal);
+    modal.addEventListener('click', function (event) { if (event.target === modal) modal.remove(); });
+    panel.appendChild(el('div', 'account-kicker mono', 'DEVICE CONNECTION'));
+    panel.appendChild(el('h2', '', 'Connect this Home Screen app'));
+    panel.appendChild(el('p', 'sub', 'On the browser where you are already signed in, open Account → Connect Home Screen app and create a one-time code.'));
+    var codeInput = field(panel, 'One-time code', 'text', 'Paste the 16-character code');
+    codeInput.autocomplete = 'one-time-code';
+    codeInput.inputMode = 'text';
+    codeInput.maxLength = 16;
+    codeInput.style.textTransform = 'uppercase';
+    var status = el('p', 'account-status', '');
+    panel.appendChild(status);
+    var submit = button(panel, 'Connect this app', '', async function () {
+      if (busy) return;
+      var code = codeInput.value.replace(/[^a-f0-9]/gi, '').toUpperCase();
+      if (!/^[A-F0-9]{16}$/.test(code)) {
+        status.textContent = 'Enter the complete 16-character code.';
+        codeInput.focus();
+        return;
+      }
+      busy = true;
+      submit.disabled = true;
+      submit.textContent = 'Connecting…';
+      status.textContent = 'Verifying the one-time code…';
+      try {
+        var response = await withTimeout(fetch('/api/auth/handoff', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          body: JSON.stringify({ action: 'redeem', code: code })
+        }), 12000, 'The code request timed out. Create a new code and try again.');
+        var data = await response.json().catch(function () { return {}; });
+        if (!response.ok || !data.access_token || !data.refresh_token) throw new Error(data.error || 'The code is invalid or has expired.');
+        var connected = await client.auth.setSession({
+          access_token: data.access_token,
+          refresh_token: data.refresh_token
+        });
+        if (connected.error) throw connected.error;
+        modal.remove();
+        await refresh();
+        if (typeof C.onAuthReady === 'function') C.onAuthReady(user);
+        toast('Home Screen app connected');
+      } catch (error) {
+        status.textContent = error.message || 'Could not connect this app.';
+      } finally {
+        busy = false;
+        submit.disabled = false;
+        submit.textContent = 'Connect this app';
+      }
+    });
+    var cancel = button(panel, 'Cancel', 'ghost', function () { modal.remove(); });
+    cancel.style.marginTop = '8px';
+  }
+
   function showProfile() {
     var p = $('#accountModal');
     if (p) p.remove();
@@ -434,6 +670,7 @@
       }
     });
 
+    button(sheet, 'Connect Home Screen app', 'ghost', showHandoffCode);
     button(sheet, 'Sync this device to your account', 'ghost', async function () {
       await cloudSync(true);
     });
@@ -518,6 +755,8 @@
       hideGate();
       showAuth('login');
     });
+    var pair = $('#authUsePairCode');
+    if (pair) pair.addEventListener('click', function () { showPairCodeForm(); });
   }
 
   async function init() {
@@ -578,6 +817,8 @@
     showGate: function () { showGate(); },
     showAuth: function (mode) { showAuth(mode || 'login'); },
     showProfile: function () { if (user) showProfile(); else showGate(); },
+    showPairCodeForm: showPairCodeForm,
+    createHandoffCode: createHandoffCode,
     signOut: signOut
   };
 
