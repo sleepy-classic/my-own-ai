@@ -23,7 +23,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -e
-          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/auth.js; do
+          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js; do
             node --check "$file"
           done
       - name: Check app shell references
@@ -37,6 +37,7 @@ jobs:
             'assets/tools.js',
             'assets/workspace.js',
             'assets/app.js',
+            'assets/shell.js',
             'assets/auth.js'
           ]) {
             if (!html.includes('src="' + file)) {
@@ -52,6 +53,23 @@ jobs:
           }
           const ids = [...html.matchAll(/(?:\s|^)id=["']([^"']+)["']/g)].map(m => m[1]);
           if (new Set(ids).size !== ids.length) throw new Error('Duplicate HTML id found');
+          const shell = fs.readFileSync('assets/shell.js', 'utf8');
+          const menuBlock = shell.match(/var MENU_COMMANDS = \\[([\\s\\S]*?)\\n  \\];/);
+          if (!menuBlock) throw new Error('Menu workflow catalogue is missing');
+          const menuItems = [...menuBlock[1].matchAll(/\\{\\"id\\":\\"([^\\"]+)\\",\\"group\\":\\"([^\\"]+)\\"/g)]
+            .map(match => ({ id: match[1], group: match[2] }));
+          if (menuItems.length !== 100) throw new Error('Expected exactly 100 Menu workflows, found ' + menuItems.length);
+          if (new Set(menuItems.map(item => item.id)).size !== 100) throw new Error('Menu workflow IDs must be unique');
+          const menuGroups = menuItems.reduce((out, item) => {
+            out[item.group] = (out[item.group] || 0) + 1;
+            return out;
+          }, {});
+          if (Object.keys(menuGroups).length !== 10 || Object.values(menuGroups).some(count => count !== 10)) {
+            throw new Error('Menu must contain ten balanced categories of ten workflows: ' + JSON.stringify(menuGroups));
+          }
+          if (!shell.includes('function recordMenuUse(id)') || !shell.includes('menuFavorites')) {
+            throw new Error('Menu favorites and recent workflow support is missing');
+          }
           const app = fs.readFileSync('assets/app.js', 'utf8');
           if (!app.includes("classList.add('keyboard-open')") ||
               !app.includes("classList.remove('keyboard-open')")) {
