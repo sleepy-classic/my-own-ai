@@ -1050,3 +1050,35 @@ body.on-home #thread{padding-bottom:12px}
 }
 body.on-home #thread{padding-bottom:calc(74px + env(safe-area-inset-bottom, 0px))}
 .hx-home{padding-bottom:8px}
+
+
+/* iPhone edge-to-edge viewport and safe-area handling */
+html,body{
+  min-height:100%;
+  background:var(--bg);
+}
+body{
+  min-height:100vh;
+  min-height:100svh;
+}
+.app{
+  inset:0;
+  height:100vh;
+  height:100dvh;
+  min-height:100svh;
+}
+.onboard{
+  inset:0;
+  height:100vh;
+  height:100dvh;
+  min-height:100svh;
+  box-sizing:border-box;
+  padding-top:calc(12px + env(safe-area-inset-top,0px));
+  padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  background:var(--bg);
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+}
+@supports (height: 100dvh){
+  .app,.onboard{height:100dvh}
+}
