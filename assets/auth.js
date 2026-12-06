@@ -161,7 +161,14 @@
       data: payload,
       updated_at: new Date().toISOString()
     }, { onConflict: 'user_id' });
-    if (result.error && force) toast('Cloud save failed: ' + result.error.message);
+    if (result.error) {
+      if (force) {
+        toast('Cloud save failed: ' + result.error.message);
+        throw result.error;
+      }
+      return false;
+    }
+    return true;
   }
   function mergeRows(localRows, remoteRows, idKey) {
     var byId = Object.create(null);
@@ -497,6 +504,8 @@
 
   async function createHandoffCode() {
     if (!client || !user) throw new Error('Sign in before connecting another device.');
+    // Save the current workspace before moving this session to the Home Screen app.
+    await cloudSync(true);
     var result = await client.auth.getSession();
     if (result.error) throw result.error;
     var session = result.data && result.data.session;
@@ -521,6 +530,32 @@
     return data;
   }
 
+  async function finishHandoffTransfer(status) {
+    if (finishingHandoffTransfer) return;
+    finishingHandoffTransfer = true;
+    try {
+      await cloudSync(true);
+      if (timer) clearInterval(timer);
+      timer = null;
+      clearTimeout(C._cloudSaveTimer);
+      // Do not call auth.signOut(): that would revoke the refresh token the
+      // Home Screen app has just received. Clear only this Safari container.
+      cookieAuthStorage.removeItem(AUTH_STORAGE_KEY);
+      user = null;
+      profile = null;
+      cloudLoadedFor = null;
+      setAccountButton();
+      if (status) status.textContent = 'Session transferred. Open your Home Screen app and enter the copied code. This browser is signing out; sign in again here later if you also want a separate browser session.';
+      toast('Session transferred to your Home Screen app');
+      window.setTimeout(function () { location.reload(); }, 1400);
+    } catch (error) {
+      finishingHandoffTransfer = false;
+      if (status) status.textContent = 'Could not save your workspace before transfer: ' + (error.message || 'try again');
+    }
+  }
+
+  var finishingHandoffTransfer = false;
+
   function showHandoffCode() {
     var modal = el('div', 'modal account-modal');
     modal.id = 'handoffModal';
@@ -531,23 +566,30 @@
     document.body.appendChild(modal);
     modal.addEventListener('click', function (event) { if (event.target === modal) modal.remove(); });
     panel.appendChild(el('div', 'account-kicker mono', 'DEVICE CONNECTION'));
-    panel.appendChild(el('h2', '', 'Connect your Home Screen app'));
-    panel.appendChild(el('p', 'sub', 'Create a one-time code here, then enter it in Classic on your iPhone Home Screen. Your existing app does not need to be reinstalled.'));
-    var status = el('p', 'account-status', 'The code expires after 10 minutes and can only be used once.');
+    panel.appendChild(el('h2', '', 'Move sign-in to your Home Screen app'));
+    panel.appendChild(el('p', 'sub', 'Create a one-time code here, then enter it in Classic on your iPhone Home Screen. Copying the code transfers this sign-in to that app. You can sign in again here afterward for a separate browser session.'));
+    var status = el('p', 'account-status', 'The code expires after 10 minutes and can only be used once. Keep this page open until you have copied it.');
     panel.appendChild(status);
     var code = el('div', 'handoff-code hide', '');
     code.setAttribute('aria-live', 'polite');
     panel.appendChild(code);
+    var manualFinish = button(panel, 'I copied it manually — finish transfer', 'ghost', async function () {
+      await finishHandoffTransfer(status);
+    });
+    manualFinish.classList.add('hide');
+
     var create = button(panel, 'Create one-time code', '', async function () {
+      if (finishingHandoffTransfer) return;
       create.disabled = true;
       create.textContent = 'Creating code…';
-      status.textContent = 'Securing your current account session…';
+      status.textContent = 'Saving your workspace and securing the account session…';
       try {
         var data = await createHandoffCode();
         code.textContent = data.code;
         code.classList.remove('hide');
         copy.classList.remove('hide');
-        status.textContent = 'Enter this code in the Home Screen app within 10 minutes. It can only be used once.';
+        manualFinish.classList.remove('hide');
+        status.textContent = 'Copy this code, then open the Home Screen app and choose “Connect using a code from your browser”. Copying transfers the session out of this browser.';
         create.textContent = 'Create a new code';
         create.disabled = false;
       } catch (error) {
@@ -556,27 +598,33 @@
         create.disabled = false;
       }
     });
-    var copy = button(panel, 'Copy code', 'ghost', async function () {
+
+    var copy = button(panel, 'Copy code and transfer sign-in', '', async function () {
       var value = code.textContent.trim();
       if (!value) return;
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
-        else {
+        var copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(value);
+          copied = true;
+        } else {
           var input = el('textarea');
           input.value = value;
           panel.appendChild(input);
           input.select();
-          document.execCommand('copy');
+          copied = document.execCommand('copy');
           input.remove();
         }
-        toast('Device code copied');
+        if (!copied) throw new Error('Copy was blocked. Press and hold the code, then use the manual transfer button.');
+        await finishHandoffTransfer(status);
       } catch (error) {
-        status.textContent = 'Copy was blocked. Press and hold the code to copy it.';
+        status.textContent = error.message || 'Copy was blocked. Press and hold the code, then use the manual transfer button.';
+        manualFinish.classList.remove('hide');
       }
     });
     copy.classList.add('hide');
 
-    panel.appendChild(el('p', 'account-foot', 'Only use this code in your own Classic app. Never send it to anyone else.'));
+    panel.appendChild(el('p', 'account-foot', 'The code is valid for 10 minutes and works once. After transfer, sign in again in Safari if you want both the browser and Home Screen app active separately.'));
   }
 
   function showPairCodeForm() {
