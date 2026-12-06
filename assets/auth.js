@@ -857,14 +857,12 @@
   async function init() {
     bindGate();
     var params = new URLSearchParams(location.search);
+    var handoffTransferred = params.get('handoff') === 'transferred';
     if (params.get('github') === 'connected') {
       toast('GitHub connected');
       params.delete('github');
     }
-    if (params.get('handoff') === 'transferred') {
-      toast('Home Screen app connected. Sign in here again for a separate browser session.');
-      params.delete('handoff');
-    }
+    if (handoffTransferred) params.delete('handoff');
     if (location.search) {
       var clean = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
       history.replaceState({}, '', clean);
@@ -901,6 +899,9 @@
       });
       gateStatus('Checking your account…', 'checking');
       await refresh();
+      if (!user && handoffTransferred) {
+        showGate('Your sign-in was moved to the Home Screen app. Enter your email again here if you want a separate Safari session.', 'ready');
+      }
       resolveBoot({ user: user, error: null });
       if (user && typeof C.onAuthReady === 'function') C.onAuthReady(user);
     } catch (error) {
