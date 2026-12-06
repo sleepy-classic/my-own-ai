@@ -925,3 +925,35 @@ html[data-theme="pearl"] .composer{background:rgba(255,255,255,.6)}
 .guide-quick-grid>div{animation:gIn .5s var(--ease) both;animation-delay:120ms}
 .guide-quick-grid>div:nth-child(2){animation-delay:190ms}
 .guide-quick-grid>div:nth-child(3){animation-delay:260ms}
+
+
+.activity-panel{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:11px 40px 15px 12px;border-radius:14px;
+  background:var(--surface-2);border:1px solid var(--line);
+}
+.activity-glyph{
+  width:8px;height:8px;flex:none;border-radius:50%;background:var(--a1);
+  box-shadow:0 0 10px var(--a1);animation:pulseDot 1.1s ease-in-out infinite alternate;
+}
+@keyframes pulseDot{from{opacity:.35}to{opacity:1}}
+.activity-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.activity-title{font:600 9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--a3)}
+.activity-detail{
+  font:500 12px/1.45 var(--sans);color:var(--dim);overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
+.activity-clock{flex:none;font:600 11px/1 var(--mono);color:var(--dimmer);font-variant-numeric:tabular-nums}
+.activity-line{
+  position:absolute;left:12px;right:40px;bottom:5px;height:2px;border-radius:2px;overflow:hidden;background:var(--line-2);
+}
+.activity-line i{display:block;height:100%;width:100%;background:var(--grad);transform-origin:left;animation:actFill 2.6s var(--ease) infinite}
+@keyframes actFill{from{transform:scaleX(.06)}to{transform:scaleX(1)}}
+.activity-panel[data-state="complete"] .activity-line i{animation:none;background:var(--ok);transform:scaleX(1)}
+.activity-panel[data-state="error"] .activity-line i{animation:none;background:var(--err);transform:scaleX(1)}
+.activity-panel[data-state="error"] .activity-glyph{background:var(--err);box-shadow:0 0 10px var(--err);animation:none}
+.activity-panel[data-state="tools"] .activity-glyph{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+.activity-panel.collapsed .activity-detail{display:none}
+
+@keyframes stepIn{from{transform:translateX(-5px)}to{transform:none}}
+@keyframes gIn{from{transform:translateY(9px)}to{transform:none}}
