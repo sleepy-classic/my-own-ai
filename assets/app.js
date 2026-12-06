@@ -1193,231 +1193,196 @@
      ============================================================ */
   function settings() {
     var sheet = openSheet();
-    sheet.appendChild(C.el('h3', null, 'Settings'));
-    sheet.appendChild(C.el('p', 'sd', 'Your key, model and data live in this browser only. Nothing is sent anywhere except to the provider you choose.'));
-    var who = C.el('p', 'mini');
-    who.style.margin = '-6px 0 2px';
-    who.textContent = 'On a public copy of this site, every visitor brings their own key and pays their own provider — you are never billed for them. Building your own key into the page would bill you for everyone and expose it to anyone who opens it.';
-    sheet.appendChild(who);
+    sheet.appendChild(C.el('h3', null, 'Connect your AI'));
+    sheet.appendChild(C.el('p', 'sd', 'Choose a provider and add its API key. Classic keeps the key in this browser and sends it only to that provider.'));
 
-    sheet.appendChild(C.el('label', 'fl', 'Provider'));
-    var provs = C.el('div', 'provs');
+    var providerLabel = C.el('label', 'fl', 'AI provider');
+    sheet.appendChild(providerLabel);
+    var provider = C.el('select');
     Object.keys(C.PROVIDERS).forEach(function (k) {
-      var b = C.el('button', 'prov' + (S.cfg.provider === k ? ' on' : ''), C.PROVIDERS[k].label);
-      b.onclick = function () {
-        S.cfg.provider = k;
-        S.cfg.model = C.defaultModel(k);
-        S.cfg.base = '';
-        C.persist();
-        closeSheet();
-        settings();
-        renderModelBar();
-        updateChip();
-      };
-      provs.appendChild(b);
+      var p0 = C.PROVIDERS[k];
+      var option = C.el('option', null, p0.label);
+      option.value = k;
+      if (k === S.cfg.provider) option.selected = true;
+      provider.appendChild(option);
     });
-    sheet.appendChild(provs);
+    sheet.appendChild(provider);
+    provider.onchange = function () {
+      S.cfg.provider = provider.value;
+      S.cfg.model = C.defaultModel(provider.value);
+      S.cfg.base = '';
+      C.persist();
+      closeSheet();
+      settings();
+      renderModelBar();
+      updateChip();
+    };
 
-var p = C.PROVIDERS[S.cfg.provider] || {};
-
-    sheet.appendChild(C.el('label', 'fl', 'Your name (shown in the greeting)'));
-    var nameIn = C.el('input');
-    nameIn.value = S.cfg.name || '';
-    nameIn.placeholder = 'e.g. Alex';
-    nameIn.maxLength = 32;
-    sheet.appendChild(nameIn);
-
-    sheet.appendChild(C.el('label', 'fl', 'API key for ' + (p.label || '')));
+    var p = C.PROVIDERS[S.cfg.provider] || C.PROVIDERS.google;
+    var keyLabel = C.el('label', 'fl', p.oauth ? 'Public app key' : 'API key');
+    sheet.appendChild(keyLabel);
     var key = C.el('input');
     key.type = 'password';
-    key.value = p.oauth ? '' : C.keyFor(S.cfg);
-    key.placeholder = p.hint || 'key';
-    if (p.keyless) {
-      key.disabled = true;
-      key.placeholder = 'no key needed';
+    key.autocomplete = 'off';
+    key.spellcheck = false;
+    key.value = p.oauth ? (S.cfg.pollinationsAppKey || '') : (C.keyFor(S.cfg) || '');
+    key.placeholder = p.oauth ? 'pk_…' : (p.keyless ? 'No key needed' : (p.hint || 'Paste your API key'));
+    key.disabled = !!p.keyless;
+    sheet.appendChild(key);
+
+    var keyHelp = C.el('p', 'mini', p.oauth
+      ? 'This is a public app key, not a secret API key.'
+      : p.keyless ? 'This provider does not need an API key.' : 'Your key stays on this device. Check the provider’s pricing and limits before using paid models.');
+    sheet.appendChild(keyHelp);
+    if (p.keys) {
+      var keyLink = C.el('a', 'setup-key-link', 'Get a key from ' + p.label);
+      keyLink.href = p.keys;
+      keyLink.target = '_blank';
+      keyLink.rel = 'noopener noreferrer';
+      sheet.appendChild(keyLink);
     }
 
-    var appKeyInput = null;
-    if (p.oauth) {
-      sheet.appendChild(C.el('label', 'fl', 'Pollinations public App Key'));
-      appKeyInput = C.el('input');
-      appKeyInput.type = 'text';
-      appKeyInput.value = S.cfg.pollinationsAppKey || '';
-      appKeyInput.placeholder = 'pk_…';
-      appKeyInput.autocomplete = 'off';
-      appKeyInput.spellcheck = false;
-      sheet.appendChild(appKeyInput);
-      var appKeyHelp = C.el('p', 'mini', 'This public key identifies Classic; it is not your secret API key. Register the app and add this exact site URL as its redirect URI. The account owner must review and approve any account-balance use.');
-      sheet.appendChild(appKeyHelp);
-      var appKeyLink = C.el('a', 'linky', 'Pollinations app-key registration');
-      appKeyLink.href = 'https://enter.pollinations.ai/keys';
-      appKeyLink.target = '_blank';
-      appKeyLink.rel = 'noopener noreferrer';
-      sheet.appendChild(appKeyLink);
-      var authNote = C.el('p', 'mini', C.Pollinations.connected()
-        ? 'Connected in this tab. The temporary key stays in this tab only. Disconnecting clears the local copy; revoke the issued key in the provider account to invalidate it.'
-        : 'Not connected. You will be redirected to the provider consent screen after entering the public App Key.');
-      sheet.appendChild(authNote);
-      var authRow = C.el('div', 'sact');
-      var connect = C.el('button', 'btn', C.Pollinations.connected() ? 'Reconnect account' : 'Connect account');
-      connect.type = 'button';
-      connect.onclick = async function () {
-        var appKey = appKeyInput.value.trim();
-        if (!/^pk_[A-Za-z0-9_-]+$/.test(appKey)) {
-          C.toast('Enter a valid Pollinations public App Key (pk_…) first');
-          appKeyInput.focus();
-          return;
-        }
-        S.cfg.pollinationsAppKey = appKey;
-        C.persist();
-        connect.disabled = true;
-        connect.textContent = 'Opening secure sign-in…';
-        try { await C.Pollinations.authorize(); }
-        catch (e) { connect.disabled = false; connect.textContent = 'Connect account'; C.toast(e.message || 'Could not start sign-in'); }
-      };
-      authRow.appendChild(connect);
-      if (C.Pollinations.connected()) {
-        var disconnect = C.el('button', 'btn ghost', 'Disconnect this tab');
-        disconnect.type = 'button';
-        disconnect.onclick = function () {
-          C.Pollinations.disconnect();
-          closeSheet();
-          updateChip();
-          settings();
-        };
-        authRow.appendChild(disconnect);
-      }
-      sheet.appendChild(authRow);
-    } else {
-      sheet.appendChild(C.el('label', 'fl', 'API key for ' + (p.label || 'provider')));
-      sheet.appendChild(key);
-      sheet.appendChild(C.el('p', 'mini', 'Each provider keeps its own key in this browser, so switching models never loses it.'));
-    }
-
-    sheet.appendChild(C.el('label', 'fl', 'Model'));
-    var sel = C.el('select');
-    var seen = {};
+    var modelLabel = C.el('label', 'fl', 'Model');
+    sheet.appendChild(modelLabel);
+    var model = C.el('select');
+    var modelSeen = {};
     (p.models || []).forEach(function (m) {
-      seen[m.id] = 1;
-      var billingLabel = m.free ? '  ·  FREE' : (p.oauth ? '  ·  account balance' : '  ·  paid');
-      var o = C.el('option', null, m.name + ' — ' + m.note + billingLabel);
-      o.value = m.id;
-      if (m.id === S.cfg.model) o.selected = true;
-      sel.appendChild(o);
+      modelSeen[m.id] = true;
+      var option = C.el('option', null, m.name + (m.free ? ' · Free tier' : ''));
+      option.value = m.id;
+      if (m.id === S.cfg.model) option.selected = true;
+      model.appendChild(option);
     });
     (((S.cfg.lists || {})[S.cfg.provider]) || []).forEach(function (id) {
-      if (seen[id]) return;
-      seen[id] = 1;
-      var detail = (((S.cfg.modelDetails || {})[S.cfg.provider]) || {})[id] || {};
-      var label = detail.name || id;
-      var note = detail.note ? ' — ' + detail.note : '  ·  from the provider';
-      var o = C.el('option', null, label + note);
-      o.value = id;
-      if (id === S.cfg.model) o.selected = true;
-      sel.appendChild(o);
+      if (modelSeen[id]) return;
+      var details = (((S.cfg.modelDetails || {})[S.cfg.provider]) || {})[id] || {};
+      var option = C.el('option', null, details.name || id);
+      option.value = id;
+      if (id === S.cfg.model) option.selected = true;
+      model.appendChild(option);
     });
-    if (!seen[S.cfg.model]) {
-      var o2 = C.el('option', null, S.cfg.model);
-      o2.value = S.cfg.model; o2.selected = true;
-      sel.appendChild(o2);
+    if (!modelSeen[S.cfg.model] && !(((S.cfg.lists || {})[S.cfg.provider]) || []).includes(S.cfg.model)) {
+      var current = C.el('option', null, S.cfg.model);
+      current.value = S.cfg.model;
+      current.selected = true;
+      model.appendChild(current);
     }
-    sheet.appendChild(sel);
+    sheet.appendChild(model);
 
-    sheet.appendChild(C.el('label', 'fl', 'Custom model id (overrides the list)'));
-    var mid = C.el('input');
-    mid.placeholder = S.cfg.model;
-    mid.onchange = function () { if (mid.value.trim()) { S.cfg.model = mid.value.trim(); } };
-    sheet.appendChild(mid);
+    var advanced = C.el('details', 'setup-advanced');
+    var summary = C.el('summary', null, 'Advanced settings');
+    advanced.appendChild(summary);
+    var nameLabel = C.el('label', 'fl', 'Name (optional)');
+    var nameInput = C.el('input');
+    nameInput.value = S.cfg.name || '';
+    nameInput.placeholder = 'Shown in your welcome message';
+    nameInput.maxLength = 32;
+    advanced.appendChild(nameLabel);
+    advanced.appendChild(nameInput);
 
+    var customLabel = C.el('label', 'fl', 'Custom model ID (optional)');
+    var customModel = C.el('input');
+    customModel.value = '';
+    customModel.placeholder = 'Leave empty to use the model above';
+    advanced.appendChild(customLabel);
+    advanced.appendChild(customModel);
+
+    var baseLabel = C.el('label', 'fl', 'Custom API URL (optional)');
     var base = C.el('input');
     base.value = S.cfg.base || '';
-    base.placeholder = p.base || 'https://…';
-    if (!p.oauth) {
-      sheet.appendChild(C.el('label', 'fl', 'Base URL (blank for the default)'));
-      sheet.appendChild(base);
-    }
+    base.placeholder = p.base || 'https://provider.example/v1';
+    advanced.appendChild(baseLabel);
+    advanced.appendChild(base);
 
-    var loadRow = C.el('div');
-    loadRow.style.display = 'flex';
-    loadRow.style.gap = '8px';
-    loadRow.style.alignItems = 'center';
-    loadRow.style.marginTop = '8px';
-    var load = C.el('button', 'btn ghost sm', 'Load models');
-    var loadNote = C.el('span', 'mini', 'pull the live list from this provider');
-    loadRow.appendChild(load);
-    loadRow.appendChild(loadNote);
-    if (!p.oauth) sheet.appendChild(loadRow);
-
-    load.onclick = async function () {
-      var url = (base.value.trim() || p.base || '').replace(/\/+$/, '');
-      if (!url) { C.toast('Add a base URL first'); return; }
-      load.textContent = 'Loading…';
+    var loadModels = C.el('button', 'btn ghost sm setup-load-models', 'Load available models');
+    loadModels.type = 'button';
+    loadModels.onclick = async function () {
+      var apiKey = key.value.trim();
+      if (!apiKey) { C.toast('Add your API key first'); key.focus(); return; }
+      loadModels.disabled = true;
+      loadModels.textContent = 'Loading…';
       try {
-        var h = {};
-        if (key.value.trim()) h.authorization = 'Bearer ' + key.value.trim();
-        var r = await fetch(url + '/models', { headers: h });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        var j = await r.json();
-        var arr = j.data || j.models || [];
-        var ids = arr.map(function (m) { return m.id || m.name; }).filter(Boolean);
-        if (!ids.length) throw new Error('none returned');
+        var ids = [];
+        var names = {};
+        if (S.cfg.provider === 'google') {
+          var response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100', {
+            headers: { 'x-goog-api-key': apiKey, accept: 'application/json' },
+            cache: 'no-store'
+          });
+          if (!response.ok) throw new Error('Google returned HTTP ' + response.status);
+          var catalog = await response.json();
+          (catalog.models || []).forEach(function (item) {
+            var methods = item.supportedGenerationMethods || [];
+            if (methods.indexOf('generateContent') < 0) return;
+            var id = String(item.name || '').replace(/^models\//, '');
+            if (!id) return;
+            ids.push(id);
+            names[id] = { name: item.displayName || id, note: item.description || '' };
+          });
+        } else {
+          var endpoint = (base.value.trim() || p.base || '').replace(/\/+$/, '');
+          if (!endpoint) throw new Error('This provider needs an API URL.');
+          var headers = { accept: 'application/json' };
+          if (apiKey) headers.authorization = 'Bearer ' + apiKey;
+          var response2 = await fetch(endpoint + '/models', { headers: headers, cache: 'no-store' });
+          if (!response2.ok) throw new Error('Provider returned HTTP ' + response2.status);
+          var catalog2 = await response2.json();
+          (catalog2.data || catalog2.models || []).forEach(function (item) {
+            var id = item.id || item.name;
+            if (id) { ids.push(id); names[id] = { name: item.name || id }; }
+          });
+        }
+        if (!ids.length) throw new Error('No chat models were returned.');
         S.cfg.lists = S.cfg.lists || {};
+        S.cfg.modelDetails = S.cfg.modelDetails || {};
         S.cfg.lists[S.cfg.provider] = ids;
+        S.cfg.modelDetails[S.cfg.provider] = names;
         C.persist();
         closeSheet();
         settings();
         C.toast(ids.length + ' models loaded');
-      } catch (e) {
-        load.textContent = 'Load models';
-        C.toast('Could not load: ' + e.message);
+      } catch (error) {
+        C.toast('Could not load models: ' + (error.message || 'unknown error'));
+      } finally {
+        loadModels.disabled = false;
+        loadModels.textContent = 'Load available models';
       }
     };
+    advanced.appendChild(loadModels);
 
-    sheet.appendChild(C.el('label', 'fl', 'Search connector (for web_search)'));
-    var sp = C.el('select');
-    [['', 'Wikipedia index — free, no key'], ['tavily', 'Tavily — full web'], ['brave', 'Brave Search']].forEach(function (o) {
-      var x = C.el('option', null, o[1]); x.value = o[0];
-      if ((S.search.provider || '') === o[0]) x.selected = true;
-      sp.appendChild(x);
+    var searchLabel = C.el('label', 'fl', 'Web search provider');
+    var searchProvider = C.el('select');
+    [['', 'Free built-in search'], ['tavily', 'Tavily'], ['brave', 'Brave Search']].forEach(function (item) {
+      var option = C.el('option', null, item[1]);
+      option.value = item[0];
+      if ((S.search.provider || '') === item[0]) option.selected = true;
+      searchProvider.appendChild(option);
     });
-    sheet.appendChild(sp);
-    var skey = C.el('input');
-    skey.type = 'password';
-    skey.value = S.search.key || '';
-    skey.placeholder = 'search API key (optional)';
-    sheet.appendChild(skey);
+    var searchKey = C.el('input');
+    searchKey.type = 'password';
+    searchKey.autocomplete = 'off';
+    searchKey.value = S.search.key || '';
+    searchKey.placeholder = 'Optional search API key';
+    advanced.appendChild(searchLabel);
+    advanced.appendChild(searchProvider);
+    advanced.appendChild(searchKey);
 
-    var voice = C.el('div', 'switch');
-    voice.appendChild(C.el('span', null, 'Speak replies aloud'));
-    var tg = C.el('div', 'toggle' + (S.speak ? ' on' : ''));
-    tg.onclick = function () {
+    var voiceRow = C.el('div', 'switch');
+    voiceRow.appendChild(C.el('span', null, 'Read replies aloud'));
+    var voiceToggle = C.el('div', 'toggle' + (S.speak ? ' on' : ''));
+    voiceToggle.onclick = function () {
       S.speak = !S.speak;
       S.cfg.speak = S.speak;
-      tg.classList.toggle('on', S.speak);
+      voiceToggle.classList.toggle('on', S.speak);
       C.persist();
       if (!S.speak && window.speechSynthesis) speechSynthesis.cancel();
     };
-    voice.appendChild(tg);
-    sheet.appendChild(voice);
+    voiceRow.appendChild(voiceToggle);
+    advanced.appendChild(voiceRow);
 
-    var row = C.el('div', 'sact');
-    var save = C.el('button', 'btn', 'Save');
-    save.onclick = function () {
-if (!p.oauth) C.setKey(S.cfg, S.cfg.provider, key.value.trim());
-      else if (appKeyInput) S.cfg.pollinationsAppKey = appKeyInput.value.trim();
-      S.cfg.name = nameIn.value.trim();
-      S.cfg.model = mid.value.trim() || sel.value;
-      if (!p.oauth) S.cfg.base = base.value.trim();
-      S.search = { provider: sp.value, key: skey.value.trim() };
-      C.save('search', S.search);
-      C.persist();
-      closeSheet();
-      updateChip();
-      renderModelBar();
-      C.toast('Saved');
-    };
-    var data = C.el('button', 'btn ghost', 'Export data');
-    data.onclick = function () {
+    var backup = C.el('button', 'btn ghost sm', 'Export a backup');
+    backup.type = 'button';
+    backup.onclick = function () {
       var blob = new Blob([JSON.stringify({
         cfg: S.cfg, turns: S.turns, files: S.files, mem: S.mem,
         lessons: S.lessons, instr: S.instr, mcp: S.mcp
@@ -1428,20 +1393,44 @@ if (!p.oauth) C.setKey(S.cfg, S.cfg.provider, key.value.trim());
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1200);
     };
-    row.appendChild(save); row.appendChild(data);
-    sheet.appendChild(row);
+    advanced.appendChild(backup);
+    sheet.appendChild(advanced);
 
-    var wipe = C.el('button', 'btn ghost sm', 'Erase everything on this device');
-    wipe.style.marginTop = '10px';
-    wipe.style.width = '100%';
-    wipe.onclick = function () {
-      if (!confirm('Erase every key, file, memory and message on this device?')) return;
-      Object.keys(localStorage).forEach(function (k) {
-        if (k.indexOf('classic2_') === 0) localStorage.removeItem(k);
-      });
-      location.reload();
+    var actions = C.el('div', 'sact');
+    var save = C.el('button', 'btn', 'Save connection');
+    save.type = 'button';
+    save.onclick = function () {
+      if (p.oauth) S.cfg.pollinationsAppKey = key.value.trim();
+      else if (!p.keyless) C.setKey(S.cfg, S.cfg.provider, key.value.trim());
+      S.cfg.name = nameInput.value.trim();
+      S.cfg.model = customModel.value.trim() || model.value;
+      if (!p.oauth) S.cfg.base = base.value.trim();
+      S.search = { provider: searchProvider.value, key: searchKey.value.trim() };
+      C.save('search', S.search);
+      C.persist();
+      closeSheet();
+      renderModelBar();
+      updateChip();
+      C.toast('Connection saved');
     };
-    sheet.appendChild(wipe);
+    actions.appendChild(save);
+
+    if (p.oauth) {
+      var connect = C.el('button', 'btn ghost', C.Pollinations.connected() ? 'Reconnect account' : 'Connect account');
+      connect.type = 'button';
+      connect.onclick = async function () {
+        var appKey = key.value.trim();
+        if (!/^pk_[A-Za-z0-9_-]+$/.test(appKey)) { C.toast('Enter a valid public App Key first'); key.focus(); return; }
+        S.cfg.pollinationsAppKey = appKey;
+        C.persist();
+        connect.disabled = true;
+        connect.textContent = 'Opening sign-in…';
+        try { await C.Pollinations.authorize(); }
+        catch (error) { connect.disabled = false; connect.textContent = 'Connect account'; C.toast(error.message || 'Could not start sign-in'); }
+      };
+      actions.appendChild(connect);
+    }
+    sheet.appendChild(actions);
   }
 
   /* ============================================================
