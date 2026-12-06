@@ -1,21 +1,27 @@
-MIT License
+Copyright (c) 2026 sleepy-classic. All rights reserved.
 
-Copyright (c) 2026 sleepy-classic
+Classic — source-available for viewing, not open source.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This repository and every file in it are published so that people can read them. No licence is granted
+to reuse them. This replaces any earlier licence in this repository, including MIT.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Without prior written permission from the copyright owner, you may not:
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+  - copy, download, clone, mirror or fork this repository or its files;
+  - use, reproduce, modify, translate or merge them, or create derivative works;
+  - publish, distribute, sublicense, sell, host or deploy them, in whole or in part;
+  - build, publish or run any website, app or service that reproduces this project or a
+    substantial part of its code, layout, wording, naming or design;
+  - remove or alter this notice or any copyright notice in these files.
+
+What is allowed: reading this repository, and using the published app as an end user with your own
+provider key.
+
+This notice cannot withdraw a licence that GitHub's own platform terms already grant for a public
+repository, and it does not apply to files that GitHub itself serves to a browser while you view them.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
+NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

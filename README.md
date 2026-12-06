@@ -146,4 +146,6 @@ Storage keys are prefixed `classic2_`.
 
 ## License
 
-MIT
+Source-available for viewing, not open source: all rights reserved. No copying, forking,
+redistribution, reuse or derivative websites. See `LICENSE`. A public GitHub repository
+cannot switch off GitHub's own platform licence to view and fork it.
