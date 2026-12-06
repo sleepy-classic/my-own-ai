@@ -796,7 +796,7 @@
   }
 
   function showView(name) {
-    ['menu', 'chat', 'build', 'conn', 'mem', 'guide', 'workflows', 'projects'].forEach(function (v) {
+    ['menu', 'chat', 'build', 'conn', 'mem', 'guide', 'workflows', 'projects', 'shortcuts'].forEach(function (v) {
       var view = $('#v-' + v);
       if (view) view.classList.toggle('hide', v !== name);
     });
@@ -812,6 +812,7 @@
     if (name === 'mem') renderMemory();
     if (name === 'workflows' && C.Studio) C.Studio.renderWorkflows($('#workflowDashboard'));
     if (name === 'projects' && C.Studio) C.Studio.renderProjects($('#projectDashboard'));
+    if (name === 'shortcuts' && C.Studio) C.Studio.renderShortcuts($('#shortcutDashboard'));
   }
 
   /* ============================================================
