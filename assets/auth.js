@@ -133,13 +133,21 @@
       projects: [],
       agents: C.load('studioAgents', {}),
       shortcuts: C.load('studioShortcuts', null),
-      knowledge: C.load('studioKnowledge', []).slice(0, 80),
-      automations: C.load('studioAutomations', []).slice(0, 30),
+      knowledge: [],
+      automations: [],
       visualEditEnabled: !!C.load('visualEditEnabled', false),
       versions: []
     };
     var projectRows = C.load('studioProjects', []);
-    var projectBudget = 360000;
+    var knowledgeRows = C.load('studioKnowledge', []);
+    var automationRows = C.load('studioAutomations', []);
+    studio.knowledge = (Array.isArray(knowledgeRows) ? knowledgeRows.slice(0, 50) : []).map(function (note) {
+      return { id: note.id, title: String(note.title || '').slice(0, 100), body: String(note.body || '').slice(0, 1800), createdAt: note.createdAt || 0, updated: note.updated || note.createdAt || 0 };
+    });
+    studio.automations = (Array.isArray(automationRows) ? automationRows.slice(0, 20) : []).map(function (rule) {
+      return { id: rule.id, title: String(rule.title || '').slice(0, 80), time: String(rule.time || '').slice(0, 5), repeat: String(rule.repeat || 'daily'), prompt: String(rule.prompt || '').slice(0, 1600), enabled: !!rule.enabled, updated: rule.updated || 0, lastFired: String(rule.lastFired || '') };
+    });
+    var projectBudget = 300000;
     (Array.isArray(projectRows) ? projectRows.slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); }) : []).forEach(function (project) {
       if (!project || !project.files || typeof project.files !== 'object') return;
       var safeProject = Object.assign({}, project, { files: {} });
@@ -155,7 +163,7 @@
       studio.projects.push(safeProject);
       projectBudget -= encoded.length;
     });
-    var versionBudget = 180000;
+    var versionBudget = 140000;
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var key = localStorage.key(i);
@@ -163,7 +171,7 @@
         var rows;
         try { rows = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { rows = []; }
         if (!Array.isArray(rows) || !rows.length) continue;
-        var recent = rows.slice(-4);
+        var recent = rows.slice(-3);
         var value = { key: key.slice('classic2_'.length), rows: recent };
         var size = JSON.stringify(value).length;
         if (size > versionBudget) continue;
