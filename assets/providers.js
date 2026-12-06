@@ -304,6 +304,32 @@
     return out;
   }
 
+  /* Gemini function declarations use Google's SchemaType enum, not
+     the lowercase JSON-Schema types used by Classic's tool registry. */
+  function googleSchema(schema) {
+    if (!schema || typeof schema !== 'object') return { type: 'OBJECT', properties: {} };
+    var out = {};
+    var allowed = ['description', 'enum', 'format', 'nullable', 'required',
+      'minItems', 'maxItems', 'minLength', 'maxLength', 'minimum', 'maximum',
+      'minProperties', 'maxProperties', 'propertyOrdering'];
+    allowed.forEach(function (k) {
+      if (schema[k] !== undefined) out[k] = schema[k];
+    });
+    var types = { object: 'OBJECT', string: 'STRING', number: 'NUMBER',
+      integer: 'INTEGER', boolean: 'BOOLEAN', array: 'ARRAY' };
+    var rawType = String(schema.type || 'object').toLowerCase();
+    out.type = types[rawType] || String(schema.type || 'OBJECT').toUpperCase();
+    if (schema.properties && typeof schema.properties === 'object') {
+      out.properties = {};
+      Object.keys(schema.properties).forEach(function (k) {
+        out.properties[k] = googleSchema(schema.properties[k]);
+      });
+    }
+    if (schema.items) out.items = googleSchema(schema.items);
+    if (out.type === 'OBJECT' && !out.properties) out.properties = {};
+    return out;
+  }
+
   async function runGoogle(o) {
     var cfg = C.state.cfg;
     var key = C.keyFor(cfg);
@@ -318,7 +344,7 @@
     if (o.tools && o.tools.length) {
       body.tools = [{
         functionDeclarations: o.tools.map(function (t) {
-          return { name: t.name, description: t.desc, parameters: t.schema };
+          return { name: t.name, description: t.desc, parameters: googleSchema(t.schema) };
         })
       }];
       body.toolConfig = { functionCallingConfig: { mode: 'AUTO' } };
