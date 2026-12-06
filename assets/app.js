@@ -183,27 +183,7 @@
   function welcome() {
     var t = $('#thread');
     t.textContent = '';
-    var w = C.el('div', 'welcome');
-    var h = C.el('h1', null, 'What are we building?');
-    w.appendChild(h);
-    w.appendChild(C.el('p', null,
-      'Classic writes real files, runs them in a live preview, and calls real tools. Ask for a website, a game, a Discord bot — or something nobody has thought of yet.'));
-    var seeds = C.el('div', 'seeds');
-    [
-      { ic: 'globe', t: 'A landing page', d: 'Clean, responsive, real copy', p: 'Build me a landing page for a small coffee roastery called Ember. Warm, editorial, no clutter.' },
-      { ic: 'game', t: 'A browser game', d: 'Playable in ten seconds', p: 'Make me a fast arcade game I can play with one thumb on my phone. Something with a combo meter.' },
-      { ic: 'bot', t: 'A Discord bot', d: 'Slash commands, ready to host', p: 'Build a Discord bot for a small gaming server: welcome messages, a /roll command, and a /poll command with buttons.' },
-      { ic: 'spark', t: 'Something else', d: 'A tool, a script, a plan', p: 'I want to track my reading. Build me a small app where I can add books and mark them finished.' }
-    ].forEach(function (s) {
-      var b = C.el('div', 'seed');
-      var i = C.icon(s.ic); i.className = 'ic si'; b.appendChild(i);
-      b.appendChild(C.el('b', null, s.t));
-      b.appendChild(C.el('span', null, s.d));
-      b.onclick = function () { $('#in').value = s.p; $('#in').focus(); };
-      seeds.appendChild(b);
-    });
-    w.appendChild(seeds);
-    t.appendChild(w);
+    C.Home.render(t);
   }
 
   function renderThread() {
@@ -334,6 +314,7 @@
           }
           chip.className = 'tool ' + (out.isError ? 'bad' : 'ok');
           results.push({ id: call.id, name: call.name, content: out.content, isError: out.isError });
+          C.Home.bump('tools');
         }
         S.turns.push({ role: 'tool', results: results });
         C.persist();
@@ -399,10 +380,11 @@
     paintAttach();
 
     S.turns.push({ role: 'user', text: full, display: shown, images: imgs, ts: C.now() });
+    C.Home.bump('msg');
     if (!S.turns.filter(function (t) { return t.role === 'user'; }).length || S.turns.length === 1) {
       $('#thread').textContent = '';
     } else {
-      var w = $('#thread .welcome');
+      var w = $('#thread .home');
       if (w) w.remove();
     }
     newUserMsg(shown, imgs);
@@ -1019,6 +1001,12 @@
     });
     sheet.appendChild(provs);
 
+    sheet.appendChild(C.el('label', 'fl', 'Your name (shown in the greeting)'));
+    var nameIn = C.el('input');
+    nameIn.value = S.cfg.name || '';
+    nameIn.placeholder = 'e.g. Alex';
+    nameIn.maxLength = 32;
+    sheet.appendChild(nameIn);
     sheet.appendChild(C.el('label', 'fl', 'API key for ' + ((C.PROVIDERS[S.cfg.provider] || {}).label || '')));
     var key = C.el('input');
     key.type = 'password';
@@ -1136,6 +1124,7 @@
     var save = C.el('button', 'btn', 'Save');
     save.onclick = function () {
       C.setKey(S.cfg, S.cfg.provider, key.value.trim());
+      S.cfg.name = nameIn.value.trim();
       S.cfg.model = sel.value;
       S.cfg.base = base.value.trim();
       S.search = { provider: sp.value, key: skey.value.trim() };

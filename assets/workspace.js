@@ -8,6 +8,7 @@
 
   W.write = function (path, content) {
     C.state.files[path] = String(content);
+    C.save('touched', Date.now());
     C.persist();
     if (C.onFilesChanged) C.onFilesChanged();
     return path;

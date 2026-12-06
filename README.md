@@ -99,6 +99,7 @@ assets/core.js          state, storage, icons, markdown renderer
 assets/providers.js     streaming adapters + tool calls (Anthropic / OpenAI-compatible)
 assets/tools.js         built-in plugins + remote MCP client
 assets/workspace.js     virtual files, preview assembly, zip writer (no deps)
+assets/home.js          welcome dashboard, live widgets, iPhone viewport
 assets/app.js           views, agent loop, panels, command palette
 ```
 
