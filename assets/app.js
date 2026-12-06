@@ -1526,6 +1526,11 @@
     updateChip();
   };
 
+  C.onAccountProfileLoaded = function () {
+    if (C.Shell && C.Shell.isHome()) renderThread();
+    updateChip();
+  };
+
   // Built-in tools call this after updating the persisted live model catalog.
   C.onModelsChanged = function () {
     renderModelBar();
