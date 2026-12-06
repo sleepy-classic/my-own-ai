@@ -298,6 +298,14 @@
     if (status) status.textContent = message || '';
   }
 
+  function handoffEndpoint() {
+    // The installed Home Screen app is hosted on GitHub Pages (static hosting);
+    // its API requests must reach the Node service on Render.
+    return location.hostname === 'sleepy-classic.github.io'
+      ? 'https://classic-ai-wzjy.onrender.com/api/auth/handoff'
+      : '/api/auth/handoff';
+  }
+
   function withTimeout(promise, ms, message) {
     var timer;
     return Promise.race([
@@ -510,7 +518,7 @@
     if (result.error) throw result.error;
     var session = result.data && result.data.session;
     if (!session || !session.access_token || !session.refresh_token) throw new Error('Your sign-in session is not ready. Sign in again and retry.');
-    var response = await withTimeout(fetch('/api/auth/handoff', {
+    var response = await withTimeout(fetch(handoffEndpoint(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       cache: 'no-store',
@@ -658,7 +666,7 @@
       submit.textContent = 'Connecting…';
       status.textContent = 'Verifying the one-time code…';
       try {
-        var response = await withTimeout(fetch('/api/auth/handoff', {
+        var response = await withTimeout(fetch(handoffEndpoint(), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           cache: 'no-store',
