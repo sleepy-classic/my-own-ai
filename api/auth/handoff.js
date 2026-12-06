@@ -22,6 +22,20 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+const ALLOWED_ORIGINS = new Set(['https://sleepy-classic.github.io','https://classic-ai-wzjy.onrender.com']);
+
+function cors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  if (!ALLOWED_ORIGINS.has(origin)) return false;
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Max-Age', '600');
+  return true;
+}
+
 function purge(now) {
   for (const [code, entry] of pending) {
     if (entry.expiresAt <= now) pending.delete(code);
@@ -44,6 +58,9 @@ function allowed(req, now) {
 }
 
 module.exports = async function handoff(req, res) {
+  if (!cors(req, res)) return json(res, 403, { error: 'This origin is not allowed to connect a Classic device.' });
+  if (req.method === 'OPTIONS') { res.statusCode = 204; res.setHeader('Cache-Control', 'no-store'); return res.end(); }
+  if (req.method !== 'POST') return json(res, 405, { error: 'POST only' });
   const now = Date.now();
   purge(now);
   if (!allowed(req, now)) return json(res, 429, { error: 'Too many device connection attempts. Try again in a few minutes.' });
