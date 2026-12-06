@@ -90,12 +90,12 @@ jobs:
           if (!studio.includes('studioCustomShortcuts') || !studio.includes('openKnowledgeVault') || !studio.includes('openAutomations')) {
             throw new Error('Custom shortcuts, Knowledge Vault or automations are missing');
           }
-          const auth = fs.readFileSync('assets/auth.js', 'utf8');
-          if (!auth.includes('customShortcuts') || !auth.includes('studioCustomShortcuts')) {
+          const authSource = fs.readFileSync('assets/auth.js', 'utf8');
+          if (!authSource.includes('customShortcuts') || !authSource.includes('studioCustomShortcuts')) {
             throw new Error('Custom shortcuts are not included in account cloud sync');
           }
-          const tools = fs.readFileSync('assets/tools.js', 'utf8');
-          if (!tools.includes('if (sk.key) firecrawlHeaders.Authorization') || !tools.includes('sources: [{ type: \'web\' }]')) {
+          const searchSource = fs.readFileSync('assets/tools.js', 'utf8');
+          if (!searchSource.includes('if (sk.key) firecrawlHeaders.Authorization') || !searchSource.includes('sources: [{ type: \'web\' }]')) {
             throw new Error('Firecrawl keyless search or source selection is missing');
           }
           if (!studio.includes('function publishProject') || !studio.includes('Publish PR')) {
