@@ -293,6 +293,51 @@
     });
   }
 
+  function openMenu() {
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(el('h3', null, 'Menu'));
+    sheet.appendChild(el('p', 'sd', 'Every part of Classic in one place. Pick a category.'));
+    var a = list();
+    var cats = [
+      { g: 'START', rows: [
+        { t: 'Home', s: 'greeting and widgets', a: function () { C.UI.closeSheet(); goHome(); } },
+        { t: 'New chat', s: 'start from a blank composer', a: function () { C.UI.closeSheet(); C.Shell.newThread(S.proj || ''); } },
+        { t: 'Chats', s: a.length + ' saved conversations', a: function () { C.UI.closeSheet(); C.Shell.openThreads(); } }
+      ] },
+      { g: 'WORK', rows: [
+        { t: 'Workspace', s: Object.keys(S.files || {}).length + ' files, previewed live', a: function () { C.UI.closeSheet(); C.UI.showView('build'); } },
+        { t: 'Connectors', s: (S.mcp || []).length + ' MCP servers', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } },
+        { t: 'Prompt library', s: PROMPTS.length + ' starting points', a: function () { C.UI.closeSheet(); openPrompts(); } }
+      ] },
+      { g: 'MIND', rows: [
+        { t: 'Memory', s: (S.mem || []).length + ' facts about you', a: function () { C.UI.closeSheet(); C.UI.showView('mem'); } },
+        { t: 'Guides', s: 'connect a model step by step', a: function () { C.UI.closeSheet(); C.UI.showView('guide'); } },
+        { t: 'Tools', s: C.Tools.count() + ' available to the model', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } }
+      ] },
+      { g: 'THIS DEVICE', rows: [
+        { t: 'Profile', s: 'name, account and sync', a: function () { C.UI.closeSheet(); openProfile(); } },
+        { t: 'Theme', s: C.getTheme() + ' right now', a: function () { C.UI.closeSheet(); C.UI.themePicker(); } },
+        { t: 'Setup', s: 'model, key and data', a: function () { C.UI.closeSheet(); openSettings(); } }
+      ] }
+    ];
+    cats.forEach(function (cat) {
+      sheet.appendChild(el('div', 'st-cat', cat.g));
+      cat.rows.forEach(function (r) {
+        var row = el('button', 'st-row');
+        row.type = 'button';
+        var txt = el('div', 'st-txt');
+        txt.appendChild(el('b', null, r.t));
+        txt.appendChild(el('span', 'hx-sub', r.s));
+        row.appendChild(txt);
+        var arrow = el('span', 'pf-arrow');
+        arrow.innerHTML = C.iconHTML('arrow');
+        row.appendChild(arrow);
+        row.onclick = r.a;
+        sheet.appendChild(row);
+      });
+    });
+  }
+
   function openSettings() {
     var sheet = C.UI.openSheet();
     var p = C.PROVIDERS[S.cfg.provider] || {};
@@ -446,12 +491,12 @@
       e.stopPropagation();
       openModels();
     }, true);
-    var railSettings = C.$$('.railbtn[data-act]');
-    railSettings.forEach(function (b) {
+    C.$$('.railbtn[data-act]').forEach(function (b) {
+      var act = b.dataset.act;
       b.onclick = function (e) {
         if (e) e.preventDefault();
-        if (S.turns.length) C.UI.showView('chat');
-        openSettings();
+        if (act === 'menu') openMenu();
+        else openSettings();
       };
     });
     checkUpdate();
@@ -463,6 +508,7 @@
     openProfile: openProfile,
     openModels: openModels,
     openSettings: openSettings,
+    openMenu: openMenu,
     renderSuggest: renderSuggest,
     checkUpdate: checkUpdate,
     prompts: PROMPTS
