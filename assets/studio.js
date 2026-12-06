@@ -396,6 +396,52 @@
     host.appendChild(root);
   };
 
+  async function publishProject(project) {
+    if (!project || !project.files) return;
+    if (!window.GH) { C.toast('GitHub integration is unavailable.'); return; }
+    if (location.hostname === 'sleepy-classic.github.io') {
+      C.toast('Opening the secure GitHub publishing session on Render.');
+      GH.login();
+      return;
+    }
+    try {
+      var connected = await GH.status();
+      if (!connected) { GH.login(); return; }
+      var result = await GH.repos();
+      var repos = result.repos || [];
+      if (!repos.length) {
+        if (result.installUrl) window.open(result.installUrl, '_blank', 'noopener');
+        C.toast('Install the Classic GitHub App on a repository, then publish again.');
+        return;
+      }
+      var choice = prompt('Choose the destination repository number:\n' + repos.map(function (item, index) {
+        return (index + 1) + '. ' + item.full_name;
+      }).join('\n'));
+      var selected = Number(choice) - 1;
+      if (!Number.isInteger(selected) || selected < 0 || selected >= repos.length) return;
+      var files = Object.keys(project.files).filter(function (path) {
+        return path !== '.env' && path.indexOf('.env.') !== 0 && !/\/\.env(?:$|\/)/i.test(path);
+      }).map(function (path) { return { path: path, content: String(project.files[path]) }; });
+      if (!files.length) { C.toast('There are no publishable project files.'); return; }
+      if (files.length > 20) { C.toast('This GitHub connector supports up to 20 files per pull request. Export the project ZIP for a larger project.'); return; }
+      if (files.reduce(function (sum, file) { return sum + file.content.length; }, 0) > 400000) {
+        C.toast('This project is too large for one GitHub pull request. Export the project ZIP instead.');
+        return;
+      }
+      var tool = GH.tools().filter(function (item) { return item.name === 'github_open_pull_request'; })[0];
+      if (!tool) { C.toast('GitHub pull-request publishing is unavailable.'); return; }
+      var response = await tool.execute({
+        repo: repos[selected].full_name,
+        title: 'Publish Classic project: ' + project.name,
+        description: 'Project files exported from Classic AI. Review the changes in this branch and merge the pull request to publish. Environment files are excluded.',
+        files: files
+      });
+      C.toast(String(response).slice(0, 180));
+    } catch (error) {
+      C.toast('Could not publish project: ' + (error.message || 'unknown error'));
+    }
+  }
+
   function projectTile(project, compact) {
     var tile = el('article', 'studio-project-tile');
     var thumb = el('div', 'studio-project-thumb ' + (project.kind || 'app'));
@@ -410,6 +456,7 @@
     if (project.kind === 'game') actions.appendChild(button('Play', function () { openProject(project); }, 'btn sm'));
     if (project.kind !== 'bot') actions.appendChild(button('Export HTML', function () { openProject(project); C.Workspace.downloadStandalone(); }, 'studio-text-button'));
     actions.appendChild(button('History', function () { showHistory(project.name); }, 'studio-text-button'));
+    actions.appendChild(button('Publish PR', function () { publishProject(project); }, 'studio-text-button'));
     tile.appendChild(actions);
     return tile;
   }
