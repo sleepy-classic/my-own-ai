@@ -90,6 +90,9 @@ jobs:
           if (!studio.includes('function publishProject') || !studio.includes('Publish PR')) {
             throw new Error('Project GitHub publishing action is missing');
           }
+          if (!studio.includes('function openKnowledgeVault') || !studio.includes('function openAutomations')) {
+            throw new Error('Knowledge Vault or Automation reminders are missing');
+          }
           const github = fs.readFileSync('github-connect.js', 'utf8');
           if (!github.includes('github_open_pull_request') || !github.includes('API_ORIGIN')) {
             throw new Error('Secure GitHub PR connector is not wired for the app origins');
@@ -99,8 +102,9 @@ jobs:
             throw new Error('GitHub tools are not exposed to the AI tool loop');
           }
           const auth = fs.readFileSync('assets/auth.js', 'utf8');
-          if (!auth.includes('function collectStudioData') || !auth.includes('studio: collectStudioData()')) {
-            throw new Error('Studio projects and settings are missing from account cloud sync');
+          if (!auth.includes('function collectStudioData') || !auth.includes('studio: collectStudioData()') ||
+              !auth.includes('studio.knowledge') || !auth.includes('studio.automations')) {
+            throw new Error('Studio projects, knowledge and automation data are missing from account cloud sync');
           }
           const server = fs.readFileSync('server.js', 'utf8');
           if (!server.includes("'OPTIONS /api/auth/handoff'")) {
