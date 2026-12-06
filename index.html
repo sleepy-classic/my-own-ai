@@ -15,7 +15,7 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261206-pairing-layer-1">
+<link rel="stylesheet" href="assets/classic.css?v=20261206-studio-overhaul-1">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -48,14 +48,20 @@
   <aside class="rail">
     <div class="logo" title="Classic" aria-hidden="true"><i></i></div>
     <nav class="nav" id="nav">
-      <button class="railbtn on" data-view="menu" title="Menu" aria-label="Menu">
-        <span class="ic" data-ic="grid"></span><span class="rl">Menu</span>
+      <button class="railbtn on" data-view="menu" title="Command Centre" aria-label="Command Centre">
+        <span class="ic" data-ic="grid"></span><span class="rl">Home</span>
       </button>
       <button class="railbtn" data-view="chat" title="Chat">
         <span class="ic" data-ic="chat"></span><span class="rl">Chat</span>
       </button>
-      <button class="railbtn" data-view="build" title="Workspace">
-        <span class="ic" data-ic="code"></span><span class="rl">Build</span>
+      <button class="railbtn" data-view="workflows" title="Workflow Library">
+        <span class="ic" data-ic="search"></span><span class="rl">Workflows</span>
+      </button>
+      <button class="railbtn" data-view="projects" title="Project Library">
+        <span class="ic" data-ic="box"></span><span class="rl">Projects</span>
+      </button>
+      <button class="railbtn" data-view="build" title="Studio">
+        <span class="ic" data-ic="code"></span><span class="rl">Studio</span>
         <b class="dot hide" id="buildDot"></b>
       </button>
       <button class="railbtn" data-view="mem" title="Memory">
@@ -109,6 +115,16 @@
           <span>Preparing your workspace…</span>
         </div>
       </div>
+    </section>
+
+    <!-- WORKFLOW LIBRARY -->
+    <section class="view hide" id="v-workflows" aria-label="Workflow Library">
+      <div class="studio-scroll" id="workflowDashboard"></div>
+    </section>
+
+    <!-- PROJECT LIBRARY -->
+    <section class="view hide" id="v-projects" aria-label="Project Library">
+      <div class="studio-scroll" id="projectDashboard"></div>
     </section>
 
     <!-- CHAT -->
@@ -165,6 +181,7 @@
         </div>
         <div class="hact">
           <button class="btn ghost sm" id="btnNewProj"><span class="ic" data-ic="plus"></span>New</button>
+          <button class="btn ghost sm" id="btnVisualEdit" type="button">Visual edit</button>
           <button class="btn ghost sm" id="btnRefresh"><span class="ic" data-ic="refresh"></span>Run</button>
           <button class="btn ghost sm" id="btnZip"><span class="ic" data-ic="download"></span>Export</button>
         </div>
@@ -332,14 +349,15 @@
 
 <script src="assets/core.js?v=20261206-command-center-1"></script>
 <script src="assets/providers.js?v=20261206-command-center-1"></script>
-<script src="assets/tools.js?v=20261206-command-center-1"></script>
-<script src="assets/workspace.js?v=20261206-command-center-1"></script>
+<script src="assets/tools.js?v=20261206-studio-2"></script>
+<script src="assets/workspace.js?v=20261206-studio-2"></script>
 <script src="assets/home.js?v=20261206-command-center-1"></script>
-<script src="assets/app.js?v=20261206-menu-bridge-4"></script>
-<script src="assets/shell.js?v=20261206-classic-100-2"></script>
+<script src="assets/app.js?v=20261206-studio-2"></script>
+<script src="assets/shell.js?v=20261206-studio-2"></script>
+<script src="assets/studio.js?v=20261206-studio-1"></script>
 <script src="assets/plus.js?v=20261206-menu-bridge-4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
-<script src="assets/auth.js?v=20261206-menu-bridge-4"></script>
+<script src="assets/auth.js?v=20261206-studio-2"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');

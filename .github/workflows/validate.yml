@@ -23,7 +23,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -e
-          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js; do
+          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/studio.js server.js api/auth/handoff.js; do
             node --check "$file"
           done
       - name: Check app shell references
@@ -38,7 +38,8 @@ jobs:
             'assets/workspace.js',
             'assets/app.js',
             'assets/shell.js',
-            'assets/auth.js'
+            'assets/auth.js',
+            'assets/studio.js'
           ]) {
             if (!html.includes('src="' + file)) {
               throw new Error('index.html does not load ' + file);
@@ -50,6 +51,12 @@ jobs:
             if (asset.startsWith('assets/') && !fs.existsSync(path.resolve(asset))) {
               throw new Error('Missing local asset: ' + asset);
             }
+          }
+          if (!html.includes('id="v-workflows"') || !html.includes('id="v-projects"')) {
+            throw new Error('Workflow and project library views are missing');
+          }
+          if (!html.includes('data-view="workflows"') || !html.includes('data-view="projects"')) {
+            throw new Error('Workflow and project library navigation is missing');
           }
           const ids = [...html.matchAll(/(?:\s|^)id=["']([^"']+)["']/g)].map(m => m[1]);
           if (new Set(ids).size !== ids.length) throw new Error('Duplicate HTML id found');
@@ -74,6 +81,18 @@ jobs:
           if (!app.includes("classList.add('keyboard-open')") ||
               !app.includes("classList.remove('keyboard-open')")) {
             throw new Error('Chat focus must explicitly open and close the mobile keyboard layout');
+          }
+          const studio = fs.readFileSync('assets/studio.js', 'utf8');
+          if (!studio.includes('Studio.renderWorkflows') || !studio.includes('Studio.renderProjects')) {
+            throw new Error('Studio workflow/project views are not exported');
+          }
+          const server = fs.readFileSync('server.js', 'utf8');
+          if (!server.includes("'OPTIONS /api/auth/handoff'")) {
+            throw new Error('Device pairing CORS preflight route is missing');
+          }
+          const handoff = fs.readFileSync('api/auth/handoff.js', 'utf8');
+          if (!handoff.includes('https://sleepy-classic.github.io') || !handoff.includes('Access-Control-Allow-Origin')) {
+            throw new Error('Device pairing does not allow the GitHub Pages app origin');
           }
           const css = fs.readFileSync('assets/classic.css', 'utf8');
           const opens = (css.match(/{/g) || []).length;

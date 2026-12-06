@@ -13,6 +13,23 @@ const RATE_LIMIT = 30;
 const pending = new Map();
 const attempts = new Map();
 
+const ALLOWED_ORIGINS = new Set([
+  'https://sleepy-classic.github.io',
+  'https://classic-ai-wzjy.onrender.com'
+]);
+
+function applyCors(req, res) {
+  const origin = String(req.headers.origin || '');
+  if (!origin) return true;
+  if (!ALLOWED_ORIGINS.has(origin)) return false;
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Max-Age', '600');
+  return true;
+}
+
 function json(res, status, body) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -44,6 +61,14 @@ function allowed(req, now) {
 }
 
 module.exports = async function handoff(req, res) {
+  if (!applyCors(req, res)) return json(res, 403, { error: 'This origin is not allowed to use device pairing.' });
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    res.setHeader('Cache-Control', 'no-store');
+    return res.end();
+  }
+  if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed.' });
+
   const now = Date.now();
   purge(now);
   if (!allowed(req, now)) return json(res, 429, { error: 'Too many device connection attempts. Try again in a few minutes.' });

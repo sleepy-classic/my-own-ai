@@ -94,6 +94,7 @@
     L.push('- scaffold — a starting skeleton for a site, a game or a bot');
     L.push('- discover_free_models — refresh and add the current OpenRouter :free text-chat catalog to the model picker');
     L.push('- inspect_public_api — read-only GET checks for public HTTPS APIs');
+    L.push('- run_workspace_tests and inspect_preview_runtime — static checks and live preview error reports');
     L.push('- MCP connectors — real external tools the user explicitly connects');
     var mt = C.Tools.mcpTools();
     if (mt.length) {
@@ -121,6 +122,23 @@
       L.push('');
       L.push('STANDING INSTRUCTIONS FROM THE USER');
       L.push(S.instr);
+    }
+    L.push('');
+    L.push('MULTI-STEP BUILD AND REPAIR LOOP');
+    L.push('- For a substantial app or game, outline a short implementation plan before editing files, then build the real project in the workspace.');
+    L.push('- After file changes, call run_workspace_tests and inspect_preview_runtime. Fix syntax, missing local assets, runtime errors and unhandled promise rejections reported by the preview. Re-check after each repair, up to three repair passes.');
+    L.push('- Never claim browser runtime, device behavior, deployment, or automated crash repair was verified unless a tool actually performed that check.');
+    L.push('- Workspace writes create version snapshots. Before restoring or replacing substantial work, inspect the available version history.');
+    L.push('- For a visual edit, use the selected DOM element selector and its supplied context. Make the smallest targeted source edit; do not rebuild unrelated components.');
+    if (C.Studio && C.Studio.agentPrompt) {
+      L.push('');
+      L.push('ACTIVE AI ROLE');
+      L.push(C.Studio.agentPrompt());
+    }
+    if (C.Studio && C.Studio.runtimeReport && C.Studio.runtimeReport()) {
+      L.push('');
+      L.push('LATEST PREVIEW RUNTIME ERRORS — FIX THESE BEFORE FINISHING');
+      L.push(C.Studio.runtimeReport());
     }
     return L.join('\n');
   }
@@ -778,7 +796,7 @@
   }
 
   function showView(name) {
-    ['menu', 'chat', 'build', 'conn', 'mem', 'guide'].forEach(function (v) {
+    ['menu', 'chat', 'build', 'conn', 'mem', 'guide', 'workflows', 'projects'].forEach(function (v) {
       var view = $('#v-' + v);
       if (view) view.classList.toggle('hide', v !== name);
     });
@@ -792,6 +810,8 @@
     if (name === 'build') renderFiles();
     if (name === 'conn') renderConnectors();
     if (name === 'mem') renderMemory();
+    if (name === 'workflows' && C.Studio) C.Studio.renderWorkflows($('#workflowDashboard'));
+    if (name === 'projects' && C.Studio) C.Studio.renderProjects($('#projectDashboard'));
   }
 
   /* ============================================================
@@ -831,6 +851,7 @@
     var f = $('#preview'), empty = $('#buildEmpty');
     if (!f) return;
     var html = C.Workspace.assemble();
+    if (C.Studio && C.Studio.clearRuntimeReport) C.Studio.clearRuntimeReport();
     if (!html) {
       f.hidden = true;
       if (empty) empty.classList.remove('hide');
@@ -1412,7 +1433,7 @@
 
     var searchLabel = C.el('label', 'fl', 'Web search provider');
     var searchProvider = C.el('select');
-    [['', 'Free built-in search'], ['tavily', 'Tavily'], ['brave', 'Brave Search']].forEach(function (item) {
+    [['', 'Free built-in search'], ['firecrawl', 'Firecrawl Search'], ['tavily', 'Tavily'], ['brave', 'Brave Search']].forEach(function (item) {
       var option = C.el('option', null, item[1]);
       option.value = item[0];
       if ((S.search.provider || '') === item[0]) option.selected = true;
@@ -1422,10 +1443,13 @@
     searchKey.type = 'password';
     searchKey.autocomplete = 'off';
     searchKey.value = S.search.key || '';
-    searchKey.placeholder = 'Optional search API key';
+    searchKey.placeholder = 'Provider API key';
+    var searchNote = C.el('p', 'mini', S.search.provider === 'firecrawl' ? 'Firecrawl Search uses your own Firecrawl key. It is saved only in this browser; usage follows your Firecrawl account limits.' : 'Search keys are saved only in this browser. Check your provider’s pricing and limits.');
+    searchProvider.onchange = function () { searchNote.textContent = searchProvider.value === 'firecrawl' ? 'Firecrawl Search uses your own Firecrawl key. It is saved only in this browser; usage follows your Firecrawl account limits.' : 'Search keys are saved only in this browser. Check your provider’s pricing and limits.'; };
     advanced.appendChild(searchLabel);
     advanced.appendChild(searchProvider);
     advanced.appendChild(searchKey);
+    advanced.appendChild(searchNote);
 
     var voiceRow = C.el('div', 'switch');
     voiceRow.appendChild(C.el('span', null, 'Read replies aloud'));
@@ -1880,6 +1904,12 @@
     });
 
     $('#btnNewProj').onclick = newProject;
+    var visualEditButton = $('#btnVisualEdit');
+    if (visualEditButton && C.Studio) {
+      visualEditButton.textContent = C.Studio.visualEditEnabled ? 'Exit visual edit' : 'Visual edit';
+      visualEditButton.classList.toggle('on', C.Studio.visualEditEnabled);
+      visualEditButton.onclick = function () { C.Studio.toggleVisualEdit(); };
+    }
     $('#btnRefresh').onclick = function () { refreshPreview(); C.toast('Preview reloaded'); };
     $('#btnZip').onclick = function () { C.Workspace.download(); };
     $('#btnOpenPage').onclick = function () {

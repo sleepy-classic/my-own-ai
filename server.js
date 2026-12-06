@@ -26,6 +26,7 @@ const routes = {
   'GET /api/auth/callback': './api/auth/callback.js',
   'POST /api/auth/logout': './api/auth/logout.js',
   'POST /api/auth/handoff': './api/auth/handoff.js',
+  'OPTIONS /api/auth/handoff': './api/auth/handoff.js',
   'POST /api/github': './api/github.js'
 };
 
