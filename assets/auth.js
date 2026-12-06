@@ -502,6 +502,10 @@
     panel.appendChild(el('p', 'account-foot', 'Email sign-in uses a one-time link. Your model API keys stay on this device.'));
   }
 
+  function handoffEndpoint() {
+    return location.origin === 'https://classic-ai-wzjy.onrender.com' ? '/api/auth/handoff' : 'https://classic-ai-wzjy.onrender.com/api/auth/handoff';
+  }
+
   async function createHandoffCode() {
     if (!client || !user) throw new Error('Sign in before connecting another device.');
     // Save the current workspace before moving this session to the Home Screen app.
@@ -510,7 +514,7 @@
     if (result.error) throw result.error;
     var session = result.data && result.data.session;
     if (!session || !session.access_token || !session.refresh_token) throw new Error('Your sign-in session is not ready. Sign in again and retry.');
-    var response = await withTimeout(fetch('/api/auth/handoff', {
+    var response = await withTimeout(fetch(handoffEndpoint(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       cache: 'no-store',
@@ -658,7 +662,7 @@
       submit.textContent = 'Connecting…';
       status.textContent = 'Verifying the one-time code…';
       try {
-        var response = await withTimeout(fetch('/api/auth/handoff', {
+        var response = await withTimeout(fetch(handoffEndpoint(), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           cache: 'no-store',
