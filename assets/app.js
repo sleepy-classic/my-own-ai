@@ -782,7 +782,7 @@
       var view = $('#v-' + v);
       if (view) view.classList.toggle('hide', v !== name);
     });
-    $('.railbtn[data-view]').forEach(function (b) {
+    $$('.railbtn[data-view]').forEach(function (b) {
       b.classList.toggle('on', b.dataset.view === name);
       if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
@@ -1800,7 +1800,7 @@
       });
     }
 
-    $('.railbtn[data-view]').forEach(function (b) {
+    $$('.railbtn[data-view]').forEach(function (b) {
       b.onclick = function () {
         if (b.dataset.view === 'menu' && C.Shell) C.Shell.goHome();
         else showView(b.dataset.view);
