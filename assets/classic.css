@@ -961,3 +961,12 @@ html[data-theme="pearl"] .composer{background:rgba(255,255,255,.6)}
 
 .thread{padding-bottom:26px;scroll-padding-bottom:26px}
 @media (max-width:760px){.thread{padding-bottom:22px}}
+
+
+.hx-row-open{
+  flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:0;border:0;
+  background:none;text-align:left;color:var(--text);cursor:pointer;
+}
+.hx-row-open:focus-visible{outline:2px solid var(--a1);outline-offset:3px;border-radius:8px}
+.hx-row{gap:6px;padding:10px 8px 10px 12px}
+.hx-row-del{width:26px;height:26px}

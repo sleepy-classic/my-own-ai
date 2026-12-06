@@ -194,16 +194,30 @@
   }
 
   function threadRow(t) {
-    var r = el('button', 'hx-row');
-    r.type = 'button';
+    var r = el('div', 'hx-row');
     var ic = el('span', 'hx-row-ic');
     ic.innerHTML = C.iconHTML('chat');
     r.appendChild(ic);
+    var open = el('button', 'hx-row-open');
+    open.type = 'button';
     var txt = el('div', 'hx-row-txt');
     txt.appendChild(el('b', null, t.title));
     txt.appendChild(el('span', 'hx-sub', (t.project || 'Personal') + ' · ' + ago(t.updated || Date.now())));
-    r.appendChild(txt);
-    var del = el('span', 'hx-row-del');
+    open.appendChild(txt);
+    open.onclick = function () { switchTo(t.id); };
+    r.appendChild(open);
+    var rename = el('button', 'hx-row-del');
+    rename.type = 'button';
+    rename.innerHTML = C.iconHTML('save');
+    rename.title = 'Rename chat';
+    rename.onclick = function (e) {
+      e.stopPropagation();
+      var name = prompt('Rename this chat', t.title);
+      if (name && name.trim()) renameThread(t.id, name.trim());
+    };
+    r.appendChild(rename);
+    var del = el('button', 'hx-row-del');
+    del.type = 'button';
     del.innerHTML = C.iconHTML('trash');
     del.title = 'Delete chat';
     del.onclick = function (e) {
@@ -211,7 +225,6 @@
       if (confirm('Delete "' + t.title + '"?')) removeThread(t.id);
     };
     r.appendChild(del);
-    r.onclick = function () { switchTo(t.id); };
     return r;
   }
 

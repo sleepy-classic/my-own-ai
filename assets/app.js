@@ -307,16 +307,37 @@
       } else if (turn.role === 'assistant') {
         var m = newAssistantMsg();
         m.md.textContent = '';
-        if (turn.text) m.md.appendChild(C.md(turn.text));
-        (turn.calls || []).forEach(function (c) {
-          var chip = toolChip(c.name, c.input);
-          chip.className = 'tool ok';
-          m.extra.appendChild(chip);
-        });
-        if (turn.role === 'assistant' && turn.ts) thumbs(m.extra, turn);
+        if (turn.error) {
+          m.md.appendChild(errorCard(turn.error));
+        } else {
+          if (turn.text) m.md.appendChild(C.md(turn.text));
+          (turn.calls || []).forEach(function (c) {
+            var chip = toolChip(c.name, c.input);
+            chip.className = 'tool ok';
+            m.extra.appendChild(chip);
+          });
+        }
+        if (turn.ts) thumbs(m.extra, turn);
       }
     });
     t.scrollTop = 0;
+  }
+
+  function errorCard(message) {
+    var box = C.el('div', 'error-card');
+    box.appendChild(C.el('span', 'error-kicker', 'REQUEST FAILED'));
+    box.appendChild(C.el('p', 'error-copy', message));
+    var actions = C.el('div', 'error-actions');
+    var retry = C.el('button', 'btn ghost sm', 'Retry');
+    retry.type = 'button';
+    retry.onclick = function () { if (!busy) agent(); };
+    var setup = C.el('button', 'btn sm', 'Setup');
+    setup.type = 'button';
+    setup.onclick = function () { showView('chat'); settings(); };
+    actions.appendChild(retry);
+    actions.appendChild(setup);
+    box.appendChild(actions);
+    return box;
   }
 
   function thumbs(host, turn) {
@@ -482,20 +503,9 @@
           if (act.timer) clearInterval(act.timer);
           if (act.root && act.root.parentNode) act.root.parentNode.removeChild(act.root);
         }
-        var box = C.el('div', 'error-card');
-        box.appendChild(C.el('span', 'error-kicker', 'REQUEST FAILED'));
-        box.appendChild(C.el('p', 'error-copy', friendlyError(e)));
-        var actions = C.el('div', 'error-actions');
-        var retry = C.el('button', 'btn ghost sm', 'Retry');
-        retry.type = 'button';
-        retry.onclick = function () { if (!busy) agent(); };
-        var setup = C.el('button', 'btn sm', 'Setup');
-        setup.type = 'button';
-        setup.onclick = function () { showView('chat'); settings(); };
-        actions.appendChild(retry);
-        actions.appendChild(setup);
-        box.appendChild(actions);
-        m.md.appendChild(box);
+        var message = friendlyError(e);
+        S.turns.push({ role: 'assistant', text: '', calls: [], ts: C.now(), error: message });
+        m.md.appendChild(errorCard(message));
         scrollBottom(true);
         setTimeout(function () { scrollBottom(true); }, 80);
       }
