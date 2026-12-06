@@ -26,7 +26,7 @@
     return kept;
   };
 
-  function httpError(status, body, retryAfterHeader) {
+  function httpError(status, body, retryAfterHeader, host) {
     var providerMessage = '';
     var providerStatus = '';
     try {
@@ -45,7 +45,7 @@
     if (status === 404) msg = 'Model or endpoint not found (404).' + (providerMessage ? ' Provider detail: ' + providerMessage : '');
     if (status === 413) msg = 'The request is too large for this provider (413). Shorten the conversation or reduce the attached content.';
     if (status === 429) msg = 'The provider rate limit was reached (429).' + (providerMessage ? ' Provider detail: ' + providerMessage : '');
-    if (status === 503) {
+    if (status === 503 && host === 'generativelanguage.googleapis.com') {
       msg = 'Gemini is temporarily unavailable (503). Classic will retry and can switch to a lighter model.' +
         (providerMessage ? ' Google says: ' + providerMessage : '');
     } else if (status >= 500) {
@@ -93,7 +93,7 @@
     if (!res.ok) {
       var body = '';
       try { body = await res.text(); } catch (e2) { }
-      throw httpError(res.status, body, res.headers && res.headers.get ? res.headers.get('retry-after') : '');
+      throw httpError(res.status, body, res.headers && res.headers.get ? res.headers.get('retry-after') : '', host);
     }
     if (!res.body || !res.body.getReader) throw new Error('This browser cannot read streaming responses.');
     if (onStatus) onStatus('receiving', 'Connection established with ' + (host || 'provider') + ' · waiting for the first response chunk…');
