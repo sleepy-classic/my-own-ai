@@ -320,7 +320,8 @@
         if (turn.ts) thumbs(m.extra, turn);
       }
     });
-    t.scrollTop = 0;
+    scrollBottom(true);
+    setTimeout(function () { scrollBottom(true); }, 60);
   }
 
   function errorCard(message) {
