@@ -15,7 +15,7 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261206-pairing-layer-1">
+<link rel="stylesheet" href="assets/classic.css?v=20261206-command-centre-2">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -48,9 +48,13 @@
   <aside class="rail">
     <div class="logo" title="Classic" aria-hidden="true"><i></i></div>
     <nav class="nav" id="nav">
-      <button class="railbtn on" data-view="menu" title="Menu" aria-label="Menu">
+      <button class="railbtn on" data-view="menu" title="Command centre" aria-label="Command centre">
         <span class="ic" data-ic="grid"></span><span class="rl">Menu</span>
       </button>
+      <button class="railbtn" data-view="workflows" title="Workflow library"><span class="ic" data-ic="grid"></span><span class="rl">Workflows</span></button>
+      <button class="railbtn" data-view="shortcuts" title="Your shortcuts"><span class="ic" data-ic="spark"></span><span class="rl">Shortcuts</span></button>
+      <button class="railbtn" data-view="projects" title="Project library"><span class="ic" data-ic="box"></span><span class="rl">Projects</span></button>
+      <button class="railbtn" data-view="studio" title="Studio and AI team"><span class="ic" data-ic="brain"></span><span class="rl">Studio</span></button>
       <button class="railbtn" data-view="chat" title="Chat">
         <span class="ic" data-ic="chat"></span><span class="rl">Chat</span>
       </button>
@@ -110,6 +114,11 @@
         </div>
       </div>
     </section>
+
+    <section class="view hide" id="v-workflows" aria-label="Workflow library"><div id="cc-workflows" class="cc-page-host"></div></section>
+    <section class="view hide" id="v-shortcuts" aria-label="Shortcuts"><div id="cc-shortcuts" class="cc-page-host"></div></section>
+    <section class="view hide" id="v-projects" aria-label="Project library"><div id="cc-projects" class="cc-page-host"></div></section>
+    <section class="view hide" id="v-studio" aria-label="Studio"><div id="cc-studio" class="cc-page-host"></div></section>
 
     <!-- CHAT -->
     <section class="view hide" id="v-chat">
@@ -180,6 +189,7 @@
             <span class="mono" id="stageUrl">preview</span>
             <div class="grow"></div>
             <button class="iconbtn xs" id="btnOpenPage" title="Open preview in a new tab"><span class="ic" data-ic="external"></span></button>
+            <button class="btn ghost sm" id="btnVisualEdit" type="button">Select in preview</button>
           </div>
           <div class="stagebody" id="stageBody">
             <div class="empty" id="buildEmpty">
@@ -339,7 +349,9 @@
 <script src="assets/shell.js?v=20261206-classic-100-2"></script>
 <script src="assets/plus.js?v=20261206-menu-bridge-4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
-<script src="assets/auth.js?v=20261206-menu-bridge-4"></script>
+<script src="assets/auth.js?v=20261206-command-centre-2"></script>
+<script src="github-connect.js?v=20261206-command-centre-2"></script>
+<script src="assets/command-centre.js?v=20261206-command-centre-2"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');
