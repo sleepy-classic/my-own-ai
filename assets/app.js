@@ -313,10 +313,7 @@
     var t = $('#thread');
     t.textContent = '';
     t.scrollTop = 0;
-    if (!S.turns.length) {
-      if (C.Shell && C.Shell.isHome()) welcome();
-      return;
-    }
+    if (!S.turns.length) return;
     S.turns.forEach(function (turn) {
       if (turn.role === 'user') {
         newUserMsg(turn.display || turn.text, turn.images);
@@ -781,13 +778,17 @@
   }
 
   function showView(name) {
-    ['chat', 'build', 'conn', 'mem', 'guide'].forEach(function (v) {
-      var el = $('#v-' + v);
-      if (el) el.classList.toggle('hide', v !== name);
+    ['menu', 'chat', 'build', 'conn', 'mem', 'guide'].forEach(function (v) {
+      var view = $('#v-' + v);
+      if (view) view.classList.toggle('hide', v !== name);
     });
-    $$('.railbtn[data-view]').forEach(function (b) {
+    $('.railbtn[data-view]').forEach(function (b) {
       b.classList.toggle('on', b.dataset.view === name);
+      if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
     });
+    document.body.classList.toggle('on-home', name === 'menu');
+    if (name === 'menu' && C.Shell) C.Shell.renderHome($('#homeDashboard'));
     if (name === 'build') renderFiles();
     if (name === 'conn') renderConnectors();
     if (name === 'mem') renderMemory();
@@ -1524,10 +1525,11 @@
     renderFiles();
     refreshPreview();
     updateChip();
+    if (C.Shell && C.Shell.isHome()) C.Shell.renderHome($('#homeDashboard'));
   };
 
   C.onAccountProfileLoaded = function () {
-    if (C.Shell && C.Shell.isHome()) renderThread();
+    if (C.Shell && C.Shell.isHome()) C.Shell.renderHome($('#homeDashboard'));
     updateChip();
   };
 
@@ -1798,8 +1800,11 @@
       });
     }
 
-    $$('.railbtn[data-view]').forEach(function (b) {
-      b.onclick = function () { showView(b.dataset.view); };
+    $('.railbtn[data-view]').forEach(function (b) {
+      b.onclick = function () {
+        if (b.dataset.view === 'menu' && C.Shell) C.Shell.goHome();
+        else showView(b.dataset.view);
+      };
     });
     var guideAsk = $('#guideAsk');
     if (guideAsk) guideAsk.onclick = function () {
