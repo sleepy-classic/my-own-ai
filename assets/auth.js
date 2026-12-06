@@ -133,6 +133,8 @@
       projects: [],
       agents: C.load('studioAgents', {}),
       shortcuts: C.load('studioShortcuts', null),
+      knowledge: C.load('studioKnowledge', []).slice(0, 80),
+      automations: C.load('studioAutomations', []).slice(0, 30),
       visualEditEnabled: !!C.load('visualEditEnabled', false),
       versions: []
     };
@@ -316,6 +318,12 @@
 
       if (!C.load('studioWorkspace', null) && studio.workspace) C.save('studioWorkspace', studio.workspace);
       if (!Array.isArray(C.load('studioShortcuts', null)) && Array.isArray(studio.shortcuts)) C.save('studioShortcuts', studio.shortcuts);
+      var localKnowledge = C.load('studioKnowledge', []);
+      var cloudKnowledge = Array.isArray(studio.knowledge) ? studio.knowledge : [];
+      C.save('studioKnowledge', mergeRows(localKnowledge, cloudKnowledge, 'id').sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); }).slice(0, 80));
+      var localAutomations = C.load('studioAutomations', []);
+      var cloudAutomations = Array.isArray(studio.automations) ? studio.automations : [];
+      C.save('studioAutomations', mergeRows(localAutomations, cloudAutomations, 'id').slice(0, 30));
       if (C.load('visualEditEnabled', null) === null && typeof studio.visualEditEnabled === 'boolean') C.save('visualEditEnabled', studio.visualEditEnabled);
 
       (Array.isArray(studio.versions) ? studio.versions : []).forEach(function (item) {
@@ -1037,7 +1045,7 @@
     var originalSave = C.save;
     C.save = function (key, value) {
       var result = originalSave(key, value);
-      if (/^(studioProjects|studioWorkspace|studioAgents|studioShortcuts|visualEditEnabled)$/.test(String(key)) ||
+      if (/^(studioProjects|studioWorkspace|studioAgents|studioShortcuts|studioKnowledge|studioAutomations|visualEditEnabled)$/.test(String(key)) ||
           String(key).indexOf('studioVersions:') === 0) scheduleCloudSync();
       return result;
     };
