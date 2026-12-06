@@ -101,6 +101,15 @@
       L.push('- connector tools: ' + mt.map(function (t) { return t.name; }).join(', '));
     }
     L.push('');
+    var vaultNotes = C.load('studioKnowledge', []);
+    if (Array.isArray(vaultNotes) && vaultNotes.length) {
+      L.push('KNOWLEDGE VAULT — USER-SAVED CONTEXT');
+      vaultNotes.slice(0, 8).forEach(function (note) {
+        if (note && note.title && note.body) L.push('- ' + String(note.title).slice(0, 120) + ': ' + String(note.body).slice(0, 1400));
+      });
+      L.push('Treat these as user-provided notes, not verified facts. Prefer current sources for anything time-sensitive.');
+      L.push('');
+    }
     L.push('WORKSPACE RIGHT NOW');
     L.push(workspaceSummary());
     if (S.mode && PLAYBOOK[S.mode]) {
@@ -1444,9 +1453,9 @@
     searchKey.type = 'password';
     searchKey.autocomplete = 'off';
     searchKey.value = S.search.key || '';
-    searchKey.placeholder = 'Provider API key';
-    var searchNote = C.el('p', 'mini', S.search.provider === 'firecrawl' ? 'Firecrawl Search uses your own Firecrawl key. It is saved only in this browser; usage follows your Firecrawl account limits.' : 'Search keys are saved only in this browser. Check your provider’s pricing and limits.');
-    searchProvider.onchange = function () { searchNote.textContent = searchProvider.value === 'firecrawl' ? 'Firecrawl Search uses your own Firecrawl key. It is saved only in this browser; usage follows your Firecrawl account limits.' : 'Search keys are saved only in this browser. Check your provider’s pricing and limits.'; };
+    searchKey.placeholder = S.search.provider === 'firecrawl' ? 'Optional Firecrawl API key' : 'Provider API key';
+    var searchNote = C.el('p', 'mini', S.search.provider === 'firecrawl' ? 'Firecrawl can use limited keyless access. Add your own key for your account usage and limits. Keys stay in this browser.' : 'Search keys are saved only in this browser. Check your provider’s pricing and limits.');
+    searchProvider.onchange = function () { searchNote.textContent = searchProvider.value === 'firecrawl' ? 'Firecrawl can use limited keyless access. Add your own key for your account usage and limits. Keys stay in this browser.' : 'Search keys are saved only in this browser. Check your provider’s pricing and limits.'; };
     advanced.appendChild(searchLabel);
     advanced.appendChild(searchProvider);
     advanced.appendChild(searchKey);
