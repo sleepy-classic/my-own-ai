@@ -304,7 +304,10 @@
     var t = $('#thread');
     t.textContent = '';
     t.scrollTop = 0;
-    if (!S.turns.length) { welcome(); return; }
+    if (!S.turns.length) {
+      if (C.Shell && C.Shell.isHome()) welcome();
+      return;
+    }
     S.turns.forEach(function (turn) {
       if (turn.role === 'user') {
         newUserMsg(turn.display || turn.text, turn.images);

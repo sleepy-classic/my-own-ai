@@ -4,6 +4,7 @@
   var S = C.state;
   var THREADS = 'threads';
   var ACTIVE = 'active';
+  var atHome = false;
 
   function uid() { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
@@ -65,6 +66,7 @@
 
   function newThread(project) {
     saveActive();
+    atHome = false;
     document.body.classList.remove('on-home');
     var id = uid();
     var a = list();
@@ -87,8 +89,9 @@
 
   function switchTo(id) {
     var cur = activeId();
-    if (id === cur && !document.body.classList.contains('on-home')) { C.UI.showView('chat'); return; }
+    if (id === cur && !atHome) { C.UI.showView('chat'); return; }
     saveActive();
+    atHome = false;
     document.body.classList.remove('on-home');
     var a = list();
     var t = a.filter(function (x) { return x.id === id; })[0];
@@ -232,6 +235,7 @@
   }
 
   function renderHome(host) {
+    atHome = true;
     document.body.classList.add('on-home');
     host.textContent = '';
     var g = greeting();
@@ -288,7 +292,7 @@
       if (prg) prg.style.strokeDashoffset = (276.46 * (1 - n.getSeconds() / 60)).toFixed(2);
     }
     var timer = setInterval(paintClock, 1000);
-    paintClock();
+    setTimeout(paintClock, 30);
 
     var a = list();
     var files = Object.keys(S.files || {}).length;
@@ -468,6 +472,12 @@
     });
   }
 
+  function goHome() {
+    saveActive();
+    C.UI.showView('chat');
+    C.UI.renderThread();
+  }
+
   C.Shell = {
     init: init,
     renderHome: renderHome,
@@ -478,6 +488,8 @@
     removeThread: removeThread,
     renameThread: renameThread,
     greeting: greeting,
-    projects: projects
+    projects: projects,
+    goHome: goHome,
+    isHome: function () { return atHome; }
   };
 })(window.C);

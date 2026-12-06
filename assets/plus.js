@@ -75,10 +75,7 @@
   }
 
   function goHome() {
-    if (!C.Shell) return;
-    C.Shell.saveActive();
-    C.UI.showView('chat');
-    C.UI.renderThread();
+    if (C.Shell) C.Shell.goHome();
   }
 
   function renderSuggest() {
