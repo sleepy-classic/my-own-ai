@@ -483,9 +483,9 @@ html[data-theme="pearl"] #v-chat{
 .home{width:100%;max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding:4px 0}
 .home .hero{padding:8px 2px 0}
 .home .hl1{margin:0;font:750 clamp(26px,6.2vw,38px)/1.06 var(--sans);letter-spacing:-.03em;overflow-wrap:anywhere}
-.home .hl1 .ch{display:inline-block;opacity:0;transform:translateY(8px);animation:chIn .6s var(--spring) forwards;animation-delay:calc(var(--i) * 22ms)}
-@keyframes chIn{to{opacity:1;transform:none}}
-.home .hl2{max-width:52ch;margin:8px 0 0;font-size:14.5px;line-height:1.55;color:var(--dim);animation:riseIn .7s var(--ease) .2s both}
+.home .hl1 .ch{display:inline-block;animation:chIn .6s var(--spring) backwards;animation-delay:calc(var(--i) * 22ms)}
+@keyframes chIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.home .hl2{max-width:52ch;margin:8px 0 0;font-size:14.5px;line-height:1.55;color:var(--dim);animation:riseIn .7s var(--ease) .2s backwards}
 @keyframes riseIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 .home .hmeta{display:flex;align-items:center;gap:12px;margin-top:12px;font:600 9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dimmer)}
 .home .live{display:inline-flex;align-items:center;gap:6px}
@@ -498,7 +498,7 @@ html[data-theme="pearl"] #v-chat{
   position:relative;overflow:hidden;display:flex;flex-direction:column;gap:8px;min-height:106px;
   padding:13px 14px;border-radius:18px;background:var(--surface);border:1px solid var(--line);
   transition:border-color .25s,box-shadow .3s,background .25s;
-  animation:wIn .6s var(--ease) both;animation-delay:calc(120ms + var(--d, 0) * 55ms);
+  animation:wIn .6s var(--ease) backwards;animation-delay:calc(120ms + var(--d, 0) * 55ms);
   will-change:transform;
 }
 @keyframes wIn{from{opacity:0}to{opacity:1}}
@@ -557,12 +557,15 @@ html[data-theme="pearl"] #v-chat{
 @media (max-width:520px){
   .home{gap:10px}
   .home .hl2{font-size:13.5px}
-  .home .wgrid{grid-template-columns:1fr;gap:8px}
-  .home .w{min-height:0;padding:12px;border-radius:16px}
-  .home .wv{font-size:23px}
-  .home .spark{height:38px}
-  .home .ring{width:52px;height:52px}
-  .home .clk{font-size:20px}
+  .home .wgrid{grid-template-columns:1fr 1fr;gap:8px}
+  .home .w-clock,.home .w-actions,.home .w-model{grid-column:1 / -1}
+  .home .w{min-height:0;padding:11px;border-radius:16px}
+  .home .wv{font-size:20px}
+  .home .wv-sm{font-size:15px}
+  .home .wsub{font-size:11px}
+  .home .spark{height:34px}
+  .home .ring{width:48px;height:48px}
+  .home .clk{font-size:19px}
 }
 
 html.keyboard-open .home .wgrid{display:none}
