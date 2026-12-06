@@ -133,14 +133,26 @@
       projects: [],
       agents: C.load('studioAgents', {}),
       shortcuts: C.load('studioShortcuts', null),
+      customShortcuts: [],
       knowledge: [],
       automations: [],
       visualEditEnabled: !!C.load('visualEditEnabled', false),
       versions: []
     };
     var projectRows = C.load('studioProjects', []);
+    var customShortcutRows = C.load('studioCustomShortcuts', []);
     var knowledgeRows = C.load('studioKnowledge', []);
     var automationRows = C.load('studioAutomations', []);
+    studio.customShortcuts = (Array.isArray(customShortcutRows) ? customShortcutRows.slice(0, 30) : []).map(function (item) {
+      return {
+        id: String(item.id || '').slice(0, 80),
+        name: String(item.name || '').slice(0, 60),
+        note: String(item.note || '').slice(0, 120),
+        prompt: String(item.prompt || '').slice(0, 5000),
+        createdAt: item.createdAt || 0,
+        updated: item.updated || item.createdAt || 0
+      };
+    }).filter(function (item) { return item.id && item.name && item.prompt; });
     studio.knowledge = (Array.isArray(knowledgeRows) ? knowledgeRows.slice(0, 50) : []).map(function (note) {
       return { id: note.id, title: String(note.title || '').slice(0, 100), body: String(note.body || '').slice(0, 1800), createdAt: note.createdAt || 0, updated: note.updated || note.createdAt || 0 };
     });
@@ -326,6 +338,10 @@
 
       if (!C.load('studioWorkspace', null) && studio.workspace) C.save('studioWorkspace', studio.workspace);
       if (!Array.isArray(C.load('studioShortcuts', null)) && Array.isArray(studio.shortcuts)) C.save('studioShortcuts', studio.shortcuts);
+      var localCustomShortcuts = C.load('studioCustomShortcuts', []);
+      var cloudCustomShortcuts = Array.isArray(studio.customShortcuts) ? studio.customShortcuts : [];
+      C.save('studioCustomShortcuts', mergeRows(localCustomShortcuts, cloudCustomShortcuts, 'id')
+        .sort(function (a, b) { return (b.updated || b.createdAt || 0) - (a.updated || a.createdAt || 0); }).slice(0, 30));
       var localKnowledge = C.load('studioKnowledge', []);
       var cloudKnowledge = Array.isArray(studio.knowledge) ? studio.knowledge : [];
       C.save('studioKnowledge', mergeRows(localKnowledge, cloudKnowledge, 'id').sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); }).slice(0, 80));
