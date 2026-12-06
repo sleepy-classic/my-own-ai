@@ -513,6 +513,11 @@
     }), 12000, 'Could not create a device code. Try again.');
     var data = await response.json().catch(function () { return {}; });
     if (!response.ok || !data.code) throw new Error(data.error || 'Could not create a device code.');
+    if (data.browser_session && data.browser_session.access_token && data.browser_session.refresh_token) {
+      var rotated = await client.auth.setSession(data.browser_session);
+      if (rotated.error) throw rotated.error;
+      await refresh();
+    }
     return data;
   }
 
