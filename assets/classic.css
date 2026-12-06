@@ -1642,3 +1642,7 @@ body{
   .menu-hero-orb::before,.menu-orb-core,.menu-action-card{animation:none!important}
   .menu-action-card,.menu-category-button,.menu-favorite-toggle{transition:none!important}
 }
+
+
+/* Account dialogs must render above the full-screen sign-in gate on iOS. */
+.modal.account-modal{z-index:6600}
