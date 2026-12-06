@@ -143,11 +143,23 @@
   function gateStatus(message, state) {
     var gate = $('#authGate');
     var status = $('#authStatus');
+    var retry = $('#authRetry');
     if (gate) {
-      gate.classList.remove('checking', 'sending', 'failed', 'waiting');
+      gate.classList.remove('checking', 'sending', 'failed', 'waiting', 'form-error');
       if (state) gate.classList.add(state);
     }
+    if (retry) retry.classList.toggle('hide', state !== 'failed');
     if (status) status.textContent = message || '';
+  }
+
+  function withTimeout(promise, ms, message) {
+    var timer;
+    return Promise.race([
+      promise,
+      new Promise(function (_, reject) {
+        timer = setTimeout(function () { reject(new Error(message || 'The request timed out.')); }, ms);
+      })
+    ]).finally(function () { clearTimeout(timer); });
   }
   function showGate(message, state) {
     var gate = $('#authGate');
@@ -199,9 +211,11 @@
       if (user && user.id === account.id) {
         applyName((profile && profile.display_name) || name);
         setAccountButton();
+        if (typeof C.onAccountProfileLoaded === 'function') C.onAccountProfileLoaded(profile);
         await loadCloud();
         // Keep the signed-in profile name as the greeting name after cloud restore.
         applyName((profile && profile.display_name) || name);
+        if (typeof C.onAccountProfileLoaded === 'function') C.onAccountProfileLoaded(profile);
       }
     } catch (error) {
       console.warn('Classic account sync could not finish:', error && error.message);
@@ -215,7 +229,7 @@
     if (!client) return null;
     if (refreshing) return refreshing;
     refreshing = (async function () {
-      var result = await client.auth.getSession();
+      var result = await withTimeout(client.auth.getSession(), 7000, 'Account check took too long. You can still sign in below.');
       if (result.error) throw result.error;
       var nextUser = result.data && result.data.session && result.data.session.user || null;
       if ((user && nextUser && user.id !== nextUser.id) || (!nextUser && user)) {
@@ -464,19 +478,19 @@
       gateStatus('Sending your secure sign-in link…', 'sending');
       try {
         try { localStorage.setItem(PENDING_NAME, name); } catch (e) { }
-        var result = await client.auth.signInWithOtp({
+        var result = await withTimeout(client.auth.signInWithOtp({
           email: address,
           options: {
             emailRedirectTo: location.origin + location.pathname,
             shouldCreateUser: true,
             data: name ? { display_name: name, full_name: name } : {}
           }
-        });
+        }), 15000, 'Email sign-in is taking too long. Check your connection and try again.');
         if (result.error) throw result.error;
         gateStatus('Check your inbox for the sign-in link. Open it on this device to continue into Classic.', 'waiting');
         if (send) send.textContent = 'Send another link';
       } catch (error) {
-        gateStatus(error.message || 'Could not send your sign-in link. Try again.', 'failed');
+        gateStatus(error.message || 'Could not send your sign-in link. Try again.', 'form-error');
         if (send) send.textContent = 'Try again';
       } finally {
         busy = false;
