@@ -121,7 +121,23 @@
         var q = String(a.query || '').trim();
         if (!q) return bad('Empty query.');
         var sk = C.state.search || {};
+        if (!sk.key) {
+          var localFirecrawlKey = C.load('ccFirecrawlKey', '');
+          if (localFirecrawlKey) sk = { provider: 'firecrawl', key: localFirecrawlKey };
+        }
         try {
+          if (sk.provider === 'firecrawl' && sk.key) {
+            var fc = await fetch('https://api.firecrawl.dev/v2/search', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', authorization: 'Bearer ' + sk.key },
+              body: JSON.stringify({ query: q, limit: 6 })
+            });
+            var fj = await fc.json().catch(function () { return {}; });
+            if (!fc.ok) return bad('Firecrawl returned HTTP ' + fc.status + ': ' + (fj.error || fj.message || 'search failed') + '. Check the key and account limits.');
+            return ok((fj.data || []).map(function (r) {
+              return '### ' + (r.title || r.url) + '\\n' + r.url + '\\n' + (r.description || r.markdown || '').slice(0, 900);
+            }).join('\\n\\n') || 'No results returned by Firecrawl.');
+          }
           if (sk.provider === 'tavily' && sk.key) {
             var tr = await fetch('https://api.tavily.com/search', {
               method: 'POST',
