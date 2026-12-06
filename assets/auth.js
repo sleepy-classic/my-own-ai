@@ -291,7 +291,12 @@
     var panel = el('div', 'sheet account-sheet');
     m.appendChild(panel);
     document.body.appendChild(m);
-    m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
+    m.addEventListener('click', function (e) {
+      if (e.target === m) {
+        m.remove();
+        if (!user) showGate();
+      }
+    });
     panel.appendChild(el('div', 'account-kicker mono', 'CLASSIC IDENTITY'));
     panel.appendChild(el('h2', '', mode === 'signup' ? 'Create your account' : 'Welcome back'));
     panel.appendChild(el('p', 'sub', 'Your profile, conversations and workspace can follow you between devices.'));
@@ -509,11 +514,21 @@
       }
     });
     var password = $('#authUsePassword');
-    if (password) password.addEventListener('click', function () { showAuth('login'); });
+    if (password) password.addEventListener('click', function () {
+      hideGate();
+      showAuth('login');
+    });
   }
 
   async function init() {
     bindGate();
+    var params = new URLSearchParams(location.search);
+    if (params.get('github') === 'connected') {
+      toast('GitHub connected');
+      params.delete('github');
+      var clean = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
+      history.replaceState({}, '', clean);
+    }
     try {
       client = makeClient();
     } catch (error) {
