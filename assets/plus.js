@@ -76,15 +76,9 @@
 
   function goHome() {
     if (!C.Shell) return;
-    var id = C.load('active', '');
-    var a = C.load('threads', []);
-    var cur = a.filter(function (t) { return t.id === id; })[0];
-    if (cur && !(cur.turns || []).length) {
-      C.UI.showView('chat');
-      C.UI.renderThread();
-      return;
-    }
-    C.Shell.newThread(S.proj || '');
+    C.Shell.saveActive();
+    C.UI.showView('chat');
+    C.UI.renderThread();
   }
 
   function renderSuggest() {
@@ -189,32 +183,35 @@
   }
 
   function profileRows() {
+    var prov = C.PROVIDERS[S.cfg.provider] || {};
+    var ready = !!C.keyFor(S.cfg) || !!prov.keyless || (prov.oauth && C.Pollinations && C.Pollinations.connected());
     return [
-      { t: 'Your name', s: S.cfg.name || 'not set', a: function () { C.UI.settings(); } },
-      { t: 'Theme', s: C.getTheme(), a: function () { C.UI.themePicker(); } },
+      { g: 'ACCOUNT' },
+      { t: 'Your name', s: String(S.cfg.name || '').trim() || 'not set', a: function () { C.UI.settings(); } },
       { t: 'Model', s: C.modelName(S.cfg), a: openModels },
-      { t: 'Connectors', s: (S.mcp || []).length + ' MCP servers', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } },
-      { t: 'Memory', s: (S.mem || []).length + ' facts', a: function () { C.UI.closeSheet(); C.UI.showView('mem'); } },
-      { t: 'Prompt library', s: PROMPTS.length + ' prompts', a: openPrompts },
-      { t: 'Chats', s: 'all conversations', a: function () { C.Shell.openThreads(); } },
-      { t: 'Guides', s: 'connect a model', a: function () { C.UI.closeSheet(); C.UI.showView('guide'); } },
-      { t: 'Workspace', s: Object.keys(S.files || {}).length + ' files', a: function () { C.UI.closeSheet(); C.UI.showView('build'); } },
-      { t: 'Tools', s: C.Tools.count() + ' available', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } },
-      { t: 'Storage', s: storageUse(), a: function () { C.toast('Stored in this browser only'); } },
-      { t: 'Export data', s: 'download a backup', a: exportData },
-      { t: 'Clear this chat', s: 'keep the files', a: clearChat },
-      { t: 'Delete all chats', s: 'cannot be undone', a: deleteAll },
-      { t: 'Free or paid', s: C.isFree(S.cfg) ? 'currently free' : 'paid provider', a: function () { C.toast(C.isFree(S.cfg) ? 'This model is free' : 'This model bills your provider'); } },
-      { t: 'Update check', s: 'version ' + version(), a: checkUpdate },
-      { t: 'About Classic', s: 'one AI that builds', a: function () { C.toast('Classic — one AI, real tools'); } },
-      { t: 'Source', s: 'github.com/sleepy-classic/my-own-ai', a: function () { window.open('https://github.com/sleepy-classic/my-own-ai', '_blank'); } },
-      { t: 'Sign in', s: 'cloud backup', a: function () {
+      { t: 'Connection', s: ready ? 'ready' : 'needs a key', a: openSettings },
+      { t: 'Sign in', s: 'sync with your account', a: function () {
         C.UI.closeSheet();
         var m = C.$('#accountModal');
         if (m) m.classList.remove('hide');
-        else if (C.Auth && C.Auth.showAuth) C.Auth.showAuth('login');
+        else if (C.Auth) C.Auth.showAuth('login');
         else C.toast('Sign-in is unavailable');
       } },
+      { g: 'THIS DEVICE' },
+      { t: 'Theme', s: C.getTheme(), a: function () { C.UI.themePicker(); } },
+      { t: 'Chats', s: 'all conversations', a: function () { C.Shell.openThreads(); } },
+      { t: 'Connectors', s: (S.mcp || []).length + ' MCP servers', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } },
+      { t: 'Memory', s: (S.mem || []).length + ' facts', a: function () { C.UI.closeSheet(); C.UI.showView('mem'); } },
+      { t: 'Prompt library', s: PROMPTS.length + ' prompts', a: openPrompts },
+      { t: 'Workspace', s: Object.keys(S.files || {}).length + ' files', a: function () { C.UI.closeSheet(); C.UI.showView('build'); } },
+      { t: 'Tools', s: C.Tools.count() + ' available', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } },
+      { t: 'Storage', s: storageUse(), a: function () { C.toast('Stored in this browser only'); } },
+      { g: 'ABOUT' },
+      { t: 'Version', s: version(), a: checkUpdate },
+      { t: 'Update check', s: 'look for a newer build', a: checkUpdate },
+      { t: 'Source', s: 'github.com/sleepy-classic/my-own-ai', a: function () { window.open('https://github.com/sleepy-classic/my-own-ai', '_blank'); } },
+      { t: 'Licence', s: 'source-available, all rights reserved', a: function () { C.toast('Viewing only — no reuse'); } },
+      { t: 'Sign out', s: 'this browser stays yours', a: function () { C.toast('This browser is private'); } },
       { t: 'Erase everything', s: 'this device only', a: eraseAll }
     ];
   }
@@ -283,6 +280,10 @@
     head.appendChild(info);
     sheet.appendChild(head);
     profileRows().forEach(function (r) {
+      if (r.g) {
+        sheet.appendChild(el('div', 'pf-cat', r.g));
+        return;
+      }
       var row = el('button', 'pf-row');
       row.type = 'button';
       var txt = el('div', 'pf-txt');
@@ -295,6 +296,109 @@
       row.onclick = r.a;
       sheet.appendChild(row);
     });
+  }
+
+  function openSettings() {
+    var sheet = C.UI.openSheet();
+    var p = C.PROVIDERS[S.cfg.provider] || {};
+    var key = C.keyFor(S.cfg) || '';
+    var ready = !!key || !!p.keyless || (p.oauth && C.Pollinations && C.Pollinations.connected());
+    sheet.appendChild(el('h3', null, 'Setup'));
+    sheet.appendChild(el('p', 'sd', 'Everything here stays in this browser. Three things matter: a model, a key, and how it looks.'));
+
+    sheet.appendChild(el('div', 'st-cat', '01 · MODEL'));
+    var modelRow = el('button', 'st-row');
+    modelRow.type = 'button';
+    var mtxt = el('div', 'st-txt');
+    mtxt.appendChild(el('b', null, C.modelName(S.cfg)));
+    mtxt.appendChild(el('span', 'hx-sub', (p.label || 'no provider') + ' · ' + (C.isFree(S.cfg) ? 'free model' : 'paid model')));
+    modelRow.appendChild(mtxt);
+    modelRow.appendChild(el('span', 'st-pill' + (C.isFree(S.cfg) ? ' ok' : ''), C.isFree(S.cfg) ? 'FREE' : 'PAID'));
+    modelRow.onclick = openModels;
+    sheet.appendChild(modelRow);
+
+    sheet.appendChild(el('div', 'st-cat', '02 · KEY'));
+    var state = el('div', 'st-state' + (ready ? ' ok' : ''));
+    state.appendChild(el('span', 'st-dot'));
+    state.appendChild(el('span', null, ready ? (p.keyless ? 'No key needed for ' + (p.label || 'this provider') : 'Key ready for ' + (p.label || 'this provider')) : 'No key yet — pick a provider and paste one'));
+    sheet.appendChild(state);
+    var keyIn = el('input');
+    keyIn.type = 'password';
+    keyIn.placeholder = p.hint || 'paste your key';
+    keyIn.value = p.oauth ? (S.cfg.pollinationsAppKey || '') : key;
+    keyIn.autocomplete = 'off';
+    keyIn.spellcheck = false;
+    sheet.appendChild(keyIn);
+    var row = el('div', 'sact');
+    var save = el('button', 'btn sm', 'Save key');
+    save.onclick = function () {
+      if (p.oauth) S.cfg.pollinationsAppKey = keyIn.value.trim();
+      else C.setKey(S.cfg, S.cfg.provider, keyIn.value.trim());
+      C.persist();
+      C.UI.updateChip();
+      C.UI.renderModelBar();
+      openSettings();
+      C.toast('Key saved');
+    };
+    row.appendChild(save);
+    if (p.keys) {
+      var get = el('a', 'btn ghost sm', 'Get a key');
+      get.href = p.keys;
+      get.target = '_blank';
+      get.rel = 'noopener noreferrer';
+      row.appendChild(get);
+    }
+    sheet.appendChild(row);
+    if (p.keys) {
+      sheet.appendChild(el('p', 'mini', p.keys.replace(/^https?:\/\//, '') + ' — open it, create a key, paste it above. ' +
+        (p.oauth ? 'This one connects your account.' : 'Free tiers are rate-limited, paid keys bill per token.')));
+    }
+
+    sheet.appendChild(el('div', 'st-cat', '03 · LOOK'));
+    var look = el('button', 'st-row');
+    look.type = 'button';
+    var ltxt = el('div', 'st-txt');
+    ltxt.appendChild(el('b', null, 'Theme'));
+    ltxt.appendChild(el('span', 'hx-sub', C.getTheme() + ' · black and grey by default'));
+    look.appendChild(ltxt);
+    look.appendChild(el('span', 'st-pill', 'CHANGE'));
+    look.onclick = function () { C.UI.themePicker(); };
+    sheet.appendChild(look);
+
+    sheet.appendChild(el('div', 'st-cat', '04 · DATA'));
+    [['Your name', String(S.cfg.name || '').trim() || 'not set', function () {
+      var name = prompt('What should Classic call you?', String(S.cfg.name || ''));
+      if (name === null) return;
+      S.cfg.name = name.trim().slice(0, 32);
+      C.persist();
+      openSettings();
+    }], ['Export a backup', 'conversations, files, memory', exportData],
+      ['Clear this chat', 'keep the files', clearChat],
+      ['Delete all chats', 'cannot be undone', deleteAll],
+      ['Erase everything', 'this device only', eraseAll]].forEach(function (o) {
+      var r = el('button', 'st-row');
+      r.type = 'button';
+      var t = el('div', 'st-txt');
+      t.appendChild(el('b', null, o[0]));
+      t.appendChild(el('span', 'hx-sub', o[1]));
+      r.appendChild(t);
+      var arrow = el('span', 'pf-arrow');
+      arrow.innerHTML = C.iconHTML('arrow');
+      r.appendChild(arrow);
+      r.onclick = o[2];
+      sheet.appendChild(r);
+    });
+
+    sheet.appendChild(el('div', 'st-cat', '05 · ABOUT'));
+    sheet.appendChild(el('p', 'mini', 'Classic ' + version() + ' — one AI, real tools. Source-available, all rights reserved.'));
+    var about = el('div', 'sact');
+    var upd = el('button', 'btn ghost sm', 'Check for updates');
+    upd.onclick = checkUpdate;
+    var guide = el('button', 'btn ghost sm', 'How to connect');
+    guide.onclick = function () { C.UI.closeSheet(); C.UI.showView('guide'); };
+    about.appendChild(upd);
+    about.appendChild(guide);
+    sheet.appendChild(about);
   }
 
   function version() {
@@ -347,6 +451,14 @@
       e.stopPropagation();
       openModels();
     }, true);
+    var railSettings = C.$$('.railbtn[data-act]');
+    railSettings.forEach(function (b) {
+      b.onclick = function (e) {
+        if (e) e.preventDefault();
+        if (S.turns.length) C.UI.showView('chat');
+        openSettings();
+      };
+    });
     checkUpdate();
   }
 
@@ -355,6 +467,7 @@
     openPrompts: openPrompts,
     openProfile: openProfile,
     openModels: openModels,
+    openSettings: openSettings,
     renderSuggest: renderSuggest,
     checkUpdate: checkUpdate,
     prompts: PROMPTS

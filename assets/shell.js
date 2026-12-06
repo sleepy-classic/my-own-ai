@@ -65,6 +65,7 @@
 
   function newThread(project) {
     saveActive();
+    document.body.classList.remove('on-home');
     var id = uid();
     var a = list();
     a.unshift({ id: id, title: 'New chat', turns: [], files: {}, project: project || '', updated: Date.now() });
@@ -85,8 +86,10 @@
   }
 
   function switchTo(id) {
-    if (id === activeId()) { C.UI.showView('chat'); return; }
+    var cur = activeId();
+    if (id === cur && !document.body.classList.contains('on-home')) { C.UI.showView('chat'); return; }
     saveActive();
+    document.body.classList.remove('on-home');
     var a = list();
     var t = a.filter(function (x) { return x.id === id; })[0];
     if (!t) return;
@@ -229,6 +232,7 @@
   }
 
   function renderHome(host) {
+    document.body.classList.add('on-home');
     host.textContent = '';
     var g = greeting();
     var wrap = el('div', 'hx-home');
@@ -236,17 +240,63 @@
     var hero = el('div', 'hx-hero');
     hero.appendChild(greetingNode(g.a));
     hero.appendChild(el('p', 'hx-sub-line', g.b));
-    var c = continueCard();
-    if (c) hero.appendChild(c);
     wrap.appendChild(hero);
 
-    var grid = el('div', 'hx-grid');
-    var files = Object.keys(S.files || {}).length;
+    var live = el('div', 'hx-live');
+    var clockCard = el('div', 'hx-clock');
+    var ring = el('div', 'hx-ring');
+    ring.innerHTML = '<svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="44"/><circle class="prg" cx="50" cy="50" r="44"/></svg>';
+    clockCard.appendChild(ring);
+    var ctext = el('div', 'hx-clock-txt');
+    var hhmm = el('div', 'hx-time', '--:--');
+    var secs = el('span', 'hx-secs', ':--');
+    hhmm.appendChild(secs);
+    ctext.appendChild(el('span', 'hx-kicker', 'LOCAL TIME'));
+    ctext.appendChild(hhmm);
+    var dateLine = el('span', 'hx-sub', '');
+    ctext.appendChild(dateLine);
+    clockCard.appendChild(ctext);
+    live.appendChild(clockCard);
+
+    var dayCard = el('div', 'hx-tile hx-date');
+    dayCard.appendChild(el('span', 'hx-kicker', 'TODAY'));
+    var dayBig = el('b', 'hx-val', '');
+    dayCard.appendChild(dayBig);
+    var daySub = el('span', 'hx-sub', '');
+    dayCard.appendChild(daySub);
+    live.appendChild(dayCard);
+
+    var batteryCard = el('div', 'hx-tile hx-bat');
+    batteryCard.appendChild(el('span', 'hx-kicker', 'THIS DEVICE'));
+    var batVal = el('b', 'hx-val', 'online');
+    batteryCard.appendChild(batVal);
+    var batSub = el('span', 'hx-sub', '');
+    batteryCard.appendChild(batSub);
+    live.appendChild(batteryCard);
+    wrap.appendChild(live);
+
+    function paintClock() {
+      if (!clockCard.isConnected) { clearInterval(timer); return; }
+      var n = new Date();
+      var pad = function (v) { return v < 10 ? '0' + v : String(v); };
+      hhmm.firstChild.nodeValue = pad(n.getHours()) + ':' + pad(n.getMinutes());
+      secs.textContent = ':' + pad(n.getSeconds());
+      dateLine.textContent = n.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+      dayBig.textContent = n.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+      daySub.textContent = n.toLocaleDateString(undefined, { weekday: 'long' });
+      var prg = ring.querySelector('.prg');
+      if (prg) prg.style.strokeDashoffset = (276.46 * (1 - n.getSeconds() / 60)).toFixed(2);
+    }
+    var timer = setInterval(paintClock, 1000);
+    paintClock();
+
     var a = list();
+    var files = Object.keys(S.files || {}).length;
     var msgs = a.reduce(function (n, t) { return n + (t.turns || []).filter(function (x) { return x.role === 'user'; }).length; }, 0);
+    var grid = el('div', 'hx-grid');
     grid.appendChild(statTile('MODEL', C.modelName(S.cfg), C.isFree(S.cfg) ? 'free' : 'paid'));
     grid.appendChild(statTile('CHATS', String(a.length), a.length === 1 ? 'conversation' : 'conversations'));
-    grid.appendChild(statTile('FILES', String(files), files ? C.fmtBytes(Object.keys(S.files).reduce(function (n, k) { return n + String(S.files[k]).length; }, 0)) : 'workspace empty'));
+    grid.appendChild(statTile('FILES', String(files), files ? 'in your workspace' : 'workspace empty'));
     grid.appendChild(statTile('MESSAGES', String(msgs), 'all chats'));
     wrap.appendChild(grid);
 
@@ -260,6 +310,7 @@
       var b = el('button', 'hx-startbtn', o.t);
       b.type = 'button';
       b.onclick = function () {
+        newThread(S.proj || '');
         var inp = C.$('#in');
         if (!inp) return;
         inp.value = o.p;
@@ -270,31 +321,11 @@
     });
     wrap.appendChild(start);
 
-    var pr = projects();
-    if (pr.length) {
-      var psec = el('div', 'hx-section');
-      psec.appendChild(el('div', 'hx-kicker', 'PROJECTS'));
-      pr.forEach(function (p) {
-        var row = el('button', 'hx-proj');
-        row.type = 'button';
-        var ic = el('span', 'hx-row-ic');
-        ic.innerHTML = C.iconHTML('box');
-        row.appendChild(ic);
-        var txt = el('div', 'hx-row-txt');
-        txt.appendChild(el('b', null, p.name));
-        txt.appendChild(el('span', 'hx-sub', p.threads + (p.threads === 1 ? ' chat' : ' chats') + ' · ' + ago(p.updated || Date.now())));
-        row.appendChild(txt);
-        row.onclick = function () { newThread(p.name); };
-        psec.appendChild(row);
-      });
-      wrap.appendChild(psec);
-    }
-
-    var recent = list().slice().sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); }).slice(0, 4);
+    var recent = list().slice().sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); }).slice(0, 3);
     if (recent.length) {
       var sec = el('div', 'hx-section');
       var head = el('div', 'hx-sec-head');
-      head.appendChild(el('div', 'hx-kicker', 'RECENT CHATS'));
+      head.appendChild(el('div', 'hx-kicker', 'KEEP GOING'));
       var all = el('button', 'hx-more', 'See all');
       all.type = 'button';
       all.onclick = openThreads;
@@ -305,6 +336,21 @@
     }
 
     host.appendChild(wrap);
+  }
+
+  if (navigator.getBattery) {
+    navigator.getBattery().then(function (b) {
+      var card = document.querySelector('.hx-bat');
+      if (!card) return;
+      function paint() {
+        var v = Math.round(b.level * 100);
+        card.querySelector('.hx-val').textContent = v + '%';
+        card.querySelector('.hx-sub').textContent = b.charging ? 'charging · ' + S.cfg.name || '' : 'battery · ' + (S.cfg.name || 'ready');
+      }
+      paint();
+      b.addEventListener('levelchange', paint);
+      b.addEventListener('chargingchange', paint);
+    }).catch(function () { });
   }
 
   function renderThreads() {

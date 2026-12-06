@@ -120,7 +120,11 @@
      thread rendering
      ============================================================ */
   function avatar() {
-    var o = C.el('div', 'orb avatar');
+    var o = C.el('div', 'avatar');
+    var img = C.el('img', 'avatar-mark');
+    img.src = 'favicon.png';
+    img.alt = '';
+    o.appendChild(img);
     return o;
   }
 
