@@ -1167,15 +1167,15 @@
 
   function openCategories() {
     var items = [
-      { icon: 'home', title: 'Home', detail: 'Dashboard, recent chats and projects', run: function () { if (C.Shell) C.Shell.goHome(); } },
-      { icon: 'message-circle', title: 'Chats & threads', detail: 'Search and reopen conversations', run: function () { if (C.Shell) C.Shell.openThreads(); } },
+      { icon: 'grid', title: 'Home', detail: 'Dashboard, recent chats and projects', run: function () { if (C.Shell) C.Shell.goHome(); } },
+      { icon: 'chat', title: 'Chats & threads', detail: 'Search and reopen conversations', run: function () { if (C.Shell) C.Shell.openThreads(); } },
       { icon: 'folder', title: 'Projects', detail: 'Group conversations by project', run: function () { if (C.Shell) C.Shell.openProjects(); } },
       { icon: 'plus', title: 'New chat', detail: 'Start a clean conversation', run: function () { if (C.Shell) C.Shell.newThread(''); } },
       { icon: 'code', title: 'Workspace', detail: 'Files and live preview', run: function () { showView('build'); } },
       { icon: 'plug', title: 'Connectors', detail: 'External tools and MCP servers', run: function () { showView('conn'); } },
-      { icon: 'book-open', title: 'Guides', detail: 'Learn how to use Classic', run: function () { showView('guide'); } },
+      { icon: 'list', title: 'Guides', detail: 'Learn how to use Classic', run: function () { showView('guide'); } },
       { icon: 'brain', title: 'Mind & memory', detail: 'Saved preferences and lessons', run: function () { showView('mem'); } },
-      { icon: 'cpu', title: 'Models & API setup', detail: 'Change provider, key or model', run: function () { settings(); } },
+      { icon: 'gear', title: 'Models & API setup', detail: 'Change provider, key or model', run: function () { settings(); } },
       { icon: 'palette', title: 'Appearance', detail: 'Themes and display', run: function () { themePicker(); } },
       { icon: 'search', title: 'Search commands', detail: 'Find an action quickly', run: function () { openPal(); } }
     ];
@@ -1249,6 +1249,7 @@
     sheet.appendChild(providerLabel);
     var provider = C.el('select');
     Object.keys(C.PROVIDERS).forEach(function (k) {
+      if (k === 'custom') return;
       var p0 = C.PROVIDERS[k];
       var option = C.el('option', null, p0.label);
       option.value = k;
