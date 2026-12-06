@@ -33,6 +33,19 @@
       }
     },
     {
+      name: 'inspect_preview_runtime',
+      icon: 'activity',
+      label: 'Inspect preview runtime',
+      desc: 'Read JavaScript runtime errors and unhandled promise rejections reported by the live workspace preview.',
+      schema: { type: 'object', properties: {} },
+      run: async function () {
+        await new Promise(function (resolve) { setTimeout(resolve, 350); });
+        var report = C.Studio && C.Studio.runtimeReport ? C.Studio.runtimeReport() : '';
+        if (!report) return ok('No runtime errors have been reported by the current preview. This is not a full end-to-end test.');
+        return bad('Preview runtime errors to repair:\n' + report);
+      }
+    },
+    {
       name: 'write_file',
       icon: 'file',
       label: 'Write files',
