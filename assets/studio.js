@@ -5,7 +5,14 @@
   'use strict';
 
   var S = C.state;
-  var Studio = C.Studio = { visualEditEnabled: !!C.load('visualEditEnabled', false) };
+  var Studio = C.Studio = { visualEditEnabled: !!C.load('visualEditEnabled', false), runtimeErrors: [] };
+  Studio.runtimeReport = function () {
+    if (!Studio.runtimeErrors.length) return '';
+    return Studio.runtimeErrors.slice(-5).map(function (item) {
+      return '[' + item.kind + '] ' + item.message + (item.source ? ' (' + item.source + ':' + item.line + ':' + item.column + ')' : '') + (item.stack ? '\n' + item.stack : '');
+    }).join('\n\n');
+  };
+  Studio.clearRuntimeReport = function () { Studio.runtimeErrors = []; };
   var DEFAULT_SHORTCUTS = ['website', 'game', 'research', 'bot'];
   var ROLES = [
     { id: 'coder', name: 'Coder', label: 'BUILD / DEBUG', desc: 'Plans architecture, writes files and verifies changes.', prompt: 'You are Coder, a practical senior software engineer. Prefer working code, small diffs, clear architecture, tests and truthful verification.' },
@@ -347,6 +354,7 @@
     var actions = el('div', 'studio-project-actions');
     actions.appendChild(button(compact ? 'Open' : 'Open in Studio', function () { openProject(project); }, 'btn ghost sm'));
     if (project.kind === 'game') actions.appendChild(button('Play', function () { openProject(project); }, 'btn sm'));
+    if (project.kind !== 'bot') actions.appendChild(button('Export HTML', function () { openProject(project); C.Workspace.downloadStandalone(); }, 'studio-text-button'));
     actions.appendChild(button('History', function () { showHistory(project.name); }, 'studio-text-button'));
     tile.appendChild(actions);
     return tile;
@@ -485,8 +493,14 @@
   window.addEventListener('message', function (event) {
     var preview = C.$('#preview'), inline = C.$('#pvFrame');
     if (!preview || (event.source !== preview.contentWindow && (!inline || event.source !== inline.contentWindow))) return;
-    if (!event.data || event.data.type !== 'classic:visual-select' || !event.data.payload) return;
-    editSelectedElement(event.data.payload);
+    if (!event.data || !event.data.payload) return;
+    if (event.data.type === 'classic:runtime-error') {
+      Studio.runtimeErrors.push(event.data.payload);
+      Studio.runtimeErrors = Studio.runtimeErrors.slice(-20);
+      if (C.$('#buildEmpty')) C.$('#buildEmpty').textContent = 'Preview reported a runtime error. Classic can inspect it with inspect_preview_runtime.';
+      return;
+    }
+    if (event.data.type === 'classic:visual-select') editSelectedElement(event.data.payload);
   });
 
   // Preserve existing navigation and build/chat functionality while moving the
