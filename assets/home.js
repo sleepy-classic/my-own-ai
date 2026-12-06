@@ -23,30 +23,6 @@
       'stroke-linecap="round" stroke-linejoin="round">' + ICONS[n] + '</svg>';
   };
 
-  /* ---------- viewport: the app always fits what is visible ----------
-     When the keyboard opens, iOS shrinks the visual viewport but keeps the
-     page where it was, which pushed the composer off screen. We size the app
-     to the visual viewport and pin the page to the top. */
-  function fit() {
-    var vv = window.visualViewport;
-    var h = vv ? vv.height : window.innerHeight;
-    document.documentElement.style.setProperty('--vh', Math.round(h) + 'px');
-    var open = vv ? (window.innerHeight - vv.height > 140) : false;
-    document.body.classList.toggle('kb', open);
-    if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) {
-      window.scrollTo(0, 0);
-    }
-  }
-  fit();
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', fit);
-    window.visualViewport.addEventListener('scroll', fit);
-  }
-  addEventListener('resize', fit);
-  addEventListener('orientationchange', function () { setTimeout(fit, 200); });
-  document.addEventListener('focusin', function () { fit(); setTimeout(fit, 250); setTimeout(fit, 600); });
-  document.addEventListener('focusout', function () { setTimeout(fit, 150); setTimeout(fit, 500); });
-
   /* ---------- last visit: drives the greeting ---------- */
   var lastHidden = C.load('seen_at', 0);
   var gapMs = lastHidden ? Date.now() - lastHidden : null;
