@@ -445,6 +445,7 @@
       }
     }
     initIntro();
+    if (!S.turns || !S.turns.length) atHome = true;
     if (C.UI) C.UI.renderThread();
 
     var prev = C.$('#previewBtn');
@@ -474,6 +475,7 @@
 
   function goHome() {
     saveActive();
+    atHome = true;
     C.UI.showView('chat');
     C.UI.renderThread();
   }
