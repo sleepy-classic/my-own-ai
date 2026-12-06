@@ -70,17 +70,36 @@ module.exports = async function handoff(req, res) {
       const account = await verified.json();
       if (!account || !account.id) return json(res, 401, { error: 'Your browser session could not be verified.' });
 
+      // Validate and rotate the refresh token too; an access token must not be
+      // paired with an unrelated refresh token supplied in the same request.
+      const rotatedResponse = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ refresh_token: refreshToken })
+      });
+      const rotated = await rotatedResponse.json().catch(() => ({}));
+      if (!rotatedResponse.ok || !rotated.access_token || !rotated.refresh_token || !rotated.user || rotated.user.id !== account.id) {
+        return json(res, 401, { error: 'The current account session could not be safely connected. Sign in again and retry.' });
+      }
+
       let code = '';
       do { code = crypto.randomBytes(8).toString('hex').toUpperCase(); }
       while (pending.has(code));
 
       pending.set(code, {
-        access_token: accessToken,
-        refresh_token: refreshToken,
+        access_token: rotated.access_token,
+        refresh_token: rotated.refresh_token,
         user_id: account.id,
         expiresAt: now + CODE_TTL_MS
       });
-      return json(res, 200, { code: code, expires_in: Math.floor(CODE_TTL_MS / 1000) });
+      return json(res, 200, {
+        code: code,
+        expires_in: Math.floor(CODE_TTL_MS / 1000),
+        browser_session: { access_token: rotated.access_token, refresh_token: rotated.refresh_token }
+      });
     } catch (error) {
       return json(res, 503, { error: 'The account service is temporarily unavailable. Try again.' });
     }
