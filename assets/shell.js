@@ -1015,6 +1015,9 @@
     renameThread: renameThread,
     greeting: greeting,
     projects: projects,
+    workflows: function () { return MENU_COMMANDS.slice(); },
+    runWorkflow: runMenuCommand,
+    renderMenuLibrary: function (host) { if (!host) return; host.textContent = ''; renderMenuCommands(host); },
     goHome: goHome,
     isHome: function () { return atHome; }
   };
