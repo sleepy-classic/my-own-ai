@@ -23,7 +23,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -e
-          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js; do
+          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/command-centre.js; do
             node --check "$file"
           done
       - name: Check app shell references
@@ -38,7 +38,8 @@ jobs:
             'assets/workspace.js',
             'assets/app.js',
             'assets/shell.js',
-            'assets/auth.js'
+            'assets/auth.js',
+            'assets/command-centre.js'
           ]) {
             if (!html.includes('src="' + file)) {
               throw new Error('index.html does not load ' + file);
