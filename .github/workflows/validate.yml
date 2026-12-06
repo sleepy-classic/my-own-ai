@@ -53,11 +53,14 @@ jobs:
               throw new Error('Missing local asset: ' + asset);
             }
           }
-          if (!html.includes('id="v-workflows"') || !html.includes('id="v-projects"')) {
-            throw new Error('Workflow and project library views are missing');
+          if (!html.includes('id="v-workflows"') || !html.includes('id="v-projects"') || !html.includes('id="v-shortcuts"')) {
+            throw new Error('Workflow, project and shortcuts library views are missing');
           }
-          if (!html.includes('data-view="workflows"') || !html.includes('data-view="projects"')) {
-            throw new Error('Workflow and project library navigation is missing');
+          if (!html.includes('data-view="workflows"') || !html.includes('data-view="projects"') || !html.includes('data-view="shortcuts"')) {
+            throw new Error('Workflow, project and shortcuts navigation is missing');
+          }
+          if (!html.includes('src="github-connect.js')) {
+            throw new Error('GitHub connector is not loaded');
           }
           const ids = [...html.matchAll(/(?:\s|^)id=["']([^"']+)["']/g)].map(m => m[1]);
           if (new Set(ids).size !== ids.length) throw new Error('Duplicate HTML id found');
@@ -84,8 +87,11 @@ jobs:
             throw new Error('Chat focus must explicitly open and close the mobile keyboard layout');
           }
           const studio = fs.readFileSync('assets/studio.js', 'utf8');
-          if (!studio.includes('Studio.renderWorkflows') || !studio.includes('Studio.renderProjects')) {
-            throw new Error('Studio workflow/project views are not exported');
+          if (!studio.includes('Studio.renderWorkflows') || !studio.includes('Studio.renderProjects') || !studio.includes('Studio.renderShortcuts')) {
+            throw new Error('Studio workflow/project/shortcuts views are not exported');
+          }
+          if (!studio.includes('studioCustomShortcuts') || !studio.includes('studioKnowledge') || !studio.includes('studioReminders') || !studio.includes('Publish PR')) {
+            throw new Error('Custom shortcuts, knowledge vault, reminders or GitHub project publishing is missing');
           }
           if (!studio.includes('function publishProject') || !studio.includes('Publish PR')) {
             throw new Error('Project GitHub publishing action is missing');
