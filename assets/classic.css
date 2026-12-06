@@ -756,7 +756,8 @@ html.intro-lock{overflow:hidden}
 
 .activity-panel{cursor:pointer;transition:opacity .25s}
 .activity-panel.collapsed .activity-detail,
-.activity-panel.collapsed .activity-line{display:none}
+.activity-panel.collapsed .activity-line,
+.activity-panel.collapsed .activity-steps{display:none}
 .activity-panel.collapsed{opacity:.62}
 .activity-panel.collapsed:hover{opacity:1}
 
