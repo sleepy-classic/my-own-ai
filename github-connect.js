@@ -6,8 +6,11 @@
 //   GH.tools(note) -> AI tools [{name,description,inputSchema,execute}] for sample/tool-calling
 // Every write is shown to the person first and needs a tap on Confirm.
 (function () {
+  const ON_PAGES = location.hostname === 'sleepy-classic.github.io';
+  const API_ORIGIN = ON_PAGES ? 'https://classic-ai-wzjy.onrender.com' : '';
   const post = async (action, data) => {
-    const r = await fetch('/api/github', {
+    if (ON_PAGES) throw new Error('GitHub publishing opens on the Classic Render app so the secure GitHub session stays first-party.');
+    const r = await fetch(API_ORIGIN + '/api/github', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'myai' },
@@ -24,7 +27,11 @@
     try { GH.user = await post('me'); GH.on = true; } catch (e) { GH.user = null; GH.on = false; }
     return GH.user;
   };
-  GH.login = () => { location.href = '/api/auth/login'; };
+  GH.login = () => {
+    // GitHub Pages is static; begin OAuth on Render where the encrypted
+    // HttpOnly session cookie and GitHub API endpoint share the same origin.
+    location.href = API_ORIGIN + '/api/auth/login';
+  };
   GH.logout = async () => {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'myai' } });
     GH.user = null; GH.on = false;
@@ -106,4 +113,7 @@
   ];
 
   window.GH = GH;
+  // Detect existing first-party GitHub sessions on Render. GitHub Pages routes
+  // publishing to Render rather than relying on third-party cookies in iOS.
+  if (!ON_PAGES) GH.status().catch(function () {});
 })();
