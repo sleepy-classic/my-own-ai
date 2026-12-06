@@ -233,20 +233,204 @@
     return r;
   }
 
+  var MENU_COMMANDS = [
+    { id: 'new-chat', group: 'START', title: 'New chat', note: 'Open a fresh conversation', icon: 'plus' },
+    { id: 'new-project', group: 'START', title: 'New project', note: 'Give a set of chats a home', icon: 'box' },
+    { id: 'continue', group: 'START', title: 'Continue last chat', note: 'Pick up your latest work', icon: 'refresh' },
+    { id: 'chats', group: 'START', title: 'All conversations', note: 'Browse every saved chat', icon: 'chat' },
+    { id: 'search-chats', group: 'START', title: 'Search conversations', note: 'Find a chat by its title or text', icon: 'search' },
+    { id: 'projects', group: 'WORK', title: 'Your projects', note: 'Jump to your project overview', icon: 'grid' },
+    { id: 'search-projects', group: 'WORK', title: 'Find a project', note: 'Search your project list', icon: 'search' },
+    { id: 'website', group: 'CREATE', title: 'Build a website', note: 'Start with a website brief', icon: 'globe' },
+    { id: 'game', group: 'CREATE', title: 'Make a game', note: 'Create a playable browser game', icon: 'game' },
+    { id: 'bot', group: 'CREATE', title: 'Build a Discord bot', note: 'Start a bot with real commands', icon: 'bot' },
+    { id: 'research', group: 'CREATE', title: 'Research a topic', note: 'Explore a question with sources', icon: 'search' },
+    { id: 'writing', group: 'CREATE', title: 'Write something', note: 'Draft, explain or refine text', icon: 'file' },
+    { id: 'brainstorm', group: 'CREATE', title: 'Brainstorm ideas', note: 'Turn a rough thought into a plan', icon: 'spark' },
+    { id: 'prompts', group: 'CREATE', title: 'Prompt library', note: 'Start from a ready-made brief', icon: 'grid' },
+    { id: 'workspace', group: 'WORK', title: 'Workspace', note: 'Open your files and live preview', icon: 'code' },
+    { id: 'files', group: 'WORK', title: 'Browse files', note: 'Inspect and edit project files', icon: 'file' },
+    { id: 'preview', group: 'WORK', title: 'Live preview', note: 'See what your workspace runs', icon: 'play' },
+    { id: 'export-project', group: 'WORK', title: 'Export project', note: 'Download the current workspace', icon: 'download' },
+    { id: 'models', group: 'AI & TOOLS', title: 'Model library', note: 'Choose an AI model', icon: 'spark' },
+    { id: 'provider', group: 'AI & TOOLS', title: 'Connect an AI provider', note: 'Add or update an API key', icon: 'key' },
+    { id: 'connection', group: 'AI & TOOLS', title: 'Connection status', note: 'Check the selected model and key', icon: 'check' },
+    { id: 'connectors', group: 'AI & TOOLS', title: 'Connectors', note: 'Manage your MCP servers', icon: 'plug' },
+    { id: 'tools', group: 'AI & TOOLS', title: 'Tool directory', note: 'Browse built-in and connected tools', icon: 'grid' },
+    { id: 'guides', group: 'LEARN', title: 'Guides & tutorials', note: 'Learn how to connect and build', icon: 'file' },
+    { id: 'memory', group: 'PERSONAL', title: 'Your memory', note: 'Review what Classic remembers', icon: 'brain' },
+    { id: 'refine-memory', group: 'PERSONAL', title: 'Refine memory', note: 'Improve saved preferences', icon: 'spark' },
+    { id: 'profile', group: 'PERSONAL', title: 'Account & profile', note: 'Manage your Classic identity', icon: 'check' },
+    { id: 'edit-name', group: 'PERSONAL', title: 'Edit your name', note: 'Change your welcome greeting', icon: 'save' },
+    { id: 'themes', group: 'PERSONAL', title: 'Appearance & themes', note: 'Choose the look of Classic', icon: 'palette' },
+    { id: 'backup', group: 'PERSONAL', title: 'Download a backup', note: 'Keep a copy of chats and files', icon: 'download' }
+  ];
+
+  var MENU_FILTERS = ['ALL', 'START', 'CREATE', 'WORK', 'AI & TOOLS', 'PERSONAL', 'LEARN'];
+
+  function launchPrompt(prompt) {
+    newThread(S.proj || '');
+    var input = C.$('#in');
+    if (!input) return;
+    input.value = prompt;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+  }
+
+  function runMenuCommand(id) {
+    if (id === 'new-chat') return newThread('');
+    if (id === 'new-project') {
+      var projectName = prompt('Name your project');
+      if (projectName && projectName.trim()) newThread(projectName.trim());
+      return;
+    }
+    if (id === 'continue') {
+      var latest = list().slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); })
+        .filter(function (item) { return (item.turns || []).length; })[0];
+      if (latest) switchTo(latest.id);
+      else newThread('');
+      return;
+    }
+    if (id === 'chats') return openThreads();
+    if (id === 'search-chats') return openThreads('');
+    if (id === 'projects') {
+      var section = C.$('#menuProjects');
+      if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (id === 'search-projects') return openProjects('');
+    if (id === 'website') return launchPrompt('Build a complete, polished, responsive website. Start by understanding the audience and purpose, then create the actual files and a working preview.');
+    if (id === 'game') return launchPrompt('Create a playable browser game with clear controls, a satisfying gameplay loop, scoring, restart and polished feedback.');
+    if (id === 'bot') return launchPrompt('Build a Discord bot with useful slash commands, safe permission checks, clear setup instructions and a complete project structure.');
+    if (id === 'research') return launchPrompt('Research this topic carefully, compare trustworthy sources, separate facts from assumptions and provide useful source links: ');
+    if (id === 'writing') return launchPrompt('Help me write and improve this. Keep the wording natural and clear: ');
+    if (id === 'brainstorm') return launchPrompt('Help me brainstorm strong, original ideas. First explore different directions, then explain the best ones and why they work.');
+    if (id === 'prompts') return C.Plus && C.Plus.openPrompts();
+    if (id === 'workspace' || id === 'files' || id === 'preview') return C.UI.showView('build');
+    if (id === 'export-project') return C.Workspace.download();
+    if (id === 'models') return C.Plus && C.Plus.openModels();
+    if (id === 'provider') return C.Plus && C.Plus.openSettings();
+    if (id === 'connection') {
+      var provider = C.PROVIDERS[S.cfg.provider] || {};
+      var ready = !!provider.keyless || !!C.keyFor(S.cfg) || (provider.oauth && C.Pollinations && C.Pollinations.connected());
+      C.toast(ready ? (provider.label || 'AI provider') + ' is connected · ' + C.modelName(S.cfg) : 'No API connection for ' + (provider.label || 'the selected provider') + ' yet.');
+      return;
+    }
+    if (id === 'connectors' || id === 'tools') return C.UI.showView('conn');
+    if (id === 'guides') return C.UI.showView('guide');
+    if (id === 'memory') return C.UI.showView('mem');
+    if (id === 'refine-memory') {
+      C.UI.showView('mem');
+      setTimeout(function () { var b = C.$('#btnEvolve'); if (b) b.click(); }, 80);
+      return;
+    }
+    if (id === 'profile') return C.Auth && (C.Auth.current() ? C.Auth.showProfile() : C.Auth.showGate());
+    if (id === 'edit-name') return C.Plus && C.Plus.openSettings();
+    if (id === 'themes') return C.UI.themePicker();
+    if (id === 'backup') return C.Plus && C.Plus.exportData ? C.Plus.exportData() : C.toast('Backup export is unavailable.');
+  }
+
+  function renderMenuCommands(host) {
+    var section = el('section', 'menu-command-center');
+    var head = el('div', 'menu-command-head');
+    var intro = el('div', '');
+    intro.appendChild(el('div', 'hx-kicker', 'COMMAND CENTRE'));
+    intro.appendChild(el('h2', '', 'Everything starts here'));
+    intro.appendChild(el('p', '', 'Thirty useful shortcuts for creating, organising and configuring your workspace.'));
+    head.appendChild(intro);
+    head.appendChild(el('span', 'menu-command-count', '30 ACTIONS'));
+    section.appendChild(head);
+
+    var searchWrap = el('label', 'menu-search');
+    searchWrap.appendChild(C.icon('search'));
+    var search = el('input');
+    search.type = 'search';
+    search.placeholder = 'Search actions, models, projects…';
+    search.setAttribute('aria-label', 'Search Menu actions');
+    searchWrap.appendChild(search);
+    section.appendChild(searchWrap);
+
+    var filters = el('div', 'menu-filters');
+    var activeFilter = 'ALL';
+    MENU_FILTERS.forEach(function (name) {
+      var button = el('button', 'menu-filter' + (name === activeFilter ? ' on' : ''), name === 'AI & TOOLS' ? 'AI & tools' : name.charAt(0) + name.slice(1).toLowerCase());
+      button.type = 'button';
+      button.onclick = function () {
+        activeFilter = name;
+        filters.querySelectorAll('.menu-filter').forEach(function (item) { item.classList.remove('on'); });
+        button.classList.add('on');
+        paint();
+      };
+      filters.appendChild(button);
+    });
+    section.appendChild(filters);
+
+    var results = el('div', 'menu-command-grid');
+    var empty = el('div', 'menu-no-results hide', 'No matching actions. Try another search.');
+    section.appendChild(results);
+    section.appendChild(empty);
+    var count = el('div', 'menu-results-count', '30 actions');
+    section.appendChild(count);
+
+    function paint() {
+      results.textContent = '';
+      var query = search.value.toLowerCase().trim();
+      var visible = MENU_COMMANDS.filter(function (item) {
+        var matchGroup = activeFilter === 'ALL' || item.group === activeFilter;
+        var matchQuery = !query || (item.title + ' ' + item.note + ' ' + item.group).toLowerCase().indexOf(query) >= 0;
+        return matchGroup && matchQuery;
+      });
+      visible.forEach(function (item, index) {
+        var card = el('button', 'menu-action-card');
+        card.type = 'button';
+        card.style.setProperty('--menu-index', index);
+        var icon = el('span', 'menu-action-icon');
+        icon.innerHTML = C.iconHTML(item.icon);
+        card.appendChild(icon);
+        var copy = el('span', 'menu-action-copy');
+        copy.appendChild(el('b', '', item.title));
+        copy.appendChild(el('small', '', item.note));
+        card.appendChild(copy);
+        var arrow = el('span', 'menu-action-arrow');
+        arrow.innerHTML = C.iconHTML('arrow');
+        card.appendChild(arrow);
+        card.onclick = function () { runMenuCommand(item.id); };
+        results.appendChild(card);
+      });
+      empty.classList.toggle('hide', !!visible.length);
+      count.textContent = visible.length + (visible.length === 1 ? ' action' : ' actions');
+    }
+    search.addEventListener('input', paint);
+    paint();
+    host.appendChild(section);
+  }
+
   function renderHome(host) {
     atHome = true;
     document.body.classList.add('on-home');
     host.textContent = '';
+    var ambient = el('div', 'menu-ambient');
+    ambient.setAttribute('aria-hidden', 'true');
+    for (var sparkle = 0; sparkle < 14; sparkle++) {
+      var star = el('i', 'menu-star');
+      star.style.setProperty('--star-x', ((sparkle * 37 + 11) % 97) + '%');
+      star.style.setProperty('--star-y', ((sparkle * 53 + 7) % 91) + '%');
+      star.style.setProperty('--star-delay', ((sparkle % 7) * -0.8) + 's');
+      ambient.appendChild(star);
+    }
+    host.appendChild(ambient);
     var g = greeting();
-    var wrap = el('div', 'hx-home');
+    var wrap = el('div', 'hx-home menu-home-content');
 
-    var hero = el('div', 'hx-hero');
+    var hero = el('div', 'hx-hero menu-hero');
     hero.appendChild(greetingNode(g.a));
     hero.appendChild(el('p', 'hx-sub-line', g.b));
     wrap.appendChild(hero);
 
     var continuation = continueCard();
     if (continuation) wrap.appendChild(continuation);
+
+    renderMenuCommands(wrap);
 
     var homeActions = el('div', 'hx-home-actions');
     var newChat = el('button', 'btn', 'New chat');
@@ -296,7 +480,8 @@
     wrap.appendChild(live);
 
     function paintClock() {
-      if (!clockCard.isConnected) { clearInterval(timer); return; }
+      var menuView = C.$('#v-menu');
+      if (!clockCard.isConnected || document.hidden || !menuView || menuView.classList.contains('hide')) { clearInterval(timer); return; }
       var n = new Date();
       var pad = function (v) { return v < 10 ? '0' + v : String(v); };
       hhmm.firstChild.nodeValue = pad(n.getHours()) + ':' + pad(n.getMinutes());
@@ -343,6 +528,7 @@
 
     var projectItems = projects();
     var projectSection = el('div', 'hx-section');
+    projectSection.id = 'menuProjects';
     var projectHead = el('div', 'hx-sec-head');
     projectHead.appendChild(el('div', 'hx-kicker', 'YOUR PROJECTS'));
     var allProjects = el('button', 'hx-more', 'View all');
@@ -410,13 +596,14 @@
     }).catch(function () { });
   }
 
-  function renderThreads() {
+  function renderThreads(initialQuery) {
     var sheet = C.UI.openSheet();
     sheet.appendChild(el('h3', null, 'Chats & threads'));
     sheet.appendChild(el('p', 'sd', 'Your conversations are saved in this browser. Search them or start a new one.'));
     var search = el('input', 'hx-list-search');
     search.type = 'search';
     search.placeholder = 'Search chats or project names…';
+    search.value = initialQuery || '';
     sheet.appendChild(search);
     var a = list().slice().sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); });
     var cur = activeId();
@@ -435,6 +622,7 @@
         row.hidden = q && row.getAttribute('data-search').indexOf(q) < 0;
       });
     };
+    if (search.value) search.oninput();
     var actions = el('div', 'sact');
     var newChatButton = el('button', 'btn', 'New chat');
     newChatButton.onclick = function () { C.UI.closeSheet(); newThread(S.proj || ''); };
@@ -449,13 +637,14 @@
     sheet.appendChild(actions);
   }
 
-  function renderProjects() {
+  function renderProjects(initialQuery) {
     var sheet = C.UI.openSheet();
     sheet.appendChild(el('h3', null, 'Projects'));
     sheet.appendChild(el('p', 'sd', 'Each project groups its own chats and workspace files.'));
     var search = el('input', 'hx-list-search');
     search.type = 'search';
     search.placeholder = 'Search projects…';
+    search.value = initialQuery || '';
     sheet.appendChild(search);
     var host = el('div', 'hx-project-list');
     sheet.appendChild(host);
@@ -493,9 +682,9 @@
     sheet.appendChild(actions);
   }
 
-  function openProjects() { renderProjects(); }
+  function openProjects(query) { renderProjects(query || ''); }
 
-  function openThreads() { renderThreads(); }
+  function openThreads(query) { renderThreads(query || ''); }
 
   function paintPreview() {
     var frame = C.$('#pvFrame');
@@ -589,8 +778,8 @@
   function goHome() {
     saveActive();
     atHome = true;
-    C.UI.showView('chat');
-    C.UI.renderThread();
+    document.body.classList.add('on-home');
+    C.UI.showView('menu');
   }
 
   C.Shell = {
