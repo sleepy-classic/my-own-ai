@@ -674,40 +674,34 @@
     var host = $('#modelbar');
     if (!host) return;
     host.textContent = '';
-    var items = [];
-    var seenModels = {};
-    Object.keys(C.PROVIDERS).forEach(function (k) {
-      if (k === 'custom') return;
-      var p = C.PROVIDERS[k];
-      (p.models || []).forEach(function (m) {
-        seenModels[k + ':' + m.id] = true;
-        items.push({ k: k, m: m, free: !!m.free || !!p.keyless });
-      });
+    var providerKey = S.cfg.provider;
+    var provider = C.PROVIDERS[providerKey] || {};
+    var items = (provider.models || []).map(function (m) {
+      return { k: providerKey, m: m, free: !!m.free || !!provider.keyless };
     });
-    // Live OpenRouter free variants discovered by Classic's own agent tool.
-    var liveIds = ((S.cfg.lists || {}).openrouter) || [];
-    var liveDetails = ((S.cfg.modelDetails || {}).openrouter) || {};
+    var liveIds = ((S.cfg.lists || {})[providerKey]) || [];
+    var liveDetails = ((S.cfg.modelDetails || {})[providerKey]) || {};
     liveIds.forEach(function (id) {
-      if (seenModels['openrouter:' + id]) return;
+      if (items.some(function (item) { return item.m.id === id; })) return;
       var detail = liveDetails[id] || {};
       items.push({
-        k: 'openrouter',
-        m: { id: id, name: detail.name || id, note: detail.note || 'live free model catalog' },
-        free: true
+        k: providerKey,
+        m: { id: id, name: detail.name || id, note: detail.note || 'from provider catalogue' },
+        free: false
       });
     });
     items.sort(function (a, b) { return (a.free ? 0 : 1) - (b.free ? 0 : 1); });
     items.forEach(function (it) {
-      var on = S.cfg.provider === it.k && S.cfg.model === it.m.id;
-      var b = C.el('button', 'mchip' + (on ? ' on' : '') + (it.free ? ' free' : ''));
-      b.type = 'button';
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.appendChild(C.el('span', 'dot2'));
-      b.appendChild(C.el('span', null, it.m.name));
-      b.title = C.PROVIDERS[it.k].label + ' · ' + it.m.note + (it.free ? ' · free' : ' · paid');
-      if (on) b.setAttribute('aria-current', 'true');
-      b.onclick = function () { switchModel(it.k, it.m.id); };
-      host.appendChild(b);
+      var on = S.cfg.model === it.m.id;
+      var button = C.el('button', 'mchip' + (on ? ' on' : '') + (it.free ? ' free' : ''));
+      button.type = 'button';
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      button.appendChild(C.el('span', 'dot2'));
+      button.appendChild(C.el('span', null, it.m.name));
+      button.title = (provider.label || providerKey) + ' · ' + (it.m.note || '') + (it.free ? ' · free' : ' · check provider pricing');
+      if (on) button.setAttribute('aria-current', 'true');
+      button.onclick = function () { switchModel(it.k, it.m.id); };
+      host.appendChild(button);
     });
     var selected = host.querySelector('.mchip.on');
     if (selected) requestAnimationFrame(function () {
@@ -1162,6 +1156,52 @@
     { id: 'theme', ic: 'palette', label: 'Change theme', run: function () { themePicker(); } }
   ];
 
+  function openCategories() {
+    var items = [
+      { icon: 'home', title: 'Home', detail: 'Dashboard, recent chats and projects', run: function () { if (C.Shell) C.Shell.goHome(); } },
+      { icon: 'message-circle', title: 'Chats & threads', detail: 'Search and reopen conversations', run: function () { if (C.Shell) C.Shell.openThreads(); } },
+      { icon: 'folder', title: 'Projects', detail: 'Group conversations by project', run: function () { if (C.Shell) C.Shell.openProjects(); } },
+      { icon: 'plus', title: 'New chat', detail: 'Start a clean conversation', run: function () { if (C.Shell) C.Shell.newThread(''); } },
+      { icon: 'code', title: 'Workspace', detail: 'Files and live preview', run: function () { showView('build'); } },
+      { icon: 'plug', title: 'Connectors', detail: 'External tools and MCP servers', run: function () { showView('conn'); } },
+      { icon: 'book-open', title: 'Guides', detail: 'Learn how to use Classic', run: function () { showView('guide'); } },
+      { icon: 'brain', title: 'Mind & memory', detail: 'Saved preferences and lessons', run: function () { showView('mem'); } },
+      { icon: 'cpu', title: 'Models & API setup', detail: 'Change provider, key or model', run: function () { settings(); } },
+      { icon: 'palette', title: 'Appearance', detail: 'Themes and display', run: function () { themePicker(); } },
+      { icon: 'search', title: 'Search commands', detail: 'Find an action quickly', run: function () { openPal(); } }
+    ];
+    var sheet = openSheet();
+    sheet.appendChild(C.el('h3', null, 'Categories'));
+    sheet.appendChild(C.el('p', 'sd', 'Everything in Classic, in one place.'));
+    var input = C.el('input', 'category-search');
+    input.type = 'search';
+    input.placeholder = 'Search categories…';
+    sheet.appendChild(input);
+    var list = C.el('div', 'category-list');
+    sheet.appendChild(list);
+    function paint(query) {
+      list.textContent = '';
+      var q = String(query || '').toLowerCase().trim();
+      items.filter(function (item) {
+        return !q || (item.title + ' ' + item.detail).toLowerCase().indexOf(q) >= 0;
+      }).forEach(function (item) {
+        var row = C.el('button', 'category-row');
+        row.type = 'button';
+        row.appendChild(C.icon(item.icon));
+        var copy = C.el('span', 'category-copy');
+        copy.appendChild(C.el('b', null, item.title));
+        copy.appendChild(C.el('small', null, item.detail));
+        row.appendChild(copy);
+        row.appendChild(C.el('span', 'category-arrow', '›'));
+        row.onclick = function () { closeSheet(); item.run(); };
+        list.appendChild(row);
+      });
+      if (!list.children.length) list.appendChild(C.el('p', 'mini', 'No matching categories.'));
+    }
+    input.oninput = function () { paint(input.value); };
+    paint('');
+  }
+
   function openPal() {
     $('#pal').classList.remove('hide');
     var inp = $('#palIn');
@@ -1479,71 +1519,63 @@
   var onProvider = 'google';
 
   function paintOnboard() {
-    var host = $('#onProv');
-    host.textContent = '';
+    var select = $('#onProviderSelect');
     var keys = Object.keys(C.PROVIDERS).filter(function (k) { return k !== 'custom'; });
-    keys.sort(function (a, b) {
-      function rank(k) {
-        var p = C.PROVIDERS[k];
-        if (p.keyless) return 0;
-        return (p.models || []).some(function (m) { return m.free; }) ? 1 : 2;
-      }
-      return rank(a) - rank(b);
-    });
-    keys.forEach(function (k) {
-      var p = C.PROVIDERS[k];
-      var b = C.el('button', 'prov' + (onProvider === k ? ' on' : ''));
-      b.appendChild(C.el('span', null, p.label));
-      var anyFree = (p.models || []).some(function (m) { return m.free; });
-      b.appendChild(C.el('i', 'tag' + (anyFree || p.keyless ? ' ok' : ''),
-        p.keyless ? 'no key' : anyFree ? 'free' : 'paid'));
-      b.onclick = function () { onProvider = k; paintOnboard(); };
-      host.appendChild(b);
-    });
+    if (select) {
+      select.textContent = '';
+      keys.forEach(function (k) {
+        var option = C.el('option', null, C.PROVIDERS[k].label);
+        option.value = k;
+        select.appendChild(option);
+      });
+      select.value = onProvider;
+      select.onchange = function () {
+        onProvider = select.value;
+        paintOnboard();
+      };
+    }
 
     var p = C.PROVIDERS[onProvider] || C.PROVIDERS.google;
-    var keyLabel = $('#onKey').previousElementSibling;
-    if (keyLabel) {
-      keyLabel.style.display = '';
-      keyLabel.firstChild.nodeValue = p.oauth ? 'Pollinations public App Key ' : 'API key ';
+    var keyLabel = $('#onKeyLabel');
+    if (keyLabel) keyLabel.textContent = p.oauth ? 'Public app key' : 'API key';
+    var key = $('#onKey');
+    key.style.display = '';
+    key.disabled = !!p.keyless;
+    key.value = p.oauth ? (S.cfg.pollinationsAppKey || '') :
+      (C.keyFor({ provider: onProvider, key: S.cfg.key, keys: S.cfg.keys }) || '');
+    key.placeholder = p.oauth ? 'pk_…' : p.keyless ? 'No key needed' : 'Paste your API key';
+    key.autocomplete = 'off';
+    key.spellcheck = false;
+
+    var keyHint = $('#keyHint');
+    if (keyHint) keyHint.textContent = p.keyless
+      ? 'No key required'
+      : p.oauth ? 'Used to identify the app' : 'Stored only in this browser';
+
+    var link = $('#onKeyLink');
+    if (link) {
+      if (p.keys) {
+        link.href = p.keys;
+        link.textContent = 'Get a key from ' + p.label;
+        link.classList.remove('hide');
+      } else {
+        link.classList.add('hide');
+      }
     }
-    $('#onKey').style.display = '';
-    var enter = $('#onGo');
-    if (enter && enter.firstChild) enter.firstChild.nodeValue = p.oauth ? 'Connect Pollinations' : 'Enter Classic';
 
-    var sel = $('#onModel');
-    sel.textContent = '';
+    var model = $('#onModel');
+    model.textContent = '';
     (p.models || []).forEach(function (m) {
-      var o = C.el('option', null, m.name + ' — ' + m.note + (m.free ? '  ·  FREE' : '  ·  paid'));
-      o.value = m.id;
-      sel.appendChild(o);
+      var option = C.el('option', null, m.name);
+      option.value = m.id;
+      model.appendChild(option);
     });
+    var desired = onProvider === S.cfg.provider ? S.cfg.model : C.defaultModel(onProvider);
+    if ((p.models || []).some(function (m) { return m.id === desired; })) model.value = desired;
+    else if (p.models && p.models.length) model.value = p.models[0].id;
 
-    var input = $('#onKey');
-    input.disabled = !!p.keyless;
-    input.value = p.oauth ? (S.cfg.pollinationsAppKey || '') :
-      p.keyless ? '' : (C.keyFor({ provider: onProvider, key: S.cfg.key, keys: S.cfg.keys }) || '');
-    input.placeholder = p.oauth ? 'pk_…' : p.keyless ? 'no key needed' : (p.hint || 'key');
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-
-    var kh = $('#keyHint');
-    if (kh) kh.textContent = p.oauth
-      ? 'public App Key · required for OAuth'
-      : p.keyless ? 'no account required' : p.keys ? 'available at ' + p.keys.replace(/^https?:\/\//, '') : 'stays in this browser';
-
-    var note = $('#onNote');
-    if (note) note.textContent = p.oauth
-      ? 'Optional BYOP connection: enter a public App Key from enter.pollinations.ai/keys. Register this exact site URL as its redirect URI. The provider consent screen will ask the account owner to approve usage; do not approve charges without the account owner.'
-      : p.keyless
-        ? 'This provider currently needs an account connection. You can look around first and connect a model later in Setup.'
-        : onProvider === 'google'
-        ? 'The Flash models are free on the Google AI Studio tier: a free key, no card. Carbon and Neon are paid.'
-        : onProvider === 'anthropic'
-          ? 'Claude is billed per token — Fable 5.2 is $8 in / $40 out per million, and there is no free tier. Nothing here is free.'
-          : onProvider === 'openrouter'
-            ? 'OpenRouter: the :free models cost nothing, but the account gets 50 requests a day in total, or 1,000 a day after you have bought at least 10 credits. The key comes from openrouter.ai/keys, which needs a free account.'
-            : 'OpenAI is billed per token — GPT-6.2 Astra is $8 in / $40 out per million, and there is no free tier. Nothing here is free.';
+    var go = $('#onGo');
+    if (go && go.firstChild) go.firstChild.nodeValue = p.oauth ? 'Connect account' : 'Connect and continue';
   }
 
   function wireOnboarding() {
@@ -1552,36 +1584,39 @@
       var model = $('#onModel').value;
       var provider = C.PROVIDERS[onProvider] || {};
       S.cfg.provider = onProvider;
-      S.cfg.model = model;
+      S.cfg.model = model || C.defaultModel(onProvider);
       if (provider.oauth) {
         if (!/^pk_[A-Za-z0-9_-]+$/.test(key)) {
-          C.toast('Enter a valid public Pollinations App Key (pk_…) first');
+          C.toast('Enter a valid public App Key first');
           $('#onKey').focus();
           return;
         }
         S.cfg.pollinationsAppKey = key;
         C.persist();
         try { await C.Pollinations.authorize(); }
-        catch (e) { C.toast(e.message || 'Could not start secure sign-in'); }
+        catch (error) { C.toast(error.message || 'Could not start secure sign-in'); }
         return;
       }
       if (!key && !provider.keyless) {
-        C.toast('Add the selected provider key, or look around and connect it later in Setup.');
+        C.toast('Paste your API key to connect this provider.');
+        $('#onKey').focus();
         return;
       }
-      C.setKey(S.cfg, onProvider, key);
+      if (!provider.keyless) C.setKey(S.cfg, onProvider, key);
       S.seen = true;
       C.persist();
       $('#onboard').classList.add('hide');
       updateChip();
+      renderModelBar();
       C.toast('Classic is ready');
-      setTimeout(function () { $('#in').focus(); }, 200);
+      setTimeout(function () { $('#in').focus(); }, 180);
     };
     $('#onSkip').onclick = function () {
       S.seen = true;
       C.persist();
       $('#onboard').classList.add('hide');
       updateChip();
+      renderThread();
     };
     $('#onKey').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') $('#onGo').click();
@@ -1682,8 +1717,8 @@
       input.value = "Walk me through connecting an AI provider and adding models to Classic one step at a time. Explain every term simply and wait for me after each step.";
       input.focus();
     };
-    $$('.railbtn[data-act]').forEach(function (b) {
-      b.onclick = function () { settings(); };
+    $('.railbtn[data-act]').forEach(function (b) {
+      b.onclick = function () { openCategories(); };
     });
 
     $('#palBtn').onclick = openPal;
