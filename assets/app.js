@@ -135,18 +135,42 @@
     copy.appendChild(title);
     copy.appendChild(detail);
     var clock = C.el('span', 'activity-clock', '0.0s');
+    var toggle = C.el('button', 'activity-toggle');
+    toggle.type = 'button';
+    toggle.setAttribute('aria-label', 'Hide process details');
+    toggle.innerHTML = C.iconHTML('arrow');
+    toggle.onclick = function (e) {
+      e.stopPropagation();
+      var off = root.classList.toggle('collapsed');
+      toggle.setAttribute('aria-label', off ? 'Show process details' : 'Hide process details');
+    };
+    var steps = C.el('div', 'activity-steps');
+    copy.appendChild(steps);
     root.appendChild(glyph);
     root.appendChild(copy);
     root.appendChild(clock);
+    root.appendChild(toggle);
     var line = C.el('div', 'activity-line');
     var fill = C.el('i');
     line.appendChild(fill);
     root.appendChild(line);
-    var activity = { root: root, title: title, detail: detail, clock: clock, fill: fill, startedAt: Date.now(), timer: null, finished: false };
+    var activity = { root: root, title: title, detail: detail, clock: clock, fill: fill, steps: steps, startedAt: Date.now(), timer: null, finished: false };
     activity.timer = setInterval(function () {
       if (!activity.finished) activity.clock.textContent = formatElapsed(Date.now() - activity.startedAt);
-    }, 100);
+    }, 200);
     return activity;
+  }
+
+  function addStep(activity, text) {
+    if (!activity || !activity.steps) return;
+    var row = C.el('div', 'activity-step');
+    var t = new Date();
+    var stamp = ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) + ':' +
+      ('0' + t.getSeconds()).slice(-2);
+    row.appendChild(C.el('span', 'activity-step-time', stamp));
+    row.appendChild(C.el('span', 'activity-step-text', text));
+    activity.steps.appendChild(row);
+    while (activity.steps.children.length > 8) activity.steps.removeChild(activity.steps.firstChild);
   }
 
   function formatElapsed(ms) {
@@ -158,9 +182,13 @@
 
   function updateActivity(activity, title, detail, state) {
     if (!activity || activity.finished) return;
-    activity.title.textContent = String(title || 'WORKING').toUpperCase();
-    activity.detail.textContent = detail || 'Working on your request…';
+    var nextTitle = String(title || 'WORKING').toUpperCase();
+    var nextDetail = detail || 'Working on your request…';
+    var changed = activity.title.textContent !== nextTitle || activity.detail.textContent !== nextDetail;
+    activity.title.textContent = nextTitle;
+    activity.detail.textContent = nextDetail;
     activity.root.dataset.state = state || 'working';
+    if (changed) addStep(activity, nextDetail);
   }
 
   function finishActivity(activity, title, detail, state) {

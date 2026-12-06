@@ -890,3 +890,37 @@ html[data-theme="pearl"] .composer{background:rgba(255,255,255,.6)}
 .sheet .sheet-x:hover{color:var(--text)}
 .sheet .sheet-x svg{width:14px;height:14px}
 .sheet h3{padding-right:36px}
+
+
+.activity-panel{position:relative;padding-right:34px}
+.activity-toggle{
+  position:absolute;top:8px;right:8px;width:24px;height:24px;display:grid;place-items:center;
+  border:0;border-radius:50%;background:var(--surface-3);color:var(--dim);cursor:pointer;
+  transform:rotate(180deg);transition:transform .25s var(--ease);
+}
+.activity-panel.collapsed .activity-toggle{transform:none}
+.activity-toggle svg{width:12px;height:12px}
+.activity-steps{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.activity-step{
+  display:flex;align-items:flex-start;gap:8px;font:500 11px/1.4 var(--mono);
+  color:var(--dimmer);animation:stepIn .35s var(--ease) both;
+}
+@keyframes stepIn{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+.activity-step-time{flex:none;color:var(--a3);font-variant-numeric:tabular-nums}
+.activity-step-text{min-width:0;overflow-wrap:anywhere}
+.activity-panel[data-state="complete"] .activity-step:last-child .activity-step-text{color:var(--ok)}
+.activity-panel[data-state="error"] .activity-step:last-child .activity-step-text{color:var(--err)}
+
+.guide-card{animation:gIn .5s var(--ease) both}
+.guide-card:nth-of-type(2){animation-delay:70ms}
+.guide-card:nth-of-type(3){animation-delay:140ms}
+.guide-card:nth-of-type(4){animation-delay:210ms}
+.guide-card:nth-of-type(5){animation-delay:280ms}
+@keyframes gIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.guide-steps li{animation:gIn .45s var(--ease) both}
+.guide-steps li:nth-child(2){animation-delay:70ms}
+.guide-steps li:nth-child(3){animation-delay:140ms}
+.guide-steps li:nth-child(4){animation-delay:210ms}
+.guide-quick-grid>div{animation:gIn .5s var(--ease) both;animation-delay:120ms}
+.guide-quick-grid>div:nth-child(2){animation-delay:190ms}
+.guide-quick-grid>div:nth-child(3){animation-delay:260ms}
