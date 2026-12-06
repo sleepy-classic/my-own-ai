@@ -546,8 +546,7 @@
       cloudLoadedFor = null;
       setAccountButton();
       if (status) status.textContent = 'Session transferred. Open your Home Screen app and enter the copied code. This browser is signing out; sign in again here later if you also want a separate browser session.';
-      toast('Session transferred to your Home Screen app');
-      window.setTimeout(function () { location.reload(); }, 1400);
+      location.replace(location.origin + location.pathname + '?handoff=transferred');
     } catch (error) {
       finishingHandoffTransfer = false;
       if (status) status.textContent = 'Could not save your workspace before transfer: ' + (error.message || 'try again');
@@ -861,6 +860,12 @@
     if (params.get('github') === 'connected') {
       toast('GitHub connected');
       params.delete('github');
+    }
+    if (params.get('handoff') === 'transferred') {
+      toast('Home Screen app connected. Sign in here again for a separate browser session.');
+      params.delete('handoff');
+    }
+    if (location.search) {
       var clean = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
       history.replaceState({}, '', clean);
     }
