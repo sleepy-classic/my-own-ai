@@ -48,7 +48,7 @@
     var bytes = new TextEncoder().encode(String(value));
     var binary = '';
     for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    return btoa(binary).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+    return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
   }
   function decodeStorage(value) {
     var base64 = String(value).replace(/-/g, '+').replace(/_/g, '/');
@@ -130,6 +130,7 @@
   function currentData() {
     var s = window.C && C.state;
     if (!s) return {};
+    if (C.Shell && typeof C.Shell.saveActive === 'function') C.Shell.saveActive();
     var cfg = Object.assign({}, s.cfg || {});
     delete cfg.key;
     delete cfg.keys;
@@ -143,6 +144,8 @@
       instr: s.instr || '',
       proj: s.proj || '',
       mode: s.mode || 'auto',
+      threads: C.load('threads', []),
+      active: C.load('active', ''),
       cfg: cfg
     };
   }
@@ -160,6 +163,25 @@
     }, { onConflict: 'user_id' });
     if (result.error && force) toast('Cloud save failed: ' + result.error.message);
   }
+  function mergeRows(localRows, remoteRows, idKey) {
+    var byId = Object.create(null);
+    (Array.isArray(remoteRows) ? remoteRows : []).forEach(function (item) {
+      if (!item || typeof item !== 'object') return;
+      var id = idKey ? item[idKey] : JSON.stringify(item);
+      if (id == null) return;
+      byId[String(id)] = item;
+    });
+    (Array.isArray(localRows) ? localRows : []).forEach(function (item) {
+      if (!item || typeof item !== 'object') return;
+      var id = idKey ? item[idKey] : JSON.stringify(item);
+      if (id == null) return;
+      var key = String(id);
+      var existing = byId[key];
+      if (!existing || (Number(item.updated) || 0) >= (Number(existing.updated) || 0)) byId[key] = item;
+    });
+    return Object.keys(byId).map(function (key) { return byId[key]; });
+  }
+
   async function loadCloud() {
     if (!client || !user) return;
     var ownerId = user.id;
@@ -172,35 +194,59 @@
       return;
     }
     if (cloudLoadedFor === ownerId || !user || user.id !== ownerId) return;
+
     if (!result.data || !result.data.data) {
       cloudLoadedFor = ownerId;
       await cloudSync(true);
       return;
     }
-    if (hasLocalData()) {
-      cloudLoadedFor = ownerId;
-      await cloudSync(false);
-      return;
-    }
+
     var d = result.data.data;
     var s = C.state;
-    s.turns = Array.isArray(d.turns) ? d.turns : [];
-    s.files = d.files && typeof d.files === 'object' ? d.files : {};
-    s.mem = Array.isArray(d.mem) ? d.mem : [];
-    s.lessons = Array.isArray(d.lessons) ? d.lessons : [];
-    s.instr = typeof d.instr === 'string' ? d.instr : '';
-    s.proj = typeof d.proj === 'string' ? d.proj : '';
-    s.mode = d.mode || 'auto';
+    var localThreads = C.load('threads', []);
+    var remoteThreads = Array.isArray(d.threads) ? d.threads : [];
+    var mergedThreads = mergeRows(localThreads, remoteThreads, 'id')
+      .sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); })
+      .slice(0, 60);
+    var localActive = C.load('active', '');
+    var remoteActive = d.active || '';
+    var chosenActive = mergedThreads.some(function (t) { return t.id === localActive; })
+      ? localActive
+      : mergedThreads.some(function (t) { return t.id === remoteActive; })
+        ? remoteActive
+        : (mergedThreads[0] && mergedThreads[0].id) || '';
+
+    C.save('threads', mergedThreads);
+    if (chosenActive) C.save('active', chosenActive);
+
+    var activeThread = mergedThreads.filter(function (t) { return t.id === chosenActive; })[0];
+    if (activeThread) {
+      s.turns = Array.isArray(activeThread.turns) ? activeThread.turns : [];
+      s.files = activeThread.files && typeof activeThread.files === 'object' ? activeThread.files : {};
+      s.proj = activeThread.project || '';
+    } else {
+      s.turns = Array.isArray(s.turns) && s.turns.length ? s.turns : (Array.isArray(d.turns) ? d.turns : []);
+      s.files = Object.assign({}, d.files && typeof d.files === 'object' ? d.files : {}, s.files || {});
+      s.proj = s.proj || d.proj || '';
+    }
+
+    s.mem = mergeRows(s.mem, d.mem, null);
+    s.lessons = mergeRows(s.lessons, d.lessons, null);
+    s.instr = s.instr || (typeof d.instr === 'string' ? d.instr : '');
+    s.mode = s.mode || d.mode || 'auto';
     if (d.cfg && typeof d.cfg === 'object') {
-      var safe = Object.assign({}, d.cfg);
+      var safe = Object.assign({}, d.cfg, s.cfg || {});
       delete safe.key;
       delete safe.keys;
       delete safe.pollinationsAppKey;
-      s.cfg = Object.assign(s.cfg, safe);
+      s.cfg = safe;
     }
-    if (C.persist) C.persist();
+
     cloudLoadedFor = ownerId;
+    if (C.persist) C.persist();
     if (typeof C.onCloudDataLoaded === 'function') C.onCloudDataLoaded();
+    // Send the merged result back so chats created on either device survive.
+    await cloudSync(false);
   }
 
   function emailName(address) {
@@ -814,6 +860,7 @@
     showGate: function () { showGate(); },
     showAuth: function (mode) { showAuth(mode || 'login'); },
     showProfile: function () { if (user) showProfile(); else showGate(); },
+    showHandoffCode: showHandoffCode,
     showPairCodeForm: showPairCodeForm,
     createHandoffCode: createHandoffCode,
     signOut: signOut
