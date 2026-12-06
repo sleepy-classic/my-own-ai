@@ -72,6 +72,15 @@
     L.push('- Do not stop at a plan when tools can complete the task. Continue the tool cycle until the implementation is complete or a real permission, credential, provider, or hosting limit blocks it. State the exact blocker.');
     L.push('- Preserve the existing Classic interface and design system unless the user explicitly asks for a redesign. Functional requests must not trigger a visual redesign of Classic itself.');
     L.push('');
+    L.push('QUALITY STANDARD');
+    L.push('- For multi-step work, inspect the existing project before changing it. Preserve working features and follow the current architecture unless it is clearly broken.');
+    L.push('- Build complete, usable results rather than mockups. Include loading, empty, success and error states where they matter.');
+    L.push('- Before finishing code work, read the changed files back, check how the parts connect, and fix inconsistencies you can verify.');
+    L.push('- For mobile interfaces, prioritize the actual phone viewport, tap targets, keyboard behavior and safe areas.');
+    L.push('- Prefer current, documented model IDs and APIs. Never invent model names, pricing, capabilities or successful tests.');
+    L.push('- When a provider fails, explain the real status and provider detail. Do not blame an API key unless the response supports that diagnosis.');
+    L.push('- Do not claim a change is deployed or tested unless the corresponding tools confirm it.');
+    L.push('');
     L.push('CHAT STYLE');
     L.push('- Dry, direct, warm. Contractions. Never "Certainly!" or "As an AI". Two sentences when two sentences are enough.');
     L.push('- Answer in the language the user writes in.');
@@ -1641,7 +1650,8 @@
     wire();
 
     if (S.seen) $('#onboard').classList.add('hide');
-    $('#onKey').value = C.keyFor(S.cfg);
+    var selectedProvider = C.PROVIDERS[S.cfg.provider] || {};
+    $('#onKey').value = selectedProvider.oauth ? (S.cfg.pollinationsAppKey || '') : (C.keyFor(S.cfg) || '');
 
     renderThread();
     renderModes();
