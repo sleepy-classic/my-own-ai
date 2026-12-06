@@ -6,11 +6,11 @@
 
   var W = C.Workspace = {};
 
-  function versionKey() {
-    return 'studioVersions:' + C.slug(C.state.proj || 'untitled-project');
+  function versionKey(projectName) {
+    return 'studioVersions:' + C.slug(projectName || C.state.proj || 'untitled-project');
   }
-  W.versions = function () {
-    var rows = C.load(versionKey(), []);
+  W.versions = function (projectName) {
+    var rows = C.load(versionKey(projectName), []);
     return Array.isArray(rows) ? rows : [];
   };
   W.saveVersion = function (label) {
@@ -23,9 +23,10 @@
     C.save(versionKey(), rows.slice(-25));
     return row;
   };
-  W.restoreVersion = function (id) {
-    var row = W.versions().filter(function (item) { return item.id === id; })[0];
+  W.restoreVersion = function (id, projectName) {
+    var row = W.versions(projectName).filter(function (item) { return item.id === id; })[0];
     if (!row) return false;
+    if (projectName) C.state.proj = projectName;
     W.saveVersion('Before restoring ' + row.label);
     C.state.files = JSON.parse(JSON.stringify(row.files || {}));
     C.persist();
@@ -33,8 +34,8 @@
     if (C.Studio && C.Studio.recordProject) C.Studio.recordProject();
     return true;
   };
-  W.compareVersion = function (id) {
-    var row = W.versions().filter(function (item) { return item.id === id; })[0];
+  W.compareVersion = function (id, projectName) {
+    var row = W.versions(projectName).filter(function (item) { return item.id === id; })[0];
     if (!row) return 'That version is no longer available.';
     var before = row.files || {}, after = C.state.files || {};
     var paths = Array.from(new Set(Object.keys(before).concat(Object.keys(after)))).sort();
