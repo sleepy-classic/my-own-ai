@@ -127,6 +127,43 @@
       }
     });
   }
+  function collectStudioData() {
+    var studio = {
+      workspace: C.load('studioWorkspace', 'build-lab'),
+      projects: [],
+      agents: C.load('studioAgents', {}),
+      shortcuts: C.load('studioShortcuts', null),
+      visualEditEnabled: !!C.load('visualEditEnabled', false),
+      versions: []
+    };
+    var projectRows = C.load('studioProjects', []);
+    var projectBudget = 360000;
+    (Array.isArray(projectRows) ? projectRows.slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); }) : []).forEach(function (project) {
+      if (!project || !project.files || typeof project.files !== 'object') return;
+      var encoded;
+      try { encoded = JSON.stringify(project); } catch (e) { return; }
+      if (encoded.length > 150000 || encoded.length > projectBudget) return;
+      studio.projects.push(project);
+      projectBudget -= encoded.length;
+    });
+    var versionBudget = 180000;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (!key || key.indexOf('classic2_studioVersions:') !== 0) continue;
+        var rows;
+        try { rows = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { rows = []; }
+        if (!Array.isArray(rows) || !rows.length) continue;
+        var recent = rows.slice(-4);
+        var value = { key: key.slice('classic2_'.length), rows: recent };
+        var size = JSON.stringify(value).length;
+        if (size > versionBudget) continue;
+        studio.versions.push(value);
+        versionBudget -= size;
+      }
+    } catch (e) { /* Storage enumeration can be unavailable in private browsing. */ }
+    return studio;
+  }
   function currentData() {
     var s = window.C && C.state;
     if (!s) return {};
@@ -136,7 +173,7 @@
     delete cfg.keys;
     delete cfg.pollinationsAppKey;
     return {
-      version: 1,
+      version: 2,
       turns: s.turns || [],
       files: s.files || {},
       mem: s.mem || [],
@@ -146,7 +183,8 @@
       mode: s.mode || 'auto',
       threads: C.load('threads', []),
       active: C.load('active', ''),
-      cfg: cfg
+      cfg: cfg,
+      studio: collectStudioData()
     };
   }
   function hasLocalData() {
@@ -247,6 +285,40 @@
       delete safe.keys;
       delete safe.pollinationsAppKey;
       s.cfg = safe;
+    }
+
+    // Merge Studio's project library and role settings as account data too.
+    // Provider/API keys are deliberately excluded from this cloud payload.
+    if (d.studio && typeof d.studio === 'object') {
+      var studio = d.studio;
+      var localProjects = C.load('studioProjects', []);
+      var cloudProjects = Array.isArray(studio.projects) ? studio.projects : [];
+      var mergedProjects = mergeRows(localProjects, cloudProjects, 'id')
+        .sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); })
+        .slice(0, 20);
+      if (mergedProjects.length) C.save('studioProjects', mergedProjects);
+
+      var localAgents = C.load('studioAgents', {});
+      var cloudAgents = studio.agents && typeof studio.agents === 'object' ? studio.agents : {};
+      var localMemories = localAgents.memories && typeof localAgents.memories === 'object' ? localAgents.memories : {};
+      var cloudMemories = cloudAgents.memories && typeof cloudAgents.memories === 'object' ? cloudAgents.memories : {};
+      C.save('studioAgents', {
+        active: localAgents.active || cloudAgents.active || 'coder',
+        memories: Object.assign({}, cloudMemories, localMemories)
+      });
+
+      if (!C.load('studioWorkspace', null) && studio.workspace) C.save('studioWorkspace', studio.workspace);
+      if (!Array.isArray(C.load('studioShortcuts', null)) && Array.isArray(studio.shortcuts)) C.save('studioShortcuts', studio.shortcuts);
+      if (C.load('visualEditEnabled', null) === null && typeof studio.visualEditEnabled === 'boolean') C.save('visualEditEnabled', studio.visualEditEnabled);
+
+      (Array.isArray(studio.versions) ? studio.versions : []).forEach(function (item) {
+        if (!item || typeof item.key !== 'string' || item.key.indexOf('studioVersions:') !== 0 || !Array.isArray(item.rows)) return;
+        var localRows = C.load(item.key, []);
+        var mergedVersions = mergeRows(localRows, item.rows, 'id')
+          .sort(function (a, b) { return (a.at || 0) - (b.at || 0); })
+          .slice(-12);
+        C.save(item.key, mergedVersions);
+      });
     }
 
     cloudLoadedFor = ownerId;
@@ -943,15 +1015,24 @@
   function hookCloudPersistence() {
     if (!window.C || !C.persist || C._authPersistHooked) return;
     C._authPersistHooked = true;
+    function scheduleCloudSync() {
+      if (!user) return;
+      clearTimeout(C._cloudSaveTimer);
+      C._cloudSaveTimer = setTimeout(function () {
+        cloudSync(false).catch(function () {});
+      }, 1800);
+    }
     var original = C.persist;
     C.persist = function () {
       original();
-      if (user) {
-        clearTimeout(C._cloudSaveTimer);
-        C._cloudSaveTimer = setTimeout(function () {
-          cloudSync(false).catch(function () {});
-        }, 1800);
-      }
+      scheduleCloudSync();
+    };
+    var originalSave = C.save;
+    C.save = function (key, value) {
+      var result = originalSave(key, value);
+      if (/^(studioProjects|studioWorkspace|studioAgents|studioShortcuts|visualEditEnabled)$/.test(String(key)) ||
+          String(key).indexOf('studioVersions:') === 0) scheduleCloudSync();
+      return result;
     };
   }
   var hookTimer = setInterval(function () {
