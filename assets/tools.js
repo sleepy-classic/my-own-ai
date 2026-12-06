@@ -471,8 +471,27 @@
     return out;
   };
 
+  function githubTools() {
+    if (!window.GH || !GH.on || typeof GH.tools !== 'function') return [];
+    try {
+      return GH.tools(function (note) { if (note) C.toast(note); }).map(function (tool) {
+        return {
+          name: tool.name,
+          desc: tool.description,
+          schema: tool.inputSchema || { type: 'object', properties: {} },
+          run: async function (args) {
+            try { return ok(cut(await tool.execute(args || {}), 30000)); }
+            catch (error) { return bad('GitHub connector: ' + (error.message || 'request failed')); }
+          }
+        };
+      });
+    } catch (error) {
+      return [];
+    }
+  }
+
   T.all = function () {
-    return T.builtins.concat(T.mcpTools());
+    return T.builtins.concat(T.mcpTools(), githubTools());
   };
 
   T.call = async function (name, input) {
@@ -483,10 +502,12 @@
       try { return await mcp.run(input || {}); }
       catch (e) { return bad('Connector error: ' + e.message); }
     }
+    var gh = githubTools().filter(function (t) { return t.name === name; })[0];
+    if (gh) return await gh.run(input || {});
     return bad('No tool called ' + name + '.');
   };
 
   T.count = function () {
-    return T.builtins.length + T.mcpTools().length;
+    return T.builtins.length + T.mcpTools().length + githubTools().length;
   };
 })(window.C);
