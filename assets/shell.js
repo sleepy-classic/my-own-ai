@@ -755,8 +755,12 @@
       }
     }
     initIntro();
-    if (!S.turns || !S.turns.length) atHome = true;
-    if (C.UI) C.UI.renderThread();
+    atHome = true;
+    document.body.classList.add('on-home');
+    if (C.UI) {
+      C.UI.showView('menu');
+      C.UI.renderThread();
+    }
 
     var prev = C.$('#previewBtn');
     if (prev) prev.onclick = togglePreview;
