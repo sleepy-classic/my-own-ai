@@ -514,7 +514,13 @@
 
   async function init() {
     bindGate();
-    client = makeClient();
+    try {
+      client = makeClient();
+    } catch (error) {
+      showGate('The account service could not start: ' + (error.message || 'unknown error'), 'failed');
+      resolveBoot({ user: null, error: error });
+      return;
+    }
     if (!client) {
       showGate('The account service did not load. Check your connection and refresh the page.', 'failed');
       resolveBoot({ user: null, error: new Error('Supabase client unavailable') });
