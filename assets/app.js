@@ -471,7 +471,15 @@
         var turn = {
           role: 'assistant',
           text: res.text || '',
-          calls: (res.calls || []).map(function (c) { return { id: c.id, name: c.name, input: c.input }; }),
+          calls: (res.calls || []).map(function (c) {
+            var savedCall = { id: c.id, name: c.name, input: c.input };
+            var signature = c.thoughtSignature || c.thought_signature;
+            if (typeof signature === 'string' && signature) savedCall.thoughtSignature = signature;
+            return savedCall;
+          }),
+          // Persist the provider-native model parts so Gemini signatures survive
+          // browser refreshes and the next tool-call turn.
+          googleParts: Array.isArray(res.googleParts) && res.googleParts.length ? res.googleParts : null,
           ts: C.now()
         };
         S.turns.push(turn);
