@@ -21,7 +21,12 @@
     if (rows.length && JSON.stringify(rows[rows.length - 1].files || {}) === encoded) return rows[rows.length - 1];
     var row = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), label: String(label || 'Saved version'), files: files, project: C.state.proj || 'Untitled project' };
     rows.push(row);
-    C.save(versionKey(), rows.slice(-25));
+    try {
+      C.save(versionKey(), rows.slice(-12));
+    } catch (error) {
+      try { C.save(versionKey(), rows.slice(-4)); }
+      catch (storageError) { C.toast('Version history is full. Export a backup from Studio before continuing.'); }
+    }
     return row;
   };
   W.restoreVersion = function (id, projectName) {
