@@ -796,7 +796,7 @@
   }
 
   function showView(name) {
-    ['menu', 'chat', 'build', 'conn', 'mem', 'guide', 'workflows', 'projects'].forEach(function (v) {
+    ['menu', 'chat', 'build', 'conn', 'mem', 'guide', 'workflows', 'projects', 'shortcuts'].forEach(function (v) {
       var view = $('#v-' + v);
       if (view) view.classList.toggle('hide', v !== name);
     });
@@ -812,6 +812,7 @@
     if (name === 'mem') renderMemory();
     if (name === 'workflows' && C.Studio) C.Studio.renderWorkflows($('#workflowDashboard'));
     if (name === 'projects' && C.Studio) C.Studio.renderProjects($('#projectDashboard'));
+    if (name === 'shortcuts' && C.Studio) C.Studio.renderShortcuts($('#shortcutDashboard'));
   }
 
   /* ============================================================
@@ -1443,9 +1444,13 @@
     searchKey.type = 'password';
     searchKey.autocomplete = 'off';
     searchKey.value = S.search.key || '';
-    searchKey.placeholder = 'Provider API key';
-    var searchNote = C.el('p', 'mini', S.search.provider === 'firecrawl' ? 'Firecrawl Search uses your own Firecrawl key. It is saved only in this browser; usage follows your Firecrawl account limits.' : 'Search keys are saved only in this browser. Check your provider’s pricing and limits.');
-    searchProvider.onchange = function () { searchNote.textContent = searchProvider.value === 'firecrawl' ? 'Firecrawl Search uses your own Firecrawl key. It is saved only in this browser; usage follows your Firecrawl account limits.' : 'Search keys are saved only in this browser. Check your provider’s pricing and limits.'; };
+    searchKey.placeholder = S.search.provider === 'firecrawl' ? 'Optional Firecrawl API key' : 'Provider API key';
+    var firecrawlNote = 'Firecrawl offers limited keyless access; add your own API key for your account limits and higher usage. Keys stay in this browser.';
+    var searchNote = C.el('p', 'mini', S.search.provider === 'firecrawl' ? firecrawlNote : 'Search keys are saved only in this browser. Check your provider’s pricing and limits.');
+    searchProvider.onchange = function () {
+      searchNote.textContent = searchProvider.value === 'firecrawl' ? firecrawlNote : 'Search keys are saved only in this browser. Check your provider’s pricing and limits.';
+      searchKey.placeholder = searchProvider.value === 'firecrawl' ? 'Optional Firecrawl API key' : 'Provider API key';
+    };
     advanced.appendChild(searchLabel);
     advanced.appendChild(searchProvider);
     advanced.appendChild(searchKey);

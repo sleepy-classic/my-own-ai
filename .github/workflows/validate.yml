@@ -53,11 +53,11 @@ jobs:
               throw new Error('Missing local asset: ' + asset);
             }
           }
-          if (!html.includes('id="v-workflows"') || !html.includes('id="v-projects"')) {
-            throw new Error('Workflow and project library views are missing');
+          if (!html.includes('id="v-workflows"') || !html.includes('id="v-projects"') || !html.includes('id="v-shortcuts"')) {
+            throw new Error('Workflow, project and shortcuts library views are missing');
           }
-          if (!html.includes('data-view="workflows"') || !html.includes('data-view="projects"')) {
-            throw new Error('Workflow and project library navigation is missing');
+          if (!html.includes('data-view="workflows"') || !html.includes('data-view="projects"') || !html.includes('data-view="shortcuts"')) {
+            throw new Error('Workflow, project and shortcuts library navigation is missing');
           }
           const ids = [...html.matchAll(/(?:\s|^)id=["']([^"']+)["']/g)].map(m => m[1]);
           if (new Set(ids).size !== ids.length) throw new Error('Duplicate HTML id found');
@@ -84,8 +84,19 @@ jobs:
             throw new Error('Chat focus must explicitly open and close the mobile keyboard layout');
           }
           const studio = fs.readFileSync('assets/studio.js', 'utf8');
-          if (!studio.includes('Studio.renderWorkflows') || !studio.includes('Studio.renderProjects')) {
-            throw new Error('Studio workflow/project views are not exported');
+          if (!studio.includes('Studio.renderWorkflows') || !studio.includes('Studio.renderProjects') || !studio.includes('Studio.renderShortcuts')) {
+            throw new Error('Studio workflow/project/shortcuts views are not exported');
+          }
+          if (!studio.includes('studioCustomShortcuts') || !studio.includes('openKnowledgeVault') || !studio.includes('openAutomations')) {
+            throw new Error('Custom shortcuts, Knowledge Vault or automations are missing');
+          }
+          const authSource = fs.readFileSync('assets/auth.js', 'utf8');
+          if (!authSource.includes('customShortcuts') || !authSource.includes('studioCustomShortcuts')) {
+            throw new Error('Custom shortcuts are not included in account cloud sync');
+          }
+          const searchSource = fs.readFileSync('assets/tools.js', 'utf8');
+          if (!searchSource.includes('if (sk.key) firecrawlHeaders.Authorization') || !searchSource.includes('sources: [{ type: \'web\' }]')) {
+            throw new Error('Firecrawl keyless search or source selection is missing');
           }
           if (!studio.includes('function publishProject') || !studio.includes('Publish PR')) {
             throw new Error('Project GitHub publishing action is missing');
@@ -118,5 +129,8 @@ jobs:
           const opens = (css.match(/{/g) || []).length;
           const closes = (css.match(/}/g) || []).length;
           if (opens !== closes) throw new Error('Unbalanced CSS braces: ' + opens + '/' + closes);
+          if (!css.includes('prefers-reduced-motion') || !css.includes('studio-aurora-drift')) {
+            throw new Error('Studio motion must include reduced-motion support.');
+          }
           console.log('Static app and mobile keyboard checks passed.');
           NODE

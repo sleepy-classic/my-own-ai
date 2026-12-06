@@ -478,13 +478,14 @@
     root.appendChild(hero);
 
     var shortcutCard = card();
-    var shortcutHead = section('Your shortcuts', 'Pin the actions you use most. The full workflow catalogue lives elsewhere.');
-    shortcutHead.appendChild(button('Edit shortcuts', editShortcuts, 'btn ghost sm'));
+    var shortcutHead = section('Your shortcuts', 'Pin frequent workflows or create your own one-tap actions. The full 100-item catalogue stays separate.');
+    shortcutHead.appendChild(button('All shortcuts', function () { C.UI.showView('shortcuts'); }, 'btn ghost sm'));
+    shortcutHead.appendChild(button('Edit pinned', editShortcuts, 'btn ghost sm'));
     shortcutCard.appendChild(shortcutHead);
     var shortcutGrid = el('div', 'studio-shortcut-grid');
     var picks = shortcuts();
     if (!picks.length) shortcutGrid.appendChild(el('p', 'studio-empty', 'No shortcuts yet. Add a few workflows to make this area yours.'));
-    picks.forEach(function (item) {
+    picks.slice(0, 4).forEach(function (item) {
       var tile = el('button', 'studio-shortcut');
       tile.type = 'button';
       tile.appendChild(el('span', 'studio-shortcut-icon', item.icon === 'game' ? '◈' : item.icon === 'globe' ? '◎' : item.icon === 'search' ? '⌕' : '✦'));
@@ -494,6 +495,17 @@
       shortcutGrid.appendChild(tile);
     });
     shortcutCard.appendChild(shortcutGrid);
+    var customHome = C.load('studioCustomShortcuts', []);
+    if (!Array.isArray(customHome)) customHome = [];
+    customHome.slice(0, 4).forEach(function (item) {
+      var tile = el('button', 'studio-shortcut studio-custom-shortcut');
+      tile.type = 'button';
+      tile.appendChild(el('span', 'studio-shortcut-icon', '✦'));
+      tile.appendChild(el('b', '', item.name || 'Custom action'));
+      tile.appendChild(el('small', '', item.note || 'Your saved prompt'));
+      tile.onclick = function () { runCustomPrompt(item.prompt); };
+      shortcutGrid.appendChild(tile);
+    });
     root.appendChild(shortcutCard);
 
     var projects = projectList();
@@ -671,6 +683,138 @@
     });
     sheet.appendChild(button('Close', C.UI.closeSheet, 'btn ghost'));
   }
+
+  function runCustomPrompt(prompt) {
+    var text = String(prompt || '').trim();
+    if (!text) return;
+    if (C.Shell && C.Shell.newThread) C.Shell.newThread(S.proj || '');
+    C.UI.showView('chat');
+    var input = C.$('#in');
+    if (!input) { C.toast('Chat input is unavailable.'); return; }
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+    var form = C.$('#composer');
+    if (form && form.requestSubmit) setTimeout(function () { form.requestSubmit(); }, 50);
+  }
+
+  Studio.renderShortcuts = function (host) {
+    if (!host) return;
+    host.textContent = '';
+    var root = el('div', 'studio-projects-page studio-shortcuts-page');
+    var head = el('header', 'studio-page-head');
+    var copy = el('div');
+    copy.appendChild(el('span', 'studio-kicker', 'CLASSIC / PERSONAL ACTIONS'));
+    copy.appendChild(el('h1', '', 'Your shortcuts.'));
+    copy.appendChild(el('p', '', 'Keep your most-used actions one tap away. Pin a workflow or save your own reusable prompt.'));
+    head.appendChild(copy);
+    head.appendChild(button('Browse all 100 workflows', function () { C.UI.showView('workflows'); }, 'btn ghost'));
+    root.appendChild(head);
+
+    var pinnedCard = card();
+    var pinnedHead = section('Pinned workflows', 'Choose up to eight from the full workflow library.');
+    pinnedHead.appendChild(button('Edit pinned workflows', editShortcuts, 'btn ghost sm'));
+    pinnedCard.appendChild(pinnedHead);
+    var pinnedGrid = el('div', 'studio-shortcut-grid');
+    var pinned = shortcuts();
+    if (!pinned.length) pinnedGrid.appendChild(el('p', 'studio-empty', 'No pinned workflows yet. Add your first ones using Edit pinned workflows.'));
+    pinned.forEach(function (item) {
+      var tile = el('button', 'studio-shortcut');
+      tile.type = 'button';
+      tile.appendChild(el('span', 'studio-shortcut-icon', item.icon === 'game' ? '◈' : item.icon === 'globe' ? '◎' : item.icon === 'search' ? '⌕' : '✦'));
+      tile.appendChild(el('b', '', item.title));
+      tile.appendChild(el('small', '', item.note));
+      tile.onclick = function () { runWorkflow(item.id); };
+      pinnedGrid.appendChild(tile);
+    });
+    pinnedCard.appendChild(pinnedGrid);
+    root.appendChild(pinnedCard);
+
+    var customCard = card();
+    customCard.appendChild(section('Create a custom shortcut', 'Save a prompt you use often. It runs in a fresh chat when tapped.'));
+    var name = el('input', 'studio-shortcut-field');
+    name.type = 'text'; name.maxLength = 60; name.placeholder = 'Shortcut name';
+    var note = el('input', 'studio-shortcut-field');
+    note.type = 'text'; note.maxLength = 120; note.placeholder = 'Short description (optional)';
+    var prompt = el('textarea', 'studio-shortcut-prompt');
+    prompt.rows = 4; prompt.maxLength = 5000;
+    prompt.placeholder = 'What should Classic do when you tap this action?';
+    var status = el('p', 'mini', '');
+    customCard.appendChild(name); customCard.appendChild(note); customCard.appendChild(prompt);
+    customCard.appendChild(button('Save custom shortcut', function () {
+      var cleanName = name.value.trim(), cleanPrompt = prompt.value.trim();
+      if (!cleanName || !cleanPrompt) { status.textContent = 'Add a name and a prompt first.'; return; }
+      var rows = C.load('studioCustomShortcuts', []);
+      if (!Array.isArray(rows)) rows = [];
+      rows.unshift({
+        id: 'cs' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        name: cleanName, note: note.value.trim(), prompt: cleanPrompt, createdAt: Date.now(), updated: Date.now()
+      });
+      C.save('studioCustomShortcuts', rows.slice(0, 30));
+      Studio.renderShortcuts(host);
+      Studio.renderHome(C.$('#homeDashboard'));
+      C.toast('Shortcut saved');
+    }, 'btn'));
+    customCard.appendChild(status);
+    root.appendChild(customCard);
+
+    var saved = C.load('studioCustomShortcuts', []);
+    if (!Array.isArray(saved)) saved = [];
+    var listCard = card();
+    listCard.appendChild(section('Your custom actions', 'Run, edit or remove your saved prompts.'));
+    var list = el('div', 'studio-custom-shortcut-list');
+    if (!saved.length) list.appendChild(el('p', 'studio-empty', 'Your custom shortcuts will appear here after you save one.'));
+    saved.forEach(function (item) {
+      var row = el('div', 'studio-version-row');
+      var info = el('div');
+      info.appendChild(el('b', '', item.name || 'Custom action'));
+      info.appendChild(el('small', '', item.note || 'Saved prompt'));
+      row.appendChild(info);
+      var actions = el('div', 'studio-project-actions');
+      actions.appendChild(button('Run', function () { runCustomPrompt(item.prompt); }, 'btn sm'));
+      actions.appendChild(button('Edit', function () {
+        var nextName = prompt('Shortcut name', item.name || '');
+        if (nextName === null) return;
+        var nextNote = prompt('Short description', item.note || '');
+        if (nextNote === null) return;
+        var nextPrompt = prompt('Prompt to run', item.prompt || '');
+        if (nextPrompt === null) return;
+        if (!nextName.trim() || !nextPrompt.trim()) { C.toast('Name and prompt cannot be empty.'); return; }
+        C.save('studioCustomShortcuts', saved.map(function (row) {
+          return row.id === item.id ? Object.assign({}, row, { name: nextName.trim(), note: nextNote.trim(), prompt: nextPrompt.trim(), updated: Date.now() }) : row;
+        }));
+        Studio.renderShortcuts(host); Studio.renderHome(C.$('#homeDashboard'));
+      }, 'btn ghost sm'));
+      actions.appendChild(button('Delete', function () {
+        if (!confirm('Delete "' + (item.name || 'this shortcut') + '"?')) return;
+        C.save('studioCustomShortcuts', saved.filter(function (row) { return row.id !== item.id; }));
+        Studio.renderShortcuts(host); Studio.renderHome(C.$('#homeDashboard'));
+      }, 'studio-text-button'));
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+    listCard.appendChild(list);
+    root.appendChild(listCard);
+
+    var utilityCard = card();
+    utilityCard.appendChild(section('More tools', 'Your saved context, schedule and visual editing controls.'));
+    var utilityGrid = el('div', 'studio-tool-grid');
+    [
+      { title: 'Knowledge Vault', note: 'Store and reuse project knowledge.', action: openKnowledgeVault },
+      { title: 'Automation reminders', note: 'Schedule recurring prompts and challenges.', action: openAutomations },
+      { title: 'AI role memories', note: 'Separate private notes for Coder, Tutor and Companion.', action: editAgentMemories },
+      { title: 'Visual editing', note: 'Select an element in the live preview and describe the edit.', action: function () { Studio.toggleVisualEdit(); } }
+    ].forEach(function (item) {
+      var itemCard = el('article', 'studio-tool-card');
+      itemCard.appendChild(el('b', '', item.title));
+      itemCard.appendChild(el('small', '', item.note));
+      itemCard.appendChild(button('Open', item.action, 'btn ghost sm'));
+      utilityGrid.appendChild(itemCard);
+    });
+    utilityCard.appendChild(utilityGrid);
+    root.appendChild(utilityCard);
+    host.appendChild(root);
+  };
 
   Studio.renderWorkflows = function (host) {
     if (!host) return;
