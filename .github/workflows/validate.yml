@@ -54,9 +54,9 @@ jobs:
           const ids = [...html.matchAll(/(?:\s|^)id=["']([^"']+)["']/g)].map(m => m[1]);
           if (new Set(ids).size !== ids.length) throw new Error('Duplicate HTML id found');
           const shell = fs.readFileSync('assets/shell.js', 'utf8');
-          const menuBlock = shell.match(/var MENU_COMMANDS = \\[([\\s\\S]*?)\\n  \\];/);
+          const menuBlock = shell.match(/var MENU_COMMANDS = \[([\s\S]*?)\n  \];/);
           if (!menuBlock) throw new Error('Menu workflow catalogue is missing');
-          const menuItems = [...menuBlock[1].matchAll(/\\{\\"id\\":\\"([^\\"]+)\\",\\"group\\":\\"([^\\"]+)\\"/g)]
+          const menuItems = [...menuBlock[1].matchAll(/\{"id":"([^"]+)","group":"([^"]+)"/g)]
             .map(match => ({ id: match[1], group: match[2] }));
           if (menuItems.length !== 100) throw new Error('Expected exactly 100 Menu workflows, found ' + menuItems.length);
           if (new Set(menuItems.map(item => item.id)).size !== 100) throw new Error('Menu workflow IDs must be unique');
