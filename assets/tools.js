@@ -148,18 +148,19 @@
         var sk = C.state.search || {};
         try {
           if (sk.provider === 'firecrawl') {
-            if (!sk.key) return bad('Add your Firecrawl API key in Setup → Web search provider. Create a key at https://firecrawl.dev/app/api-keys.');
+            var firecrawlHeaders = { 'Content-Type': 'application/json' };
+            if (sk.key) firecrawlHeaders.Authorization = 'Bearer ' + sk.key;
             var fc = await fetch('https://api.firecrawl.dev/v2/search', {
               method: 'POST',
-              headers: { Authorization: 'Bearer ' + sk.key, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ query: q, limit: 6, sources: [{ type: 'web' }] })
+              headers: firecrawlHeaders,
+              body: JSON.stringify({ query: q, limit: 6, sources: ['web'] })
             });
             var fcData = await fc.json().catch(function () { return {}; });
-            if (!fc.ok || fcData.success === false) return bad('Firecrawl Search returned ' + fc.status + ': ' + (fcData.error || fcData.message || 'Request failed. Check the key and Firecrawl account limits.'));
-            var fcRows = fcData.data && fcData.data.web || [];
+            if (!fc.ok || fcData.success === false) return bad('Firecrawl Search returned ' + fc.status + ': ' + (fcData.error || fcData.message || 'Request failed. Check the key or keyless usage limit.'));
+            var fcRows = fcData.data && Array.isArray(fcData.data.web) ? fcData.data.web : [];
             return ok(fcRows.map(function (row) {
-              return '### ' + (row.title || 'Untitled result') + '\\n' + (row.url || '') + '\\n' + (row.description || '');
-            }).join('\\n\\n') || 'Firecrawl returned no web results.');
+              return '### ' + (row.title || 'Untitled result') + '\n' + (row.url || '') + '\n' + (row.description || row.markdown || '');
+            }).join('\n\n') || 'Firecrawl returned no web results.');
           }
           if (sk.provider === 'tavily' && sk.key) {
             var tr = await fetch('https://api.tavily.com/search', {
