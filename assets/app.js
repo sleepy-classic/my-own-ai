@@ -94,6 +94,7 @@
     L.push('- scaffold — a starting skeleton for a site, a game or a bot');
     L.push('- discover_free_models — refresh and add the current OpenRouter :free text-chat catalog to the model picker');
     L.push('- inspect_public_api — read-only GET checks for public HTTPS APIs');
+    L.push('- run_workspace_tests and inspect_preview_runtime — static checks and live preview error reports');
     L.push('- MCP connectors — real external tools the user explicitly connects');
     var mt = C.Tools.mcpTools();
     if (mt.length) {
@@ -125,7 +126,7 @@
     L.push('');
     L.push('MULTI-STEP BUILD AND REPAIR LOOP');
     L.push('- For a substantial app or game, outline a short implementation plan before editing files, then build the real project in the workspace.');
-    L.push('- After file changes, call run_workspace_tests. Fix each verifiable syntax or missing-asset issue and test again. Do up to three repair passes, then report any remaining failure clearly.');
+    L.push('- After file changes, call run_workspace_tests and inspect_preview_runtime. Fix syntax, missing local assets, runtime errors and unhandled promise rejections reported by the preview. Re-check after each repair, up to three repair passes.');
     L.push('- Never claim browser runtime, device behavior, deployment, or automated crash repair was verified unless a tool actually performed that check.');
     L.push('- Workspace writes create version snapshots. Before restoring or replacing substantial work, inspect the available version history.');
     L.push('- For a visual edit, use the selected DOM element selector and its supplied context. Make the smallest targeted source edit; do not rebuild unrelated components.');
@@ -133,6 +134,11 @@
       L.push('');
       L.push('ACTIVE AI ROLE');
       L.push(C.Studio.agentPrompt());
+    }
+    if (C.Studio && C.Studio.runtimeReport && C.Studio.runtimeReport()) {
+      L.push('');
+      L.push('LATEST PREVIEW RUNTIME ERRORS — FIX THESE BEFORE FINISHING');
+      L.push(C.Studio.runtimeReport());
     }
     return L.join('\n');
   }
