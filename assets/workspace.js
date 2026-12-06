@@ -7,7 +7,8 @@
   var W = C.Workspace = {};
 
   function versionKey(projectName) {
-    return 'studioVersions:' + C.slug(projectName || C.state.proj || 'untitled-project');
+    var workspace = C.load('studioWorkspace', 'build-lab');
+    return 'studioVersions:' + C.slug(workspace + '-' + (projectName || C.state.proj || 'untitled-project'));
   }
   W.versions = function (projectName) {
     var rows = C.load(versionKey(projectName), []);
