@@ -292,13 +292,21 @@
       return;
     }
     if (id === 'chats') return openThreads();
-    if (id === 'search-chats') return openThreads('');
+    if (id === 'search-chats') {
+      openThreads('');
+      setTimeout(function () { var input = C.$('.sheet .hx-list-search'); if (input) input.focus(); }, 70);
+      return;
+    }
     if (id === 'projects') {
       var section = C.$('#menuProjects');
       if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
-    if (id === 'search-projects') return openProjects('');
+    if (id === 'search-projects') {
+      openProjects('');
+      setTimeout(function () { var input = C.$('.sheet .hx-list-search'); if (input) input.focus(); }, 70);
+      return;
+    }
     if (id === 'website') return launchPrompt('Build a complete, polished, responsive website. Start by understanding the audience and purpose, then create the actual files and a working preview.');
     if (id === 'game') return launchPrompt('Create a playable browser game with clear controls, a satisfying gameplay loop, scoring, restart and polished feedback.');
     if (id === 'bot') return launchPrompt('Build a Discord bot with useful slash commands, safe permission checks, clear setup instructions and a complete project structure.');
