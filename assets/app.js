@@ -1897,6 +1897,12 @@
     });
 
     $('#btnNewProj').onclick = newProject;
+    var visualEditButton = $('#btnVisualEdit');
+    if (visualEditButton && C.Studio) {
+      visualEditButton.textContent = C.Studio.visualEditEnabled ? 'Exit visual edit' : 'Visual edit';
+      visualEditButton.classList.toggle('on', C.Studio.visualEditEnabled);
+      visualEditButton.onclick = function () { C.Studio.toggleVisualEdit(); };
+    }
     $('#btnRefresh').onclick = function () { refreshPreview(); C.toast('Preview reloaded'); };
     $('#btnZip').onclick = function () { C.Workspace.download(); };
     $('#btnOpenPage').onclick = function () {
