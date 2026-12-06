@@ -50,7 +50,10 @@ async function readBody(req) {
 
 async function handle(req, res) {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
-  const route = routes[req.method + ' ' + url.pathname];
+  // Normalize trailing slashes so /api/auth/login and /api/auth/login/ resolve identically.
+  const routePath = url.pathname.length > 1 ? url.pathname.replace(/\\/+$/, '') : url.pathname;
+  const route = routes[req.method + ' ' + routePath];
+  if (routePath === '/api/auth/login') console.log('[auth-route] ' + req.method + ' ' + routePath + ' matched=' + Boolean(route));
   if (route) {
     try {
       req.body = await readBody(req);
