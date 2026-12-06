@@ -150,6 +150,13 @@
       return '<script>\n' + C.state.files[f].replace(/<\/script>/gi, '<\\/script>') + '\n<' + '/script>';
     });
 
+    // Report real preview runtime failures to the parent so Classic can inspect and repair them.
+    var runtimeScript = '<script>(function(){function report(kind,message,source,line,column,stack){try{window.parent.postMessage({type:"classic:runtime-error",payload:{kind:kind,message:String(message||"Unknown runtime error").slice(0,1200),source:String(source||"").slice(0,500),line:line||0,column:column||0,stack:String(stack||"").slice(0,1800),at:Date.now()}},"*");}catch(e){}}' +
+      'window.addEventListener("error",function(e){report("error",e.message,e.filename,e.lineno,e.colno,e.error&&e.error.stack);});' +
+      'window.addEventListener("unhandledrejection",function(e){var r=e.reason;report("unhandled rejection",r&&r.message||r,"",0,0,r&&r.stack);});})();<' + '/script>';
+    if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, runtimeScript + '</body>');
+    else html += runtimeScript;
+
     // Optional visual selection layer. It posts a selector and safe element metadata to the parent;
     // it never changes the user's project source.
     if (C.Studio && C.Studio.visualEditEnabled) {
@@ -259,6 +266,20 @@
     var at = 0;
     all.forEach(function (a) { out.set(a, at); at += a.length; });
     return new Blob([out], { type: 'application/zip' });
+  };
+
+  W.downloadStandalone = function () {
+    var html = W.assemble();
+    if (!html) { C.toast('Nothing to export yet'); return; }
+    var name = C.slug(C.state.proj || 'classic-project') + '.html';
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    C.toast('Playable HTML exported');
   };
 
   W.download = function () {
