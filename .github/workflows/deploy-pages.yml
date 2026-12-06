@@ -23,8 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
-      - name: Configure Pages
+        uses: actions/checkout@v5
+      - name: Configure Pages — requires Pages enabled once in Settings → Pages, source GitHub Actions
         uses: actions/configure-pages@v5
         with:
           enablement: true
