@@ -496,6 +496,7 @@
         actions.appendChild(setup);
         box.appendChild(actions);
         m.md.appendChild(box);
+        requestAnimationFrame(function () { scrollBottom(true); });
       }
     } finally {
       busy = false;
