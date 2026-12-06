@@ -450,6 +450,8 @@
     categoryRail.appendChild(el('p', 'menu-category-caption', 'Find the right place to start.'));
     var categoryButtons = {};
     var activeCategory = 'ALL';
+    var pageSize = 24;
+    var shownCount = pageSize;
     var library = el('div', 'menu-library');
     var head = el('div', 'menu-command-head');
     var intro = el('div', 'menu-command-intro');
@@ -490,6 +492,10 @@
     footer.appendChild(count);
     footer.appendChild(clear);
     library.appendChild(footer);
+    var more = el('button', 'menu-load-more', 'Load more workflows');
+    more.type = 'button';
+    more.onclick = function () { shownCount += pageSize; paint(); };
+    library.appendChild(more);
 
     function savedIds(key) {
       var value = C.load(key, []);
@@ -505,6 +511,7 @@
     }
     function setCategory(id) {
       activeCategory = id;
+      shownCount = pageSize;
       MENU_CATEGORIES.forEach(function (item) {
         var button = categoryButtons[item.id];
         if (!button) return;
@@ -558,7 +565,7 @@
         var badge = categoryButtons[item.id] && categoryButtons[item.id].querySelector('.menu-category-count');
         if (badge) badge.textContent = String(categoryCount(item.id));
       });
-      visible.forEach(function (item, index) {
+      visible.slice(0, shownCount).forEach(function (item, index) {
         var card = el('article', 'menu-action-card');
         card.style.setProperty('--menu-index', index);
         var launch = el('button', 'menu-action-main');
@@ -594,10 +601,11 @@
         results.appendChild(card);
       });
       empty.classList.toggle('hide', !!visible.length);
-      count.textContent = 'Showing ' + visible.length + (visible.length === 1 ? ' workflow' : ' workflows');
+      count.textContent = 'Showing ' + Math.min(shownCount, visible.length) + ' of ' + visible.length + (visible.length === 1 ? ' workflow' : ' workflows');
+      more.classList.toggle('hide', visible.length <= shownCount);
       clear.classList.toggle('hide', !query && activeCategory === 'ALL');
     }
-    search.addEventListener('input', paint);
+    search.addEventListener('input', function () { shownCount = pageSize; paint(); });
     section.addEventListener('keydown', function (event) {
       if (event.key === '/' && event.target !== search && !event.metaKey && !event.ctrlKey && !event.altKey) {
         var target = event.target;
