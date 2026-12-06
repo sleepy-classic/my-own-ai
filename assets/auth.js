@@ -140,10 +140,17 @@
     var projectBudget = 360000;
     (Array.isArray(projectRows) ? projectRows.slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); }) : []).forEach(function (project) {
       if (!project || !project.files || typeof project.files !== 'object') return;
+      var safeProject = Object.assign({}, project, { files: {} });
+      Object.keys(project.files).forEach(function (path) {
+        // Never sync common private key/config files as project assets.
+        if (/(^|\\/)\\.env(?:$|\\.)|(^|\\/)(?:id_rsa|id_ed25519|credentials\\.json|secrets?\\.json)$/i.test(path)) return;
+        safeProject.files[path] = String(project.files[path]);
+      });
+      safeProject.fileCount = Object.keys(safeProject.files).length;
       var encoded;
-      try { encoded = JSON.stringify(project); } catch (e) { return; }
+      try { encoded = JSON.stringify(safeProject); } catch (e) { return; }
       if (encoded.length > 150000 || encoded.length > projectBudget) return;
-      studio.projects.push(project);
+      studio.projects.push(safeProject);
       projectBudget -= encoded.length;
     });
     var versionBudget = 180000;
