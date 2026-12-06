@@ -396,6 +396,52 @@
     host.appendChild(root);
   };
 
+  async function publishProject(project) {
+    if (!project || !project.files || !Object.keys(project.files).length) {
+      C.toast('This project has no files to publish.');
+      return;
+    }
+    if (location.hostname === 'sleepy-classic.github.io') {
+      C.toast('GitHub publishing needs the signed-in Render app. Opening Classic on Render.');
+      window.open('https://classic-ai-wzjy.onrender.com/', '_blank', 'noopener');
+      return;
+    }
+    if (!window.GH) {
+      C.toast('GitHub connector is not available. Reload Classic and try again.');
+      return;
+    }
+    try {
+      var user = await GH.status();
+      if (!user) { GH.login(); return; }
+      var response = await GH.repos();
+      var repos = response.repos || [];
+      if (!repos.length) {
+        if (response.installUrl) window.open(response.installUrl, '_blank', 'noopener');
+        C.toast('Share a repository with Classic’s GitHub app, then retry.');
+        return;
+      }
+      var answer = prompt('Choose a GitHub repository by number:\n' + repos.map(function (item, index) {
+        return (index + 1) + '. ' + item.full_name;
+      }).join('\n'));
+      var selected = Number(answer) - 1;
+      if (!Number.isInteger(selected) || selected < 0 || selected >= repos.length) return;
+      var tool = GH.tools().filter(function (item) { return item.name === 'github_open_pull_request'; })[0];
+      if (!tool) { C.toast('GitHub publish action is unavailable.'); return; }
+      var files = Object.keys(project.files).map(function (path) {
+        return { path: path, content: String(project.files[path]) };
+      });
+      var result = await tool.execute({
+        repo: repos[selected].full_name,
+        title: 'Publish Classic project: ' + project.name,
+        description: 'Project exported from Classic AI. Review this pull request and merge it to publish through the repository deployment workflow.',
+        files: files
+      });
+      C.toast(String(result).slice(0, 180));
+    } catch (error) {
+      C.toast(error && error.message ? error.message : 'GitHub publishing failed.');
+    }
+  }
+
   function projectTile(project, compact) {
     var tile = el('article', 'studio-project-tile');
     var thumb = el('div', 'studio-project-thumb ' + (project.kind || 'app'));
@@ -410,6 +456,7 @@
     if (project.kind === 'game') actions.appendChild(button('Play', function () { openProject(project); }, 'btn sm'));
     if (project.kind !== 'bot') actions.appendChild(button('Export HTML', function () { openProject(project); C.Workspace.downloadStandalone(); }, 'studio-text-button'));
     actions.appendChild(button('History', function () { showHistory(project.name); }, 'studio-text-button'));
+    actions.appendChild(button('Publish to GitHub', function () { publishProject(project); }, 'studio-text-button'));
     tile.appendChild(actions);
     return tile;
   }
@@ -458,6 +505,208 @@
     });
     sheet.appendChild(button('Close', C.UI.closeSheet, 'btn ghost'));
   }
+
+
+  function runCustomPrompt(prompt) {
+    if (!prompt || !String(prompt).trim()) return;
+    if (C.Shell && C.Shell.newThread) C.Shell.newThread('');
+    C.UI.showView('chat');
+    var input = C.$('#in');
+    if (!input) return;
+    input.value = String(prompt);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    var form = C.$('#composer');
+    if (form && form.requestSubmit) setTimeout(function () { form.requestSubmit(); }, 60);
+    else input.focus();
+  }
+
+  Studio.renderShortcuts = function (host) {
+    if (!host) return;
+    host.textContent = '';
+    var root = el('div', 'studio-projects-page');
+    var head = el('header', 'studio-page-head');
+    var copy = el('div');
+    copy.appendChild(el('span', 'studio-kicker', 'CLASSIC / PERSONAL ACTIONS'));
+    copy.appendChild(el('h1', '', 'Your shortcuts.'));
+    copy.appendChild(el('p', '', 'Pin the actions you repeat, create your own one-tap prompts, and keep useful notes close to your work.'));
+    head.appendChild(copy);
+    head.appendChild(button('Edit pinned workflows', editShortcuts, 'btn ghost'));
+    root.appendChild(head);
+
+    var pinnedCard = card();
+    pinnedCard.appendChild(section('Pinned workflows', 'Your eight most useful actions, one tap away.'));
+    var pinnedGrid = el('div', 'studio-shortcut-grid');
+    var pinned = shortcuts();
+    if (!pinned.length) pinnedGrid.appendChild(el('p', 'studio-empty', 'No pinned workflows yet. Use Edit pinned workflows to choose from the 100-item library.'));
+    pinned.forEach(function (item) {
+      var tile = el('button', 'studio-shortcut');
+      tile.type = 'button';
+      tile.appendChild(el('span', 'studio-shortcut-icon', item.icon === 'game' ? '◈' : item.icon === 'globe' ? '◎' : item.icon === 'search' ? '⌕' : '✦'));
+      tile.appendChild(el('b', '', item.title));
+      tile.appendChild(el('small', '', item.note));
+      tile.onclick = function () { runWorkflow(item.id); };
+      pinnedGrid.appendChild(tile);
+    });
+    pinnedCard.appendChild(pinnedGrid);
+    root.appendChild(pinnedCard);
+
+    var customCard = card();
+    customCard.appendChild(section('Create a custom shortcut', 'Save your own prompt as a reusable action on this device.'));
+    var customName = el('input', 'studio-shortcut-field');
+    customName.type = 'text';
+    customName.maxLength = 60;
+    customName.placeholder = 'Shortcut name';
+    var customNote = el('input', 'studio-shortcut-field');
+    customNote.type = 'text';
+    customNote.maxLength = 120;
+    customNote.placeholder = 'Short description';
+    var customPrompt = el('textarea', 'studio-shortcut-prompt');
+    customPrompt.rows = 4;
+    customPrompt.maxLength = 5000;
+    customPrompt.placeholder = 'What should Classic do when you tap this shortcut?';
+    var customStatus = el('p', 'mini', '');
+    customCard.appendChild(customName);
+    customCard.appendChild(customNote);
+    customCard.appendChild(customPrompt);
+    customCard.appendChild(button('Save custom shortcut', function () {
+      var name = customName.value.trim(), promptText = customPrompt.value.trim();
+      if (!name || !promptText) { customStatus.textContent = 'Add a name and a prompt first.'; return; }
+      var rows = C.load('studioCustomShortcuts', []);
+      if (!Array.isArray(rows)) rows = [];
+      rows.unshift({ id: 'cs' + Date.now().toString(36), name: name, note: customNote.value.trim(), prompt: promptText, createdAt: Date.now() });
+      C.save('studioCustomShortcuts', rows.slice(0, 30));
+      Studio.renderShortcuts(host);
+      C.toast('Custom shortcut saved');
+    }, 'btn'));
+    customCard.appendChild(customStatus);
+    var customRows = C.load('studioCustomShortcuts', []);
+    if (!Array.isArray(customRows)) customRows = [];
+    var customGrid = el('div', 'studio-shortcut-grid');
+    customRows.forEach(function (item) {
+      var tile = el('article', 'studio-shortcut studio-custom-shortcut');
+      tile.appendChild(el('b', '', item.name));
+      tile.appendChild(el('small', '', item.note || 'Custom action'));
+      var actions = el('div', 'studio-project-actions');
+      actions.appendChild(button('Run', function () { runCustomPrompt(item.prompt); }, 'btn sm'));
+      actions.appendChild(button('Delete', function () {
+        C.save('studioCustomShortcuts', customRows.filter(function (row) { return row.id !== item.id; }));
+        Studio.renderShortcuts(host);
+      }, 'studio-text-button'));
+      tile.appendChild(actions);
+      customGrid.appendChild(tile);
+    });
+    if (customRows.length) customCard.appendChild(customGrid);
+    root.appendChild(customCard);
+
+    var vaultCard = card();
+    vaultCard.appendChild(section('Knowledge vault', 'Save decisions, notes and reusable context for future chats.'));
+    var noteTitle = el('input', 'studio-shortcut-field');
+    noteTitle.placeholder = 'Note title';
+    noteTitle.maxLength = 80;
+    var noteBody = el('textarea', 'studio-shortcut-prompt');
+    noteBody.rows = 4;
+    noteBody.maxLength = 4000;
+    noteBody.placeholder = 'Save project decisions, useful facts or instructions…';
+    vaultCard.appendChild(noteTitle);
+    vaultCard.appendChild(noteBody);
+    vaultCard.appendChild(button('Save note', function () {
+      if (!noteTitle.value.trim() || !noteBody.value.trim()) { C.toast('Add a title and note first.'); return; }
+      var notes = C.load('studioKnowledge', []);
+      if (!Array.isArray(notes)) notes = [];
+      notes.unshift({ id: 'kn' + Date.now().toString(36), title: noteTitle.value.trim(), body: noteBody.value.trim(), at: Date.now() });
+      C.save('studioKnowledge', notes.slice(0, 40));
+      Studio.renderShortcuts(host);
+      C.toast('Note saved to your local Knowledge Vault');
+    }, 'btn'));
+    var notes = C.load('studioKnowledge', []);
+    if (!Array.isArray(notes)) notes = [];
+    notes.slice(0, 12).forEach(function (note) {
+      var row = el('div', 'studio-version-row');
+      var copy = el('div');
+      copy.appendChild(el('b', '', note.title));
+      copy.appendChild(el('small', '', formatDate(note.at || Date.now())));
+      row.appendChild(copy);
+      row.appendChild(button('Use in chat', function () {
+        runCustomPrompt('Use this saved knowledge as context for my next task.\\n\\n' + note.title + '\\n' + note.body);
+      }, 'btn ghost sm'));
+      row.appendChild(button('Delete', function () {
+        C.save('studioKnowledge', notes.filter(function (item) { return item.id !== note.id; }));
+        Studio.renderShortcuts(host);
+      }, 'studio-text-button'));
+      vaultCard.appendChild(row);
+    });
+    root.appendChild(vaultCard);
+
+    var automationCard = card();
+    automationCard.appendChild(section('Automation builder', 'Create lightweight daily reminders. They run while Classic is open in this browser.'));
+    var reminderName = el('input', 'studio-shortcut-field');
+    reminderName.placeholder = 'Reminder name';
+    reminderName.maxLength = 60;
+    var reminderTime = el('input', 'studio-shortcut-field');
+    reminderTime.type = 'time';
+    reminderTime.setAttribute('aria-label', 'Reminder time');
+    var reminderText = el('textarea', 'studio-shortcut-prompt');
+    reminderText.rows = 2;
+    reminderText.placeholder = 'What should Classic remind you to do?';
+    automationCard.appendChild(reminderName);
+    automationCard.appendChild(reminderTime);
+    automationCard.appendChild(reminderText);
+    automationCard.appendChild(button('Save daily reminder', function () {
+      if (!reminderName.value.trim() || !reminderTime.value || !reminderText.value.trim()) {
+        C.toast('Complete the reminder name, time and message.');
+        return;
+      }
+      var reminders = C.load('studioReminders', []);
+      if (!Array.isArray(reminders)) reminders = [];
+      reminders.unshift({ id: 'rem' + Date.now().toString(36), name: reminderName.value.trim(), time: reminderTime.value, message: reminderText.value.trim(), enabled: true });
+      C.save('studioReminders', reminders.slice(0, 20));
+      Studio.renderShortcuts(host);
+      C.toast('Daily reminder saved');
+    }, 'btn'));
+    var reminders = C.load('studioReminders', []);
+    if (!Array.isArray(reminders)) reminders = [];
+    reminders.forEach(function (reminder) {
+      var row = el('div', 'studio-version-row');
+      var copy = el('div');
+      copy.appendChild(el('b', '', reminder.time + ' · ' + reminder.name));
+      copy.appendChild(el('small', '', reminder.message));
+      row.appendChild(copy);
+      row.appendChild(button('Delete', function () {
+        C.save('studioReminders', reminders.filter(function (item) { return item.id !== reminder.id; }));
+        Studio.renderShortcuts(host);
+      }, 'studio-text-button'));
+      automationCard.appendChild(row);
+    });
+    automationCard.appendChild(el('p', 'mini', 'For reliable reminders, keep this page open and allow notifications. iOS may pause background web apps, so browser reminders are not a guaranteed server-side scheduler.'));
+    automationCard.appendChild(button('Enable notifications', function () {
+      if (!('Notification' in window)) { C.toast('Notifications are not available in this browser.'); return; }
+      Notification.requestPermission().then(function (permission) { C.toast('Notification permission: ' + permission); });
+    }, 'btn ghost'));
+    root.appendChild(automationCard);
+    host.appendChild(root);
+  };
+
+  function startReminderClock() {
+    if (Studio._reminderTimer) return;
+    Studio._reminderTimer = setInterval(function () {
+      if (document.hidden) return;
+      var now = new Date();
+      var time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      var day = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      var reminders = C.load('studioReminders', []);
+      if (!Array.isArray(reminders)) return;
+      var changed = false;
+      reminders.forEach(function (item) {
+        if (!item.enabled || item.time !== time || item.lastFired === day) return;
+        item.lastFired = day;
+        changed = true;
+        if ('Notification' in window && Notification.permission === 'granted') new Notification(item.name, { body: item.message });
+        else C.toast('Reminder: ' + item.name);
+      });
+      if (changed) C.save('studioReminders', reminders);
+    }, 30000);
+  }
+  startReminderClock();
 
   Studio.renderWorkflows = function (host) {
     if (!host) return;
