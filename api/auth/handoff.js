@@ -85,6 +85,12 @@ module.exports = async function handoff(req, res) {
         return json(res, 401, { error: 'The current account session could not be safely connected. Sign in again and retry.' });
       }
 
+      // Keep at most one active pairing code per account. Creating a replacement
+      // rotates the refresh token, so an older pending code must not survive.
+      for (const [oldCode, oldEntry] of pending) {
+        if (oldEntry.user_id === account.id) pending.delete(oldCode);
+      }
+
       let code = '';
       do { code = crypto.randomBytes(8).toString('hex').toUpperCase(); }
       while (pending.has(code));
