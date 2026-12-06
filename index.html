@@ -15,7 +15,7 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261208-homeonly-4">
+<link rel="stylesheet" href="assets/classic.css?v=20261206-command-center-1">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -31,7 +31,7 @@
   <div class="intro-inner">
     <img class="intro-logo" src="favicon.png" alt="Classic">
     <div class="intro-a" id="introA">Hello</div>
-    <div class="intro-b" id="introB">What should we build?</div>
+    <div class="intro-b" id="introB">From idea to something real.</div>
     <div class="intro-bar"><i></i></div>
   </div>
 </div>
@@ -49,7 +49,7 @@
     <div class="logo" title="Classic" aria-hidden="true"><i></i></div>
     <nav class="nav" id="nav">
       <button class="railbtn" data-act="menu" title="Menu" aria-label="Menu">
-        <span class="ic" data-ic="grid"></span><span class="rl">Menu</span>
+        <span class="ic" data-ic="list"></span><span class="rl">Categories</span>
       </button>
       <button class="railbtn on" data-view="chat" title="Chat">
         <span class="ic" data-ic="chat"></span><span class="rl">Chat</span>
@@ -261,32 +261,30 @@
 <div class="onboard" id="onboard">
   <div class="onwrap">
     <div class="onlogo"><div class="orb big" id="onOrb"></div></div>
+    <div class="on-kicker mono">A WORKSPACE THAT BUILDS</div>
     <h1 class="wordmark">CLASSIC</h1>
-    <p class="tagline">One AI. Real tools. It builds websites, games, Discord bots — anything you can describe.</p>
+    <p class="tagline">Turn an idea into something real. Build websites, games, tools and Discord bots — then work on them here.</p>
 
-    <div class="ongrid">
-      <div class="oncard">
-        <div class="sectlabel mono">01 — CONNECT A BRAIN</div>
-        <div class="provs" id="onProv"></div>
-        <label class="fl">API key <span class="mono dim" id="keyHint">stays in this browser</span></label>
-        <input id="onKey" type="password" placeholder="paste your key" autocomplete="off" spellcheck="false">
-        <label class="fl">Model</label>
-        <select id="onModel"></select>
-        <p class="mini mono" id="onNote"></p>
+    <div class="oncard on-connect-card">
+      <div class="sectlabel mono">GET STARTED</div>
+      <h2>Connect your AI.</h2>
+      <p class="on-intro-copy">Choose your provider and paste its API key. That’s the only setup you need to start chatting.</p>
+
+      <label class="fl" for="onProviderSelect">AI provider</label>
+      <select id="onProviderSelect"></select>
+
+      <label class="fl" id="onKeyLabel" for="onKey">API key</label>
+      <input id="onKey" type="password" placeholder="Paste your API key" autocomplete="off" spellcheck="false">
+      <div class="on-key-row">
+        <span class="mini mono" id="keyHint">Stored only in this browser</span>
+        <a id="onKeyLink" class="on-key-link" href="#" target="_blank" rel="noopener noreferrer">Get an API key</a>
       </div>
-      <div class="oncard">
-        <div class="sectlabel mono">02 — WHAT TO EXPECT</div>
-        <ul class="onlist">
-          <li><b>It builds files, not just chat.</b> Classic writes into the Workspace and runs it live.</li>
-          <li><b>It calls real tools.</b> Web fetch, search, image generation, and any MCP server you add.</li>
-          <li><b>It remembers you.</b> Facts and lessons live in your browser only.</li>
-          <li><b>Your key is yours.</b> It never leaves this device except to talk to the model.</li>
-        </ul>
-      </div>
+      <select id="onModel" class="hide" aria-hidden="true" tabindex="-1"></select>
+
+      <button class="btn wide" id="onGo">Connect and continue<span class="ic" data-ic="arrow"></span></button>
+      <p class="mini mono center on-skip">No key yet? <button class="linky" id="onSkip">Explore Classic first</button></p>
+      <p class="on-security-note">Your API key stays in this browser. Model providers may apply usage limits or charges; check their terms before using paid models.</p>
     </div>
-
-    <button class="btn wide" id="onGo">Enter Classic<span class="ic" data-ic="arrow"></span></button>
-    <p class="mini mono center">or <button class="linky" id="onSkip">look around without connecting a model</button> — you can connect an AI provider later in Setup.</p>
   </div>
 </div>
 
@@ -295,16 +293,16 @@
 <input type="file" id="file" multiple hidden
   accept="image/*,.txt,.md,.js,.mjs,.ts,.tsx,.jsx,.json,.html,.css,.py,.rb,.go,.rs,.java,.c,.cpp,.h,.cs,.php,.sh,.sql,.xml,.yml,.yaml,.toml,.env,.csv">
 
-<script src="assets/core.js?v=20261207-home-4"></script>
-<script src="assets/providers.js?v=20261206-gemini-schema-1"></script>
-<script src="assets/tools.js?v=20261207-home-4"></script>
-<script src="assets/workspace.js?v=20261208-shell-1"></script>
-<script src="assets/home.js?v=20261208-shell-1"></script>
-<script src="assets/app.js?v=20261208-homeonly-2"></script>
-<script src="assets/shell.js?v=20261208-homeonly-3"></script>
-<script src="assets/plus.js?v=20261208-menu-2"></script>
+<script src="assets/core.js?v=20261206-command-center-1"></script>
+<script src="assets/providers.js?v=20261206-command-center-1"></script>
+<script src="assets/tools.js?v=20261206-command-center-1"></script>
+<script src="assets/workspace.js?v=20261206-command-center-1"></script>
+<script src="assets/home.js?v=20261206-command-center-1"></script>
+<script src="assets/app.js?v=20261206-command-center-1"></script>
+<script src="assets/shell.js?v=20261206-command-center-1"></script>
+<script src="assets/plus.js?v=20261206-command-center-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
-<script src="assets/auth.js?v=20261208-plus-5"></script>
+<script src="assets/auth.js?v=20261206-command-center-1"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');
