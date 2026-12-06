@@ -1043,3 +1043,10 @@ body.on-home #thread{padding-bottom:12px}
 
 .sheet{max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}
 .modal{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+
+
+#thread{
+  overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+}
+body.on-home #thread{padding-bottom:calc(74px + env(safe-area-inset-bottom, 0px))}
+.hx-home{padding-bottom:8px}

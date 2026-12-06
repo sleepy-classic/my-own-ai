@@ -61,9 +61,7 @@
     'Build me a landing page',
     'Make a game I can play with one thumb',
     'Build a Discord bot with slash commands',
-    'Fix a bug in my workspace files',
-    'Design a pricing page',
-    'Explain how this project works'
+    'Design a pricing page'
   ];
 
   function fill(text) {
@@ -90,7 +88,7 @@
       b.onclick = function (t) { return function () { fill(t); }; }(text);
       host.appendChild(b);
     }
-    var more = el('button', 'sg-chip sg-more', 'Ideas');
+    var more = el('button', 'sg-chip sg-more', 'All prompts');
     more.type = 'button';
     more.onclick = openPrompts;
     host.appendChild(more);
