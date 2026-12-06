@@ -128,7 +128,7 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relati
 .chip.on{background:var(--grad);color:var(--on-a);border-color:transparent;font-weight:650}
 .chip.mono{font:500 11px/1 var(--mono)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-#modelChip{max-width:44vw;overflow:hidden;text-overflow:ellipsis}
+#modelChip{display:inline-block;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
 
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border:0;
