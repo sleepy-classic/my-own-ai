@@ -152,10 +152,15 @@
   function projects() {
     var map = {};
     list().forEach(function (t) {
-      var k = t.project || 'Personal';
-      map[k] = map[k] || { name: k, threads: 0, updated: 0 };
-      map[k].threads++;
-      if ((t.updated || 0) > map[k].updated) map[k].updated = t.updated || 0;
+      var name = String(t.project || '').trim();
+      if (!name) return;
+      if (!map[name]) map[name] = { name: name, threads: 0, updated: 0, lastId: '', lastTitle: '' };
+      map[name].threads++;
+      if ((t.updated || 0) >= map[name].updated) {
+        map[name].updated = t.updated || 0;
+        map[name].lastId = t.id;
+        map[name].lastTitle = t.title || 'New chat';
+      }
     });
     return Object.keys(map).map(function (k) { return map[k]; })
       .sort(function (a, b) { return b.updated - a.updated; });
@@ -246,6 +251,23 @@
     hero.appendChild(el('p', 'hx-sub-line', g.b));
     wrap.appendChild(hero);
 
+    var continuation = continueCard();
+    if (continuation) wrap.appendChild(continuation);
+
+    var homeActions = el('div', 'hx-home-actions');
+    var newChat = el('button', 'btn', 'New chat');
+    newChat.type = 'button';
+    newChat.onclick = function () { newThread(''); };
+    var newProject = el('button', 'btn ghost', 'New project');
+    newProject.type = 'button';
+    newProject.onclick = function () {
+      var name = prompt('Name your project');
+      if (name && name.trim()) newThread(name.trim());
+    };
+    homeActions.appendChild(newChat);
+    homeActions.appendChild(newProject);
+    wrap.appendChild(homeActions);
+
     var live = el('div', 'hx-live');
     var clockCard = el('div', 'hx-clock');
     var ring = el('div', 'hx-ring');
@@ -325,7 +347,44 @@
     });
     wrap.appendChild(start);
 
-    var recent = list().slice().sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); }).slice(0, 3);
+    var projectItems = projects();
+    var projectSection = el('div', 'hx-section');
+    var projectHead = el('div', 'hx-sec-head');
+    projectHead.appendChild(el('div', 'hx-kicker', 'YOUR PROJECTS'));
+    var allProjects = el('button', 'hx-more', 'View all');
+    allProjects.type = 'button';
+    allProjects.onclick = openProjects;
+    projectHead.appendChild(allProjects);
+    projectSection.appendChild(projectHead);
+    if (!projectItems.length) {
+      var emptyProject = el('div', 'hx-project-empty');
+      emptyProject.appendChild(el('b', null, 'No projects yet'));
+      emptyProject.appendChild(el('span', null, 'Create a project to keep its chats and files together.'));
+      var startProject = el('button', 'chip', 'Create project');
+      startProject.type = 'button';
+      startProject.onclick = function () {
+        var name = prompt('Name your project');
+        if (name && name.trim()) newThread(name.trim());
+      };
+      emptyProject.appendChild(startProject);
+      projectSection.appendChild(emptyProject);
+    } else {
+      projectItems.slice(0, 3).forEach(function (project) {
+        var row = el('button', 'hx-project-row');
+        row.type = 'button';
+        row.appendChild(el('span', 'hx-project-mark', 'P'));
+        var copy = el('span', 'hx-project-copy');
+        copy.appendChild(el('b', null, project.name));
+        copy.appendChild(el('small', null, project.threads + (project.threads === 1 ? ' chat' : ' chats') + ' · ' + project.lastTitle));
+        row.appendChild(copy);
+        row.appendChild(el('span', 'hx-c-arrow', '›'));
+        row.onclick = function () { if (project.lastId) switchTo(project.lastId); };
+        projectSection.appendChild(row);
+      });
+    }
+    wrap.appendChild(projectSection);
+
+    var recent = list().slice().sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); }).slice(0, 5);
     if (recent.length) {
       var sec = el('div', 'hx-section');
       var head = el('div', 'hx-sec-head');
@@ -359,28 +418,88 @@
 
   function renderThreads() {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(el('h3', null, 'Chats'));
-    sheet.appendChild(el('p', 'sd', 'Every conversation is saved in this browser. Start a new one any time.'));
+    sheet.appendChild(el('h3', null, 'Chats & threads'));
+    sheet.appendChild(el('p', 'sd', 'Your conversations are saved in this browser. Search them or start a new one.'));
+    var search = el('input', 'hx-list-search');
+    search.type = 'search';
+    search.placeholder = 'Search chats or project names…';
+    sheet.appendChild(search);
     var a = list().slice().sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); });
     var cur = activeId();
+    var rows = [];
     if (!a.length) sheet.appendChild(el('div', 'hx-sub', 'No chats yet.'));
     a.forEach(function (t) {
       var row = threadRow(t);
       if (t.id === cur) row.classList.add('on');
+      row.setAttribute('data-search', (t.title + ' ' + (t.project || 'Personal')).toLowerCase());
       sheet.appendChild(row);
+      rows.push(row);
     });
-    var act = el('div', 'sact');
-    var nb = el('button', 'btn', 'New chat');
-    nb.onclick = function () { C.UI.closeSheet(); newThread(S.proj || ''); };
-    var np = el('button', 'btn ghost', 'New project');
-    np.onclick = function () {
-      C.UI.closeSheet();
-      var name = prompt('Project name');
-      if (name) newThread(name.trim());
+    search.oninput = function () {
+      var q = search.value.toLowerCase().trim();
+      rows.forEach(function (row) {
+        row.hidden = q && row.getAttribute('data-search').indexOf(q) < 0;
+      });
     };
-    act.appendChild(nb); act.appendChild(np);
-    sheet.appendChild(act);
+    var actions = el('div', 'sact');
+    var newChatButton = el('button', 'btn', 'New chat');
+    newChatButton.onclick = function () { C.UI.closeSheet(); newThread(S.proj || ''); };
+    var newProjectButton = el('button', 'btn ghost', 'New project');
+    newProjectButton.onclick = function () {
+      C.UI.closeSheet();
+      var name = prompt('Name your project');
+      if (name && name.trim()) newThread(name.trim());
+    };
+    actions.appendChild(newChatButton);
+    actions.appendChild(newProjectButton);
+    sheet.appendChild(actions);
   }
+
+  function renderProjects() {
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(el('h3', null, 'Projects'));
+    sheet.appendChild(el('p', 'sd', 'Each project groups its own chats and workspace files.'));
+    var search = el('input', 'hx-list-search');
+    search.type = 'search';
+    search.placeholder = 'Search projects…';
+    sheet.appendChild(search);
+    var host = el('div', 'hx-project-list');
+    sheet.appendChild(host);
+    var items = projects();
+    function paint() {
+      host.textContent = '';
+      var q = search.value.toLowerCase().trim();
+      var visible = items.filter(function (p) {
+        return !q || (p.name + ' ' + p.lastTitle).toLowerCase().indexOf(q) >= 0;
+      });
+      if (!visible.length) host.appendChild(el('div', 'hx-project-empty', 'No matching projects.'));
+      visible.forEach(function (p) {
+        var row = el('button', 'hx-project-row');
+        row.type = 'button';
+        row.appendChild(el('span', 'hx-project-mark', 'P'));
+        var copy = el('span', 'hx-project-copy');
+        copy.appendChild(el('b', null, p.name));
+        copy.appendChild(el('small', null, p.threads + (p.threads === 1 ? ' chat' : ' chats') + ' · ' + p.lastTitle));
+        row.appendChild(copy);
+        row.appendChild(el('span', 'hx-c-arrow', '›'));
+        row.onclick = function () { if (p.lastId) switchTo(p.lastId); };
+        host.appendChild(row);
+      });
+    }
+    search.oninput = paint;
+    paint();
+    var actions = el('div', 'sact');
+    var make = el('button', 'btn', 'New project');
+    make.onclick = function () {
+      C.UI.closeSheet();
+      var name = prompt('Name your project');
+      if (name && name.trim()) newThread(name.trim());
+    };
+    actions.appendChild(make);
+    sheet.appendChild(actions);
+  }
+
+  function openProjects() { renderProjects(); }
 
   function openThreads() { renderThreads(); }
 
@@ -487,6 +606,7 @@
     newThread: newThread,
     switchTo: switchTo,
     openThreads: openThreads,
+    openProjects: openProjects,
     removeThread: removeThread,
     renameThread: renameThread,
     greeting: greeting,
