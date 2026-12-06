@@ -495,9 +495,11 @@
     if (!preview || (event.source !== preview.contentWindow && (!inline || event.source !== inline.contentWindow))) return;
     if (!event.data || !event.data.payload) return;
     if (event.data.type === 'classic:runtime-error') {
+      var firstRuntimeIssue = Studio.runtimeErrors.length === 0;
       Studio.runtimeErrors.push(event.data.payload);
       Studio.runtimeErrors = Studio.runtimeErrors.slice(-20);
       if (C.$('#buildEmpty')) C.$('#buildEmpty').textContent = 'Preview reported a runtime error. Classic can inspect it with inspect_preview_runtime.';
+      if (firstRuntimeIssue) C.toast('Preview runtime error detected');
       return;
     }
     if (event.data.type === 'classic:visual-select') editSelectedElement(event.data.payload);
