@@ -267,6 +267,95 @@
     return { text: text, calls: calls };
   }
 
+
+  /* ---------- Google Gemini Developer API (native streaming) ----------
+     Use Google's native endpoint rather than the OpenAI-compatibility shim.
+     This keeps Gemini API-key auth and function-call round-trips native. */
+  function toGoogle(turns) {
+    var out = [];
+    turns.forEach(function (t) {
+      if (t.role === 'user') {
+        var parts = [];
+        if (t.text) parts.push({ text: t.text });
+        (t.images || []).forEach(function (src) {
+          var d = C.dataUrlParts(src);
+          if (d) parts.push({ inlineData: { mimeType: d.media_type, data: d.data } });
+        });
+        if (parts.length) out.push({ role: 'user', parts: parts });
+      } else if (t.role === 'assistant') {
+        var parts = [];
+        if (t.text) parts.push({ text: t.text });
+        (t.calls || []).forEach(function (c) {
+          parts.push({ functionCall: { name: c.name, args: c.input || {} } });
+        });
+        if (parts.length) out.push({ role: 'model', parts: parts });
+      } else if (t.role === 'tool') {
+        var parts = (t.results || []).map(function (r) {
+          return {
+            functionResponse: {
+              name: r.name || r.id,
+              response: { content: String(r.content || ''), isError: !!r.isError }
+            }
+          };
+        });
+        if (parts.length) out.push({ role: 'user', parts: parts });
+      }
+    });
+    return out;
+  }
+
+  async function runGoogle(o) {
+    var cfg = C.state.cfg;
+    var key = C.keyFor(cfg);
+    if (!key) throw new Error('Add your Google Gemini API key in Setup.');
+    var model = encodeURIComponent(cfg.model);
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':streamGenerateContent?alt=sse';
+    var body = {
+      systemInstruction: { parts: [{ text: String(o.system || '') }] },
+      contents: toGoogle(o.turns),
+      generationConfig: { maxOutputTokens: Math.max(1024, Math.min(cfg.maxTokens || 16000, 32768)) }
+    };
+    if (o.tools && o.tools.length) {
+      body.tools = [{
+        functionDeclarations: o.tools.map(function (t) {
+          return { name: t.name, description: t.desc, parameters: t.schema };
+        })
+      }];
+      body.toolConfig = { functionCallingConfig: { mode: 'AUTO' } };
+    }
+
+    var text = '';
+    var calls = [];
+    var onData = function (payload) {
+      if (payload === '[DONE]') return;
+      var ev;
+      try { ev = JSON.parse(payload); } catch (e) { return; }
+      if (ev.error) throw new Error(ev.error.message || 'Google Gemini returned an error.');
+      var parts = ev.candidates && ev.candidates[0] && ev.candidates[0].content && ev.candidates[0].content.parts || [];
+      parts.forEach(function (part) {
+        if (part.text) {
+          text += part.text;
+          if (o.onText) o.onText(text);
+        }
+        if (part.functionCall && part.functionCall.name) {
+          calls.push({
+            id: 'google_' + calls.length + '_' + part.functionCall.name,
+            name: part.functionCall.name,
+            input: part.functionCall.args || {}
+          });
+        }
+      });
+    };
+
+    await sse(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body),
+      signal: o.signal
+    }, onData, o.onStatus);
+    return { text: text, calls: calls };
+  }
+
   /* ---------- OpenAI-compatible ---------- */
   async function runOpenAI(o) {
     var cfg = C.state.cfg;
@@ -514,7 +603,7 @@
       if (p === 'instant' && !C.Pollinations.connected()) {
         return Promise.reject(new Error('Connect Pollinations in Setup before sending a request. Review its spending limit before approving access.'));
       }
-      return p === 'anthropic' ? runAnthropic(o) : runOpenAI(o);
+      return p === 'anthropic' ? runAnthropic(o) : (p === 'google' ? runGoogle(o) : runOpenAI(o));
     }
   };
 })(window.C);
