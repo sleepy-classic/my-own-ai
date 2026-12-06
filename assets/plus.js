@@ -297,7 +297,8 @@
     var sheet = C.UI.openSheet();
     sheet.appendChild(el('h3', null, 'Menu'));
     sheet.appendChild(el('p', 'sd', 'Every part of Classic in one place. Pick a category.'));
-    var a = list();
+    var a = C.load('threads', []);
+    if (!Array.isArray(a)) a = [];
     var cats = [
       { g: 'START', rows: [
         { t: 'Home', s: 'greeting and widgets', a: function () { C.UI.closeSheet(); goHome(); } },
