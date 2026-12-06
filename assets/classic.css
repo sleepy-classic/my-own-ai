@@ -594,3 +594,24 @@ html.keyboard-open .app,
 
 html.keyboard-open .rail,
 .app:has(#in:focus) .rail{display:none}
+
+
+:root{
+  --wash:
+    radial-gradient(125% 62% at 50% -8%, color-mix(in srgb, var(--a1) 30%, transparent) 0%, transparent 64%),
+    radial-gradient(95% 58% at 100% 104%, color-mix(in srgb, var(--a2) 42%, transparent) 0%, transparent 68%),
+    radial-gradient(90% 44% at 0% 58%, color-mix(in srgb, var(--a1) 12%, transparent) 0%, transparent 72%),
+    var(--bg);
+}
+html[data-theme="pearl"]{
+  --wash:
+    radial-gradient(125% 62% at 50% -8%, color-mix(in srgb, var(--a1) 9%, transparent) 0%, transparent 64%),
+    radial-gradient(95% 58% at 100% 104%, color-mix(in srgb, var(--a2) 11%, transparent) 0%, transparent 68%),
+    var(--bg);
+}
+html,body{background:var(--wash)}
+.app{background:var(--wash)}
+main{background:transparent}
+.topbar,.rail,.composer-wrap{background:transparent}
+#v-chat{background:transparent}
+html[data-theme="pearl"] #v-chat{background:transparent}
