@@ -45,9 +45,21 @@ function compare(a,b){var left=a.files||{},right=b.files||{},keys={};Object.keys
 function wrapWorkspace(){
  var W=C.Workspace;if(!W||W._ccWrapped)return;W._ccWrapped=true;
  var write=W.write,remove=W.remove,clear=W.clear;
- W.write=function(path,content){var before=JSON.stringify(C.state.files||{}),r=write.apply(W,arguments);if(before!==JSON.stringify(C.state.files||{}))saveVersion('Updated '+path);return r;};
- W.remove=function(path){var r=remove.apply(W,arguments);saveVersion('Removed '+path);return r;};
- W.clear=function(){var r=clear.apply(W,arguments);saveVersion('Cleared workspace');return r;};
+ W.write=function(path,content){
+  var before=JSON.stringify(C.state.files||{});
+  if((C.state.files||{})[path]!==String(content))saveVersion('Before '+path);
+  var r=write.apply(W,arguments);
+  if(before!==JSON.stringify(C.state.files||{}))saveVersion('Updated '+path);
+  return r;
+ };
+ W.remove=function(path){
+  if(Object.prototype.hasOwnProperty.call(C.state.files||{},path))saveVersion('Before removing '+path);
+  var r=remove.apply(W,arguments);saveVersion('Removed '+path);return r;
+ };
+ W.clear=function(){
+  if(Object.keys(C.state.files||{}).length)saveVersion('Before clearing workspace');
+  var r=clear.apply(W,arguments);saveVersion('Cleared workspace');return r;
+ };
  var assemble=W.assemble;
  W.assemble=function(){var html=assemble.apply(W,arguments);var code='<script>(function(){var active=false;addEventListener("message",function(e){if(e.data&&e.data.type==="classic-edit-mode")active=!!e.data.active;});addEventListener("click",function(e){if(!active)return;var n=e.target;if(!n||!n.tagName)return;e.preventDefault();e.stopImmediatePropagation();var parts=[],x=n;while(x&&x.nodeType===1&&x!==document.body){var v=x.tagName.toLowerCase();if(x.id){v+="#"+x.id;parts.unshift(v);break;}var p=x.parentElement;if(p){var same=[].filter.call(p.children,function(s){return s.tagName===x.tagName;});if(same.length>1)v+=":nth-of-type("+(same.indexOf(x)+1)+")";}parts.unshift(v);x=p;}parent.postMessage({type:"classic-preview-selection",selector:parts.join(" > "),tag:n.tagName.toLowerCase(),text:(n.innerText||n.textContent||"").trim().slice(0,140)},"*");},true);})();<'+'/script>';return /<\/body>/i.test(html)?html.replace(/<\/body>/i,code+'</body>'):html+code;};
 }
@@ -115,8 +127,10 @@ function renderStudio(host){
    content.appendChild(el('p','cc-inline-note','Personas have different instruction sets and local memories. They use the model currently connected in Setup; they are not separate provider accounts.'));
   }else if(tab==='Research'){
    var card=el('section','cc-card');card.appendChild(el('h3','','Live web research with Firecrawl'));card.appendChild(el('p','','Firecrawl Search uses its documented POST /v2/search API. Add your own Firecrawl key; Classic does not include a shared key.'));
-   var key=el('input','cc-input');key.type='password';key.autocomplete='off';key.placeholder='fc-… Firecrawl API key';key.value=C.load('ccFirecrawlKey','');card.appendChild(key);
-   card.appendChild(btn('Save Firecrawl key',function(){C.save('ccFirecrawlKey',key.value.trim());C.toast('Firecrawl key saved locally on this device.');},'primary'));
+   var key=el('input','cc-input');key.type='password';key.autocomplete='off';key.placeholder='Optional fc-… Firecrawl API key';key.value=C.load('ccFirecrawlKey','');card.appendChild(key);
+   card.appendChild(el('p','cc-muted','Try Firecrawl without a key using its limited keyless allowance, or add your own key for your account usage and limits.'));
+   card.appendChild(btn('Enable Firecrawl search',function(){C.save('ccFirecrawlKey',key.value.trim());C.save('ccFirecrawlEnabled',true);C.toast(key.value.trim()?'Firecrawl enabled with your key.':'Firecrawl enabled in keyless mode.');},'primary'));
+   card.appendChild(btn('Use my other search provider',function(){C.save('ccFirecrawlEnabled',false);C.toast('Firecrawl disabled; Setup search provider will be used.');}));
    var query=el('input','cc-input');query.placeholder='What should Classic research?';card.appendChild(query);var out=el('pre','cc-inline-note','Search results and source URLs appear here.');out.style.whiteSpace='pre-wrap';out.style.maxHeight='420px';out.style.overflow='auto';
    var go=btn('Search with Firecrawl',async function(){if(!query.value.trim())return;go.disabled=true;out.textContent='Searching…';try{var r=await C.Tools.call('web_search',{query:query.value.trim()});out.textContent=r.content||'No results';}catch(e){out.textContent=e.message||'Search failed';}finally{go.disabled=false;}});card.appendChild(go);card.appendChild(out);content.appendChild(card);
    content.appendChild(el('p','cc-muted','Official API reference: https://docs.firecrawl.dev/features/search · A Firecrawl account/key and account credits may be needed. Plan limits can change.'));
@@ -137,7 +151,7 @@ function renderStudio(host){
  names.forEach(function(n){var b=el('button','cc-chip'+(n==='Agents'?' on':''),n);b.type='button';b.onclick=function(){show(n);};tabs.appendChild(b);});show('Agents');
 }
 var automationTimer=null;
-function startAutomationClock(){if(automationTimer)clearInterval(automationTimer);automationTimer=setInterval(function(){if(document.hidden)return;var n=new Date(),time=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),day=n.toISOString().slice(0,10);list(C.load('ccAutomations',[])).forEach(function(a){if(!a.enabled||a.time!==time||a.lastFired===day)return;a.lastFired=day;C.save('ccAutomations',list(C.load('ccAutomations',[])).map(function(x){return x.id===a.id?a:x;}));if('Notification'in window&&Notification.permission==='granted')new Notification(a.name,{body:a.message});else C.toast('Reminder: '+a.name);});},30000);}
+function startAutomationClock(){if(automationTimer)clearInterval(automationTimer);automationTimer=setInterval(function(){if(document.hidden)return;var n=new Date(),time=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),day=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');list(C.load('ccAutomations',[])).forEach(function(a){if(!a.enabled||a.time!==time||a.lastFired===day)return;a.lastFired=day;C.save('ccAutomations',list(C.load('ccAutomations',[])).map(function(x){return x.id===a.id?a:x;}));if('Notification'in window&&Notification.permission==='granted')new Notification(a.name,{body:a.message});else C.toast('Reminder: '+a.name);});},30000);}
 function instructions(){var id=activeAgent(),r=roles[id],m=memories();return ['ACTIVE SPECIALIST: '+r.name+' — '+r.tag+'. '+r.prompt,m[id]?'PRIVATE MEMORY FOR THIS SPECIALIST: '+m[id]:'','AUTONOMOUS BUILD CONTRACT: For a project request, make a concise visible plan, then continue building in the same response using workspace tools. Read the workspace first. Implement a usable first version, read changed files back, check references and syntax where tools allow, inspect the preview by reasoning from actual source, fix issues found, and only then report. Do not stop after a plan or ask the user to tap between build/test/fix stages. Do not claim a browser runtime test or crash repair unless available tools actually ran it. Save a version before a major rewrite.','QUALITY REVIEW: Use an independent verification pass after implementation. Check the code you changed, likely edge cases and mobile interactions. Separate verified results from checks that could not be run.'];}
 function renderPage(name){var map={workflows:'cc-workflows',shortcuts:'cc-shortcuts',projects:'cc-projects',studio:'cc-studio'},host=$('#'+map[name]);if(!host)return;if(name==='workflows')renderWorkflows(host);else if(name==='shortcuts')renderShortcuts(host);else if(name==='projects')renderProjects(host);else renderStudio(host);}
 var visual=false;
