@@ -54,6 +54,9 @@
       <button class="railbtn" data-view="chat" title="Chat">
         <span class="ic" data-ic="chat"></span><span class="rl">Chat</span>
       </button>
+      <button class="railbtn" data-view="shortcuts" title="Personal shortcuts">
+        <span class="ic" data-ic="spark"></span><span class="rl">Shortcuts</span>
+      </button>
       <button class="railbtn" data-view="workflows" title="Workflow Library">
         <span class="ic" data-ic="search"></span><span class="rl">Workflows</span>
       </button>
@@ -115,6 +118,11 @@
           <span>Preparing your workspace…</span>
         </div>
       </div>
+    </section>
+
+    <!-- PERSONAL SHORTCUTS -->
+    <section class="view hide" id="v-shortcuts" aria-label="Personal Shortcuts">
+      <div class="studio-scroll" id="shortcutDashboard"></div>
     </section>
 
     <!-- WORKFLOW LIBRARY -->
@@ -350,15 +358,15 @@
 <script src="assets/core.js?v=20261206-studio-cloud-1"></script>
 <script src="assets/providers.js?v=20261206-studio-cloud-1"></script>
 <script src="github-connect.js?v=20261206-github-tools-1"></script>
-<script src="assets/tools.js?v=20261206-studio-vault-3"></script>
+<script src="assets/tools.js?v=20261206-classic-full-features-1"></script>
 <script src="assets/workspace.js?v=20261206-studio-vault-3"></script>
 <script src="assets/home.js?v=20261206-command-center-1"></script>
 <script src="assets/app.js?v=20261206-studio-vault-3"></script>
 <script src="assets/shell.js?v=20261206-studio-vault-3"></script>
-<script src="assets/studio.js?v=20261206-studio-vault-3"></script>
+<script src="assets/studio.js?v=20261206-classic-full-features-1"></script>
 <script src="assets/plus.js?v=20261206-menu-bridge-4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
-<script src="assets/auth.js?v=20261206-studio-vault-3"></script>
+<script src="assets/auth.js?v=20261206-classic-full-features-1"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');
