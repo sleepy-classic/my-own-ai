@@ -176,5 +176,11 @@
     }
     window.addEventListener('pagehide',function(){if(user)cloudSync(false);});
   }
+  window.C=window.C||{};
+  C.Auth={
+    showAuth:function(mode){showAuth(mode||'login');},
+    showProfile:function(){showProfile();},
+    current:function(){return user;}
+  };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
