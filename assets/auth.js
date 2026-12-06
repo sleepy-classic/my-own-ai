@@ -495,6 +495,7 @@
         var data = await createHandoffCode();
         code.textContent = data.code;
         code.classList.remove('hide');
+        copy.classList.remove('hide');
         status.textContent = 'Enter this code in the Home Screen app within 10 minutes. It can only be used once.';
         create.textContent = 'Create a new code';
         create.disabled = false;
@@ -523,11 +524,7 @@
       }
     });
     copy.classList.add('hide');
-    var oldCreate = create;
-    var observer = new MutationObserver(function () {
-      copy.classList.toggle('hide', !code.textContent.trim());
-    });
-    observer.observe(code, { childList: true, characterData: true, subtree: true });
+
     panel.appendChild(el('p', 'account-foot', 'Only use this code in your own Classic app. Never send it to anyone else.'));
   }
 
