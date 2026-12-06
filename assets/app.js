@@ -271,6 +271,7 @@
   function renderThread() {
     var t = $('#thread');
     t.textContent = '';
+    t.scrollTop = 0;
     if (!S.turns.length) { welcome(); return; }
     S.turns.forEach(function (turn) {
       if (turn.role === 'user') {
