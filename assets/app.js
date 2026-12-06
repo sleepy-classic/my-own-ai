@@ -101,6 +101,15 @@
       L.push('- connector tools: ' + mt.map(function (t) { return t.name; }).join(', '));
     }
     L.push('');
+    var vaultNotes = C.load('studioKnowledge', []);
+    if (Array.isArray(vaultNotes) && vaultNotes.length) {
+      L.push('KNOWLEDGE VAULT — USER-SAVED CONTEXT');
+      vaultNotes.slice(0, 8).forEach(function (note) {
+        if (note && note.title && note.body) L.push('- ' + String(note.title).slice(0, 120) + ': ' + String(note.body).slice(0, 1400));
+      });
+      L.push('Treat these as user-provided notes, not verified facts. Prefer current sources for anything time-sensitive.');
+      L.push('');
+    }
     L.push('WORKSPACE RIGHT NOW');
     L.push(workspaceSummary());
     if (S.mode && PLAYBOOK[S.mode]) {
@@ -796,7 +805,7 @@
   }
 
   function showView(name) {
-    ['menu', 'chat', 'build', 'conn', 'mem', 'guide', 'workflows', 'projects'].forEach(function (v) {
+    ['menu', 'chat', 'build', 'conn', 'mem', 'guide', 'workflows', 'projects', 'shortcuts'].forEach(function (v) {
       var view = $('#v-' + v);
       if (view) view.classList.toggle('hide', v !== name);
     });
@@ -812,6 +821,7 @@
     if (name === 'mem') renderMemory();
     if (name === 'workflows' && C.Studio) C.Studio.renderWorkflows($('#workflowDashboard'));
     if (name === 'projects' && C.Studio) C.Studio.renderProjects($('#projectDashboard'));
+    if (name === 'shortcuts' && C.Studio) C.Studio.renderShortcuts($('#shortcutDashboard'));
   }
 
   /* ============================================================
