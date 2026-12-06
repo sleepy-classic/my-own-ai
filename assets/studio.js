@@ -56,7 +56,7 @@
     var state = agentState();
     state.active = id;
     C.save('studioAgents', state);
-    if (Studio.renderHome && C.Shell && C.Shell.isHome()) Studio.renderHome(C.$('#homeDashboard'));
+    if (document.body.classList.contains('on-home')) Studio.renderHome(C.$('#homeDashboard'));
     C.toast('Switched to ' + Studio.activeAgent().name);
   };
 
