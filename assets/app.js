@@ -1478,6 +1478,47 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1200);
     };
     advanced.appendChild(backup);
+
+    var githubBox = C.el('div', 'setup-github-box');
+    githubBox.appendChild(C.el('label', 'fl', 'GitHub publishing'));
+    var githubStatus = C.el('p', 'mini', 'Connect GitHub to let Classic inspect repositories and prepare pull requests on new branches. Main is not written directly.');
+    githubBox.appendChild(githubStatus);
+    var githubButton = C.el('button', 'btn ghost sm', 'Connect GitHub');
+    githubButton.type = 'button';
+    githubButton.onclick = async function () {
+      if (!window.GH) { C.toast('GitHub integration did not load. Refresh and retry.'); return; }
+      if (location.hostname === 'sleepy-classic.github.io') {
+        C.toast('Opening the secure GitHub connection on the Classic Render app.');
+        GH.login();
+        return;
+      }
+      try {
+        var connected = await GH.status();
+        if (connected) {
+          await GH.logout();
+          githubStatus.textContent = 'GitHub disconnected.';
+          githubButton.textContent = 'Connect GitHub';
+          C.toast('GitHub disconnected');
+        } else {
+          GH.login();
+        }
+      } catch (error) {
+        C.toast('GitHub connection failed: ' + (error.message || 'unknown error'));
+      }
+    };
+    githubBox.appendChild(githubButton);
+    if (location.hostname === 'sleepy-classic.github.io') {
+      githubStatus.textContent = 'For secure publishing, connect from the Classic Render app. The iPhone Home Screen app will open it when you tap Connect.';
+      githubButton.textContent = 'Continue on Render';
+    } else if (window.GH) {
+      GH.status().then(function (connected) {
+        githubStatus.textContent = connected
+          ? 'Connected as ' + (GH.user.login || 'GitHub user') + '. Classic can prepare reviewable pull requests.'
+          : 'Not connected. Your GitHub token stays in an encrypted, HttpOnly server cookie.';
+        githubButton.textContent = connected ? 'Disconnect GitHub' : 'Connect GitHub';
+      }).catch(function () {});
+    }
+    advanced.appendChild(githubBox);
     sheet.appendChild(advanced);
 
     var actions = C.el('div', 'sact');
