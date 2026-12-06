@@ -104,7 +104,18 @@ function renderProjects(host){
  toolbar.appendChild(btn('New project',function(){var n=prompt('Name your project');if(n&&n.trim())C.Shell.newThread(n.trim());},'primary'));
  toolbar.appendChild(btn('Save current version',function(){var v=saveVersion('Manual checkpoint');C.toast(v?'Version saved':'Version could not be saved');renderProjects(host);}));
  toolbar.appendChild(btn('Open workspace',function(){C.UI.showView('build');}));body.appendChild(toolbar);
- var ps=projects(),grid=el('div','cc-grid');ps.forEach(function(p){var c=el('article','cc-card');c.appendChild(thumb(p.name));c.appendChild(el('h3','',p.name));c.appendChild(el('p','',(p.threads||1)+' conversations · '+(p.lastTitle||'No messages yet')));c.appendChild(btn('Open project',function(){if(p.lastId)C.Shell.switchTo(p.lastId);},'primary'));grid.appendChild(c);});
+ var ps=projects(),grid=el('div','cc-grid');ps.forEach(function(p){
+  var c=el('article','cc-card');c.appendChild(thumb(p.name));c.appendChild(el('h3','',p.name));
+  c.appendChild(el('p','',(p.threads||1)+' conversations · '+(p.lastTitle||'No messages yet')));
+  c.appendChild(btn('Open project',function(){if(p.lastId)C.Shell.switchTo(p.lastId);},'primary'));
+  var thread=list(C.load('threads',[])).filter(function(t){return t.id===p.lastId;})[0];
+  var previewFiles=thread&&thread.files?Object.keys(thread.files).filter(function(path){return /\.html?$/i.test(path);}):[];
+  if(previewFiles.length)c.appendChild(btn('Play / preview',function(){
+   C.Shell.switchTo(p.lastId);
+   setTimeout(function(){C.UI.showView('build');},120);
+  }));
+  grid.appendChild(c);
+ });
  if(!ps.length)body.appendChild(el('div','cc-empty','Your project library is empty. Start a new project to create your first game or app.'));else body.appendChild(grid);
  var history=section(body,'Version history'),listHost=el('div','cc-version-list'),all=versions();all.forEach(function(v,i){var row=el('div','cc-version');row.appendChild(el('strong','',v.label));row.appendChild(el('small','',v.project+' · '+new Date(v.createdAt).toLocaleString()+' · '+Object.keys(v.files||{}).length+' files'));var acts=el('div','cc-card-actions');acts.appendChild(btn('Restore',function(){restore(v.id);},'primary'));if(i<all.length-1)acts.appendChild(btn('Compare with previous',function(){compare(v,all[i+1]);}));row.appendChild(acts);listHost.appendChild(row);});if(!all.length)listHost.appendChild(el('div','cc-empty','No snapshots yet. Save a version or let Classic create one when it changes files.'));history.appendChild(listHost);
  var publish=section(body,'Publish or share'),box=el('div','cc-card');box.appendChild(el('h3','','Send your project to GitHub'));box.appendChild(el('p','','Connect GitHub, choose a repository and Classic prepares a reviewable pull request on a new branch. Publishing through GitHub Pages happens after that change is merged and deployed.'));box.appendChild(btn('Publish workspace to GitHub',publishGithub,'primary'));publish.appendChild(box);
