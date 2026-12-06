@@ -1,0 +1,495 @@
+/* ============================================================
+   classic / studio — command centre, shortcuts, projects, roles
+   ============================================================ */
+(function (C) {
+  'use strict';
+
+  var S = C.state;
+  var Studio = C.Studio = { visualEditEnabled: !!C.load('visualEditEnabled', false) };
+  var DEFAULT_SHORTCUTS = ['website', 'game', 'research', 'bot'];
+  var ROLES = [
+    { id: 'coder', name: 'Coder', label: 'BUILD / DEBUG', desc: 'Plans architecture, writes files and verifies changes.', prompt: 'You are Coder, a practical senior software engineer. Prefer working code, small diffs, clear architecture, tests and truthful verification.' },
+    { id: 'tutor', name: 'Tutor', label: 'LEARN / EXPLAIN', desc: 'Teaches step by step and explains the reasoning.', prompt: 'You are Tutor, a patient technical teacher. Explain concepts in plain language, break difficult work into manageable steps, and help the user learn instead of hiding every decision.' },
+    { id: 'companion', name: 'Companion', label: 'IDEAS / SUPPORT', desc: 'A thoughtful creative partner for ideas and planning.', prompt: 'You are Companion, a thoughtful and grounded creative partner. Help explore ideas, make useful plans, and keep momentum without empty praise or pretending to be human.' }
+  ];
+
+  function el(tag, cls, value) { return C.el(tag, cls, value); }
+  function button(label, fn, cls) {
+    var b = el('button', cls || 'btn ghost sm', label);
+    b.type = 'button';
+    b.onclick = fn;
+    return b;
+  }
+  function section(title, note) {
+    var head = el('div', 'studio-section-head');
+    var left = el('div');
+    left.appendChild(el('h2', '', title));
+    if (note) left.appendChild(el('p', '', note));
+    head.appendChild(left);
+    return head;
+  }
+  function card(cls) { return el('section', 'studio-card' + (cls ? ' ' + cls : '')); }
+  function formatDate(ts) {
+    try { return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); }
+    catch (e) { return 'Recently'; }
+  }
+  function agentState() {
+    var state = C.load('studioAgents', {});
+    if (!state || typeof state !== 'object') state = {};
+    state.active = ROLES.some(function (role) { return role.id === state.active; }) ? state.active : 'coder';
+    state.memories = state.memories && typeof state.memories === 'object' ? state.memories : {};
+    return state;
+  }
+  Studio.activeAgent = function () {
+    var state = agentState();
+    return ROLES.filter(function (role) { return role.id === state.active; })[0] || ROLES[0];
+  };
+  Studio.agentPrompt = function () {
+    var state = agentState();
+    var role = Studio.activeAgent();
+    var memory = String(state.memories[role.id] || '').trim();
+    return role.prompt + (memory ? '\nPrivate notes saved for this role:\n' + memory : '') +
+      '\nThis role has separate saved notes. The currently selected provider/model remains the shared inference engine unless the user changes it in Setup.';
+  };
+  Studio.setAgent = function (id) {
+    if (!ROLES.some(function (role) { return role.id === id; })) return;
+    var state = agentState();
+    state.active = id;
+    C.save('studioAgents', state);
+    if (Studio.renderHome && C.Shell && C.Shell.isHome()) Studio.renderHome(C.$('#homeDashboard'));
+    C.toast('Switched to ' + Studio.activeAgent().name);
+  };
+
+  function projectList() {
+    var rows = C.load('studioProjects', []);
+    return Array.isArray(rows) ? rows : [];
+  }
+  Studio.recordProject = function () {
+    var files = S.files || {};
+    if (!Object.keys(files).length) return null;
+    var name = String(S.proj || 'Untitled project').trim() || 'Untitled project';
+    var rows = projectList();
+    var existing = rows.filter(function (row) { return row.name === name; })[0];
+    var kind = Object.keys(files).some(function (p) { return /(^|\/)game\.js$/i.test(p); }) ? 'game' :
+      Object.keys(files).some(function (p) { return /discord/i.test(p) || p === 'package.json' && /discord\.js/.test(files[p] || ''); }) ? 'bot' : 'app';
+    var item = {
+      id: existing ? existing.id : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      name: name,
+      kind: kind,
+      files: JSON.parse(JSON.stringify(files)),
+      updated: Date.now(),
+      fileCount: Object.keys(files).length,
+      thumbnail: kind === 'game' ? 'GAME' : kind === 'bot' ? 'BOT' : 'APP'
+    };
+    rows = [item].concat(rows.filter(function (row) { return row.id !== item.id; })).slice(0, 40);
+    C.save('studioProjects', rows);
+    return item;
+  };
+
+  function openProject(project) {
+    if (!project || !project.files) return;
+    S.proj = project.name || 'Untitled project';
+    S.files = JSON.parse(JSON.stringify(project.files));
+    C.persist();
+    if (C.onFilesChanged) C.onFilesChanged();
+    C.UI.showView('build');
+    C.UI.refreshPreview();
+  }
+  function saveCurrentProject() {
+    if (!Object.keys(S.files || {}).length) {
+      C.toast('Build something in Studio first.');
+      return;
+    }
+    var name = prompt('Save this project as', S.proj || 'My project');
+    if (!name || !name.trim()) return;
+    S.proj = name.trim();
+    C.persist();
+    var saved = Studio.recordProject();
+    C.toast(saved ? 'Saved to your project library' : 'Could not save this project');
+    if (C.UI && C.UI.showView) C.UI.showView('projects');
+  }
+
+  function runWorkflow(id) {
+    if (C.Shell && C.Shell.runWorkflow) C.Shell.runWorkflow(id);
+    else C.toast('This workflow is unavailable right now.');
+  }
+  function shortcuts() {
+    var saved = C.load('studioShortcuts', null);
+    if (!Array.isArray(saved)) saved = DEFAULT_SHORTCUTS.slice();
+    var all = C.Shell && C.Shell.workflows ? C.Shell.workflows() : [];
+    return saved.map(function (id) { return all.filter(function (item) { return item.id === id; })[0]; }).filter(Boolean).slice(0, 8);
+  }
+  function editShortcuts() {
+    var workflows = C.Shell && C.Shell.workflows ? C.Shell.workflows() : [];
+    var saved = C.load('studioShortcuts', null);
+    if (!Array.isArray(saved)) saved = DEFAULT_SHORTCUTS.slice();
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(el('h3', '', 'Personal shortcuts'));
+    sheet.appendChild(el('p', 'sd', 'Pick up to eight workflows. They become your one-tap actions on the Command Centre.'));
+    var search = el('input');
+    search.type = 'search';
+    search.placeholder = 'Search workflows…';
+    search.setAttribute('aria-label', 'Search workflows');
+    sheet.appendChild(search);
+    var list = el('div', 'studio-shortcut-picker');
+    sheet.appendChild(list);
+    function paint() {
+      list.textContent = '';
+      var q = search.value.toLowerCase().trim();
+      workflows.filter(function (item) { return !q || (item.title + ' ' + item.note + ' ' + item.group).toLowerCase().indexOf(q) >= 0; })
+        .slice(0, 45).forEach(function (item) {
+          var row = el('label', 'studio-picker-row');
+          var input = el('input');
+          input.type = 'checkbox';
+          input.checked = saved.indexOf(item.id) >= 0;
+          input.onchange = function () {
+            if (input.checked) {
+              if (saved.length >= 8) { input.checked = false; C.toast('You can pin up to eight shortcuts.'); return; }
+              saved.push(item.id);
+            } else saved = saved.filter(function (id) { return id !== item.id; });
+          };
+          row.appendChild(input);
+          var copy = el('span', '');
+          copy.appendChild(el('b', '', item.title));
+          copy.appendChild(el('small', '', item.note));
+          row.appendChild(copy);
+          list.appendChild(row);
+        });
+    }
+    search.oninput = paint;
+    paint();
+    var actions = el('div', 'sact');
+    actions.appendChild(button('Save shortcuts', function () {
+      C.save('studioShortcuts', saved);
+      C.UI.closeSheet();
+      Studio.renderHome(C.$('#homeDashboard'));
+      C.toast('Shortcuts updated');
+    }, 'btn'));
+    actions.appendChild(button('Cancel', C.UI.closeSheet, 'btn ghost'));
+    sheet.appendChild(actions);
+  }
+
+  function editAgentMemories() {
+    var state = agentState();
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(el('h3', '', 'AI role memories'));
+    sheet.appendChild(el('p', 'sd', 'Each role keeps its own notes in this browser. The selected model is shared across roles.'));
+    var fields = {};
+    ROLES.forEach(function (role) {
+      sheet.appendChild(el('label', 'fl', role.name + ' memory'));
+      var area = el('textarea');
+      area.rows = 3;
+      area.value = String(state.memories[role.id] || '');
+      area.placeholder = 'Notes this role should remember…';
+      fields[role.id] = area;
+      sheet.appendChild(area);
+    });
+    var actions = el('div', 'sact');
+    actions.appendChild(button('Save memories', function () {
+      ROLES.forEach(function (role) { state.memories[role.id] = fields[role.id].value.slice(0, 5000); });
+      C.save('studioAgents', state);
+      C.UI.closeSheet();
+      C.toast('Role memories saved on this device');
+    }, 'btn'));
+    actions.appendChild(button('Cancel', C.UI.closeSheet, 'btn ghost'));
+    sheet.appendChild(actions);
+  }
+
+  function dailyBriefing() {
+    var today = new Date();
+    var day = Math.floor(new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() / 86400000);
+    var challenges = [
+      'Turn one rough idea into a playable prototype.',
+      'Give one existing project a clear finishing touch.',
+      'Build a small feature and test it on your phone.',
+      'Research one idea and save the best sources.',
+      'Clean up one project so someone else can understand it.'
+    ];
+    var tips = [
+      'Start with the smallest version you can actually test.',
+      'Save a version before making a risky change.',
+      'Check the mobile preview before calling a screen finished.',
+      'Ask the AI to run its workspace checks after file changes.',
+      'Keep API keys out of project files and public repositories.'
+    ];
+    return { challenge: challenges[day % challenges.length], tip: tips[(day + 2) % tips.length] };
+  }
+
+  function startBuild() {
+    C.Shell.newThread(S.proj || '');
+    C.UI.showView('chat');
+    var input = C.$('#in');
+    if (input) {
+      input.value = 'Help me build a complete project. Start with a short plan, then create the actual files, run the workspace checks, fix issues you can verify, and summarize what passed.';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    }
+  }
+
+  Studio.renderHome = function (host) {
+    if (!host) return;
+    host.textContent = '';
+    var root = el('div', 'studio-home');
+    var now = new Date();
+    var hour = now.getHours();
+    var hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    var greeting = el('header', 'studio-welcome');
+    var copy = el('div');
+    copy.appendChild(el('span', 'studio-kicker', 'CLASSIC / COMMAND CENTRE'));
+    copy.appendChild(el('h1', '', hello + '.'));
+    copy.appendChild(el('p', '', 'Your next build, saved projects and AI team — in one focused space.'));
+    greeting.appendChild(copy);
+    var topActions = el('div', 'studio-welcome-actions');
+    topActions.appendChild(button('Start a build', startBuild, 'btn'));
+    topActions.appendChild(button('Open Studio', function () { C.UI.showView('build'); }, 'btn ghost'));
+    greeting.appendChild(topActions);
+    root.appendChild(greeting);
+
+    var briefing = dailyBriefing();
+    var hero = card('studio-hero');
+    var heroMain = el('div', 'studio-hero-main');
+    heroMain.appendChild(el('span', 'studio-kicker', 'TODAY / YOUR DAILY BRIEFING'));
+    heroMain.appendChild(el('h2', '', 'Make progress you can show.'));
+    heroMain.appendChild(el('p', '', 'A small, finished step is more useful than ten half-started ideas.'));
+    hero.appendChild(heroMain);
+    var briefGrid = el('div', 'studio-brief-grid');
+    var challenge = el('div', 'studio-brief-item');
+    challenge.appendChild(el('span', 'studio-muted-label', 'TODAY’S CHALLENGE'));
+    challenge.appendChild(el('b', '', briefing.challenge));
+    var tip = el('div', 'studio-brief-item');
+    tip.appendChild(el('span', 'studio-muted-label', 'ONE USEFUL TIP'));
+    tip.appendChild(el('b', '', briefing.tip));
+    briefGrid.appendChild(challenge); briefGrid.appendChild(tip); hero.appendChild(briefGrid);
+    root.appendChild(hero);
+
+    var shortcutCard = card();
+    var shortcutHead = section('Your shortcuts', 'Pin the actions you use most. The full workflow catalogue lives elsewhere.');
+    shortcutHead.appendChild(button('Edit shortcuts', editShortcuts, 'btn ghost sm'));
+    shortcutCard.appendChild(shortcutHead);
+    var shortcutGrid = el('div', 'studio-shortcut-grid');
+    var picks = shortcuts();
+    if (!picks.length) shortcutGrid.appendChild(el('p', 'studio-empty', 'No shortcuts yet. Add a few workflows to make this area yours.'));
+    picks.forEach(function (item) {
+      var tile = el('button', 'studio-shortcut');
+      tile.type = 'button';
+      tile.appendChild(el('span', 'studio-shortcut-icon', item.icon === 'game' ? '◈' : item.icon === 'globe' ? '◎' : item.icon === 'search' ? '⌕' : '✦'));
+      tile.appendChild(el('b', '', item.title));
+      tile.appendChild(el('small', '', item.note));
+      tile.onclick = function () { runWorkflow(item.id); };
+      shortcutGrid.appendChild(tile);
+    });
+    shortcutCard.appendChild(shortcutGrid);
+    root.appendChild(shortcutCard);
+
+    var projects = projectList();
+    var projCard = card();
+    var projHead = section('Your project library', 'Games and apps saved automatically as you build.');
+    projHead.appendChild(button('All projects', function () { C.UI.showView('projects'); }, 'btn ghost sm'));
+    projCard.appendChild(projHead);
+    if (Object.keys(S.files || {}).length) {
+      var saveLine = el('div', 'studio-current-build');
+      saveLine.appendChild(el('span', '', (S.proj || 'Current workspace') + ' · ' + Object.keys(S.files).length + ' files'));
+      saveLine.appendChild(button('Save current build', saveCurrentProject, 'btn ghost sm'));
+      projCard.appendChild(saveLine);
+    }
+    var projGrid = el('div', 'studio-project-grid');
+    projects.slice(0, 3).forEach(function (project) { projGrid.appendChild(projectTile(project, true)); });
+    if (!projects.length) projGrid.appendChild(el('p', 'studio-empty', 'Your saved projects will appear here as soon as you build something.'));
+    projCard.appendChild(projGrid);
+    root.appendChild(projCard);
+
+    var agentCard = card('studio-agent-card');
+    var active = Studio.activeAgent();
+    var agentHead = section('Your AI team', 'Separate roles and private notes; one shared connected model.');
+    agentHead.appendChild(button('Edit role memories', editAgentMemories, 'btn ghost sm'));
+    agentCard.appendChild(agentHead);
+    var roleGrid = el('div', 'studio-role-grid');
+    ROLES.forEach(function (role) {
+      var tile = el('button', 'studio-role' + (role.id === active.id ? ' is-active' : ''));
+      tile.type = 'button';
+      tile.appendChild(el('span', 'studio-muted-label', role.label));
+      tile.appendChild(el('b', '', role.name));
+      tile.appendChild(el('small', '', role.desc));
+      tile.setAttribute('aria-pressed', role.id === active.id ? 'true' : 'false');
+      tile.onclick = function () { Studio.setAgent(role.id); };
+      roleGrid.appendChild(tile);
+    });
+    agentCard.appendChild(roleGrid);
+    root.appendChild(agentCard);
+
+    var activity = card('studio-activity');
+    var aHead = section('Pick up where you left off', 'Your conversation history stays available.');
+    aHead.appendChild(button('All chats', function () { C.Shell.openThreads(); }, 'btn ghost sm'));
+    activity.appendChild(aHead);
+    var conversations = C.load('threads', []);
+    if (!Array.isArray(conversations)) conversations = [];
+    conversations.slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); }).filter(function (t) { return (t.turns || []).length; }).slice(0, 3).forEach(function (thread) {
+      var row = button('', function () { C.Shell.switchTo(thread.id); }, 'studio-activity-row');
+      row.appendChild(el('b', '', thread.title || 'Untitled chat'));
+      row.appendChild(el('small', '', (thread.project || 'Personal') + ' · ' + formatDate(thread.updated || Date.now())));
+      row.appendChild(el('span', '', '↗'));
+      activity.appendChild(row);
+    });
+    if (!activity.querySelector('.studio-activity-row')) activity.appendChild(el('p', 'studio-empty', 'No conversations yet. Start a build to begin.'));
+    root.appendChild(activity);
+    host.appendChild(root);
+  };
+
+  function projectTile(project, compact) {
+    var tile = el('article', 'studio-project-tile');
+    var thumb = el('div', 'studio-project-thumb ' + (project.kind || 'app'));
+    thumb.appendChild(el('span', '', project.thumbnail || String(project.kind || 'APP').toUpperCase()));
+    thumb.appendChild(el('i', '', project.fileCount + ' FILES'));
+    tile.appendChild(thumb);
+    var title = el('b', 'studio-project-name', project.name);
+    tile.appendChild(title);
+    tile.appendChild(el('small', 'studio-project-meta', 'Updated ' + formatDate(project.updated)));
+    var actions = el('div', 'studio-project-actions');
+    actions.appendChild(button(compact ? 'Open' : 'Open in Studio', function () { openProject(project); }, 'btn ghost sm'));
+    if (project.kind === 'game') actions.appendChild(button('Play', function () { openProject(project); }, 'btn sm'));
+    actions.appendChild(button('History', function () { showHistory(project.name); }, 'studio-text-button'));
+    tile.appendChild(actions);
+    return tile;
+  }
+
+  function showHistory(projectName) {
+    var versions = C.Workspace.versions(projectName).slice().reverse();
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(el('h3', '', 'Version history · ' + projectName));
+    sheet.appendChild(el('p', 'sd', 'Each saved checkpoint can be compared with the current workspace or restored.'));
+    if (!versions.length) sheet.appendChild(el('p', 'studio-empty', 'No version snapshots have been recorded for this project yet.'));
+    versions.slice(0, 18).forEach(function (version) {
+      var row = el('div', 'studio-version-row');
+      var copy = el('div');
+      copy.appendChild(el('b', '', version.label));
+      copy.appendChild(el('small', '', new Date(version.at).toLocaleString()));
+      row.appendChild(copy);
+      row.appendChild(button('Compare', function () {
+        var current = S.files || {};
+        var currentName = S.proj;
+        var project = projectList().filter(function (p) { return p.name === projectName; })[0];
+        if (project) S.files = JSON.parse(JSON.stringify(project.files || {}));
+        var diff = C.Workspace.compareVersion(version.id, projectName);
+        S.files = current;
+        S.proj = currentName;
+        var detail = C.UI.openSheet();
+        detail.appendChild(el('h3', '', 'Changes from this version'));
+        var pre = el('pre', 'studio-diff', diff);
+        detail.appendChild(pre);
+        detail.appendChild(button('Close', C.UI.closeSheet, 'btn'));
+      }, 'btn ghost sm'));
+      row.appendChild(button('Restore', function () {
+        var project = projectList().filter(function (p) { return p.name === projectName; })[0];
+        if (project) S.files = JSON.parse(JSON.stringify(project.files || {}));
+        var restored = C.Workspace.restoreVersion(version.id, projectName);
+        if (restored) {
+          var rows = projectList();
+          var current = rows.filter(function (p) { return p.name === projectName; })[0];
+          if (current) { current.files = JSON.parse(JSON.stringify(S.files)); current.updated = Date.now(); current.fileCount = Object.keys(S.files).length; C.save('studioProjects', rows); }
+          C.UI.closeSheet();
+          C.UI.showView('build');
+          C.UI.refreshPreview();
+          C.toast('Version restored');
+        }
+      }, 'btn sm'));
+      sheet.appendChild(row);
+    });
+    sheet.appendChild(button('Close', C.UI.closeSheet, 'btn ghost'));
+  }
+
+  Studio.renderWorkflows = function (host) {
+    if (!host) return;
+    host.textContent = '';
+    var intro = el('div', 'studio-library-intro');
+    intro.appendChild(el('span', 'studio-kicker', 'CLASSIC / WORKFLOW LIBRARY'));
+    intro.appendChild(el('h1', '', 'One hundred ways to get moving.'));
+    intro.appendChild(el('p', '', 'Search, filter and favourite the actions you need. Pin repeat actions back to your Command Centre.'));
+    host.appendChild(intro);
+    var library = el('div', 'studio-library-body');
+    if (C.Shell && C.Shell.renderMenuLibrary) C.Shell.renderMenuLibrary(library);
+    else library.appendChild(el('p', 'studio-empty', 'The workflow library is unavailable.'));
+    host.appendChild(library);
+  };
+
+  Studio.renderProjects = function (host) {
+    if (!host) return;
+    host.textContent = '';
+    var root = el('div', 'studio-projects-page');
+    var head = el('header', 'studio-page-head');
+    var copy = el('div');
+    copy.appendChild(el('span', 'studio-kicker', 'CLASSIC / PROJECT LIBRARY'));
+    copy.appendChild(el('h1', '', 'Everything you build, in one place.'));
+    copy.appendChild(el('p', '', 'Open, preview and restore your saved games and apps.'));
+    head.appendChild(copy);
+    head.appendChild(button('Open current Studio', function () { C.UI.showView('build'); }, 'btn ghost'));
+    root.appendChild(head);
+    var rows = projectList();
+    var grid = el('div', 'studio-project-grid studio-project-grid-large');
+    rows.forEach(function (project) { grid.appendChild(projectTile(project, false)); });
+    if (!rows.length) grid.appendChild(el('p', 'studio-empty', 'No saved projects yet. Build something in Studio and it will appear here.'));
+    root.appendChild(grid);
+    if (Object.keys(S.files || {}).length) {
+      var current = card('studio-current-project');
+      current.appendChild(el('h2', '', 'Current workspace'));
+      current.appendChild(el('p', '', (S.proj || 'Untitled project') + ' · ' + Object.keys(S.files).length + ' files'));
+      current.appendChild(button('Save to project library', saveCurrentProject, 'btn'));
+      root.appendChild(current);
+    }
+    host.appendChild(root);
+  };
+
+  Studio.toggleVisualEdit = function () {
+    Studio.visualEditEnabled = !Studio.visualEditEnabled;
+    C.save('visualEditEnabled', Studio.visualEditEnabled);
+    C.UI.showView('build');
+    C.UI.refreshPreview();
+    C.toast(Studio.visualEditEnabled ? 'Visual edit enabled · tap an element in the preview' : 'Visual edit disabled');
+    var btn = C.$('#btnVisualEdit');
+    if (btn) {
+      btn.textContent = Studio.visualEditEnabled ? 'Exit visual edit' : 'Visual edit';
+      btn.classList.toggle('on', Studio.visualEditEnabled);
+    }
+  };
+
+  function editSelectedElement(payload) {
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(el('h3', '', 'Edit selected element'));
+    sheet.appendChild(el('p', 'sd', (payload.tag || 'element') + ' · ' + (payload.selector || 'unknown selector')));
+    var details = el('pre', 'studio-selection-meta',
+      'Text: ' + (payload.text || '—') + '\n' +
+      'Color: ' + ((payload.styles && payload.styles.color) || '—') + '\n' +
+      'Background: ' + ((payload.styles && payload.styles.background) || '—') + '\n' +
+      'Size: ' + ((payload.styles && payload.styles.width) || '—') + ' × ' + ((payload.styles && payload.styles.height) || '—'));
+    sheet.appendChild(details);
+    var request = el('textarea');
+    request.rows = 3;
+    request.placeholder = 'Describe the change, e.g. make this button wider and change its colour.';
+    sheet.appendChild(request);
+    var actions = el('div', 'sact');
+    actions.appendChild(button('Send to Classic', function () {
+      var value = request.value.trim();
+      if (!value) { C.toast('Describe the visual change first.'); return; }
+      C.UI.closeSheet();
+      C.UI.showView('chat');
+      var input = C.$('#in');
+      if (input) {
+        input.value = 'Make this targeted visual edit in the current project. Change only the selected element and preserve the rest of the design.\nSelector: ' + payload.selector + '\nElement: ' + payload.tag + '\nCurrent text: ' + (payload.text || '—') + '\nComputed styles: ' + JSON.stringify(payload.styles || {}) + '\nRequested change: ' + value + '\nRead the relevant source files, make the smallest correct edit, then run workspace tests.';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+      }
+    }, 'btn'));
+    actions.appendChild(button('Cancel', C.UI.closeSheet, 'btn ghost'));
+    sheet.appendChild(actions);
+  }
+
+  window.addEventListener('message', function (event) {
+    var preview = C.$('#preview'), inline = C.$('#pvFrame');
+    if (!preview || (event.source !== preview.contentWindow && (!inline || event.source !== inline.contentWindow))) return;
+    if (!event.data || event.data.type !== 'classic:visual-select' || !event.data.payload) return;
+    editSelectedElement(event.data.payload);
+  });
+
+  // Preserve existing navigation and build/chat functionality while moving the
+  // 100-item catalogue into its own view.
+  if (C.Shell) C.Shell.renderHome = Studio.renderHome;
+})(window.C);
