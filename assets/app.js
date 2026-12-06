@@ -286,7 +286,7 @@
         if (turn.role === 'assistant' && turn.ts) thumbs(m.extra, turn);
       }
     });
-    scrollBottom(true);
+    t.scrollTop = 0;
   }
 
   function thumbs(host, turn) {

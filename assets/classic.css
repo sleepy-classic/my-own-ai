@@ -576,8 +576,8 @@ html.keyboard-open .home .wgrid{display:none}
   .orb.sm{width:20px;height:20px}
   .tb-l{gap:8px}
   .tk{font-size:10.5px;letter-spacing:.16em}
-  #modelChip{max-width:30vw;font-size:11px;padding:6px 9px}
-  .account-chip{max-width:54px;font-size:9.5px;padding:6px 7px}
+  #modelChip{max-width:26vw;font-size:11px;padding:6px 9px}
+  .account-chip{max-width:none;font-size:9.5px;padding:6px 8px}
   .iconbtn{width:32px;height:32px;border-radius:10px}
   .iconbtn .ic{width:16px;height:16px}
   #v-chat .modelbar-head{padding:8px 10px 0}
