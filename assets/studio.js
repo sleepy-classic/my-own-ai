@@ -272,6 +272,160 @@
     return { challenge: challenges[day % challenges.length], tip: tips[(day + 2) % tips.length] };
   }
 
+  function sendPromptToChat(text) {
+    C.UI.showView('chat');
+    var input = C.$('#in');
+    if (!input) return;
+    input.value = String(text || '');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+  }
+
+  function openKnowledgeVault() {
+    var notes = C.load('studioKnowledge', []);
+    if (!Array.isArray(notes)) notes = [];
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(el('h3', '', 'Knowledge Vault'));
+    sheet.appendChild(el('p', 'sd', 'Save project decisions, useful references and notes. Search them later and add selected notes to a chat.'));
+    var search = el('input');
+    search.type = 'search';
+    search.placeholder = 'Search saved knowledge…';
+    search.setAttribute('aria-label', 'Search the Knowledge Vault');
+    sheet.appendChild(search);
+    var title = el('input');
+    title.placeholder = 'Note title';
+    title.maxLength = 100;
+    sheet.appendChild(title);
+    var body = el('textarea');
+    body.rows = 4;
+    body.maxLength = 6000;
+    body.placeholder = 'Write a project decision, reference, API detail or reusable idea…';
+    sheet.appendChild(body);
+    var add = button('Save note', function () {
+      var cleanTitle = title.value.trim(), cleanBody = body.value.trim();
+      if (!cleanTitle || !cleanBody) { C.toast('Add a title and note first.'); return; }
+      notes.unshift({ id: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: cleanTitle, body: cleanBody, createdAt: Date.now(), updated: Date.now() });
+      notes = notes.slice(0, 80);
+      C.save('studioKnowledge', notes);
+      title.value = ''; body.value = '';
+      paint();
+      C.toast('Saved to Knowledge Vault');
+    }, 'btn');
+    sheet.appendChild(add);
+    var list = el('div', 'studio-knowledge-list');
+    sheet.appendChild(list);
+    function paint() {
+      list.textContent = '';
+      var q = search.value.toLowerCase().trim();
+      var matching = notes.filter(function (note) { return !q || (note.title + ' ' + note.body).toLowerCase().indexOf(q) >= 0; });
+      if (!matching.length) list.appendChild(el('p', 'studio-empty', q ? 'No saved notes match that search.' : 'Your vault is empty. Save your first reusable note above.'));
+      matching.forEach(function (note) {
+        var row = card('studio-knowledge-item');
+        row.appendChild(el('b', '', note.title));
+        row.appendChild(el('small', 'studio-project-meta', 'Saved ' + formatDate(note.createdAt || note.updated || Date.now())));
+        row.appendChild(el('p', '', note.body));
+        var actions = el('div', 'studio-project-actions');
+        actions.appendChild(button('Use in chat', function () {
+          C.UI.closeSheet();
+          sendPromptToChat('Use this saved Knowledge Vault note as context for my next task.\n\n' + note.title + '\n' + note.body);
+        }, 'btn sm'));
+        actions.appendChild(button('Delete', function () {
+          notes = notes.filter(function (item) { return item.id !== note.id; });
+          C.save('studioKnowledge', notes);
+          paint();
+        }, 'btn ghost sm'));
+        row.appendChild(actions);
+        list.appendChild(row);
+      });
+    }
+    search.oninput = paint;
+    paint();
+    var close = button('Close', C.UI.closeSheet, 'btn ghost');
+    sheet.appendChild(close);
+  }
+
+  function openAutomations() {
+    var rules = C.load('studioAutomations', []);
+    if (!Array.isArray(rules)) rules = [];
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(el('h3', '', 'Automation reminders'));
+    sheet.appendChild(el('p', 'sd', 'Create recurring prompts that appear as reminders. Classic must be open in this browser at the scheduled time; iOS may pause background tabs, so these are not server-side or guaranteed push automations.'));
+    var title = el('input'); title.placeholder = 'Reminder name'; title.maxLength = 80; sheet.appendChild(title);
+    var time = el('input'); time.type = 'time'; time.value = '18:00'; sheet.appendChild(time);
+    var repeat = el('select');
+    [['daily', 'Every day'], ['weekdays', 'Weekdays'], ['weekends', 'Weekends'], ['monday', 'Every Monday'], ['tuesday', 'Every Tuesday'], ['wednesday', 'Every Wednesday'], ['thursday', 'Every Thursday'], ['friday', 'Every Friday'], ['saturday', 'Every Saturday'], ['sunday', 'Every Sunday']].forEach(function (entry) {
+      var option = el('option', '', entry[1]); option.value = entry[0]; repeat.appendChild(option);
+    });
+    sheet.appendChild(repeat);
+    var prompt = el('textarea'); prompt.rows = 3; prompt.maxLength = 4000; prompt.placeholder = 'What should Classic help you work on when this reminder appears?'; sheet.appendChild(prompt);
+    sheet.appendChild(button('Save reminder', function () {
+      if (!title.value.trim() || !time.value || !prompt.value.trim()) { C.toast('Complete the name, time and task first.'); return; }
+      rules.unshift({ id: 'r' + Date.now().toString(36), title: title.value.trim(), time: time.value, repeat: repeat.value, prompt: prompt.value.trim(), enabled: true, updated: Date.now(), lastFired: '' });
+      rules = rules.slice(0, 30);
+      C.save('studioAutomations', rules);
+      title.value = ''; prompt.value = '';
+      paint();
+      C.toast('Reminder saved on this device');
+    }, 'btn'));
+    var notify = button('Enable notifications', function () {
+      if (!('Notification' in window)) { C.toast('This browser does not support notifications.'); return; }
+      Notification.requestPermission().then(function (permission) { C.toast('Notification permission: ' + permission); });
+    }, 'btn ghost sm');
+    sheet.appendChild(notify);
+    var list = el('div', 'studio-automation-list'); sheet.appendChild(list);
+    function paint() {
+      list.textContent = '';
+      if (!rules.length) list.appendChild(el('p', 'studio-empty', 'No reminders yet. Add one above.'));
+      rules.forEach(function (rule) {
+        var row = el('div', 'studio-version-row');
+        var copy = el('div');
+        copy.appendChild(el('b', '', rule.title));
+        copy.appendChild(el('small', '', rule.time + ' · ' + rule.repeat + ' · ' + (rule.enabled ? 'enabled' : 'paused')));
+        row.appendChild(copy);
+        row.appendChild(button(rule.enabled ? 'Pause' : 'Enable', function () {
+          rule.enabled = !rule.enabled; rule.updated = Date.now(); C.save('studioAutomations', rules); paint();
+        }, 'btn ghost sm'));
+        row.appendChild(button('Delete', function () {
+          rules = rules.filter(function (item) { return item.id !== rule.id; }); C.save('studioAutomations', rules); paint();
+        }, 'btn ghost sm'));
+        list.appendChild(row);
+      });
+    }
+    paint();
+    sheet.appendChild(button('Close', C.UI.closeSheet, 'btn ghost'));
+  }
+
+  function automationDayMatches(repeat, day) {
+    if (repeat === 'daily') return true;
+    if (repeat === 'weekdays') return day >= 1 && day <= 5;
+    if (repeat === 'weekends') return day === 0 || day === 6;
+    return ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'].indexOf(repeat) === day;
+  }
+  function checkAutomations() {
+    if (document.hidden) return;
+    var now = new Date();
+    var hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    var date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+    var rules = C.load('studioAutomations', []);
+    if (!Array.isArray(rules) || !rules.length) return;
+    var changed = false;
+    rules.forEach(function (rule) {
+      if (!rule.enabled || rule.time !== hhmm || rule.lastFired === date || !automationDayMatches(rule.repeat, now.getDay())) return;
+      rule.lastFired = date;
+      rule.updated = Date.now();
+      changed = true;
+      if ('Notification' in window && Notification.permission === 'granted') {
+        var notification = new Notification('Classic · ' + rule.title, { body: 'Your scheduled task is ready. Open Classic to start.' });
+        notification.onclick = function () { window.focus(); sendPromptToChat(rule.prompt); notification.close(); };
+      } else {
+        C.toast('Reminder: ' + rule.title);
+      }
+    });
+    if (changed) C.save('studioAutomations', rules);
+  }
+  setInterval(checkAutomations, 30000);
+  document.addEventListener('visibilitychange', checkAutomations);
+
   function startBuild() {
     C.Shell.newThread(S.proj || '');
     C.UI.showView('chat');
@@ -377,6 +531,18 @@
     });
     agentCard.appendChild(roleGrid);
     root.appendChild(agentCard);
+
+    var toolsCard = card();
+    var toolsHead = section('Your knowledge and automations', 'Reusable project knowledge and reminders that keep useful work moving.');
+    toolsCard.appendChild(toolsHead);
+    var toolActions = el('div', 'studio-home-tool-actions');
+    toolActions.appendChild(button('Knowledge Vault', openKnowledgeVault, 'btn'));
+    toolActions.appendChild(button('Automation reminders', openAutomations, 'btn ghost'));
+    toolActions.appendChild(button('Review current build', function () {
+      sendPromptToChat('Run a quality review of my current project. Inspect the files and preview runtime report, use the workspace test tool, check mobile layout, accessibility, security, and likely edge cases. Fix verified issues, then separate checks that passed from checks you could not run.');
+    }, 'btn ghost'));
+    toolsCard.appendChild(toolActions);
+    root.appendChild(toolsCard);
 
     var activity = card('studio-activity');
     var aHead = section('Pick up where you left off', 'Your conversation history stays available.');
