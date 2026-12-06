@@ -100,6 +100,7 @@
       L.push('- connector tools: ' + mt.map(function (t) { return t.name; }).join(', '));
     }
     L.push('');
+    if (C.CommandCentre && C.CommandCentre.instructions) L.push.apply(L, C.CommandCentre.instructions());
     L.push('WORKSPACE RIGHT NOW');
     L.push(workspaceSummary());
     if (S.mode && PLAYBOOK[S.mode]) {
@@ -778,7 +779,7 @@
   }
 
   function showView(name) {
-    ['menu', 'chat', 'build', 'conn', 'mem', 'guide'].forEach(function (v) {
+    ['menu', 'chat', 'build', 'conn', 'mem', 'guide', 'workflows', 'shortcuts', 'projects', 'studio'].forEach(function (v) {
       var view = $('#v-' + v);
       if (view) view.classList.toggle('hide', v !== name);
     });
@@ -788,7 +789,9 @@
       else b.removeAttribute('aria-current');
     });
     document.body.classList.toggle('on-home', name === 'menu');
-    if (name === 'menu' && C.Shell) C.Shell.renderHome($('#homeDashboard'));
+    if (name === 'menu' && C.CommandCentre) C.CommandCentre.renderHome($('#homeDashboard'));
+    else if (name === 'menu' && C.Shell) C.Shell.renderHome($('#homeDashboard'));
+    if (['workflows', 'shortcuts', 'projects', 'studio'].indexOf(name) >= 0 && C.CommandCentre) C.CommandCentre.renderPage(name);
     if (name === 'build') renderFiles();
     if (name === 'conn') renderConnectors();
     if (name === 'mem') renderMemory();
