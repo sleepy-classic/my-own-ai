@@ -123,17 +123,11 @@
   }
 
   function greeting() {
-    var h = new Date().getHours();
     var name = String(S.cfg.name || '').trim();
-    var who = name ? ', ' + name : '';
-    var last = C.load('seen_at', 0);
-    var gap = last ? Date.now() - last : null;
-    if (gap && gap > 864e5) return { a: 'Welcome back' + who, b: 'How have you been?' };
-    if (h < 5) return { a: 'Still up' + who, b: 'What are we building?' };
-    if (h < 12) return { a: 'Good morning' + who, b: 'What should we build today?' };
-    if (h < 17) return { a: 'Good afternoon' + who, b: 'Pick up where you left off.' };
-    if (h < 22) return { a: 'Good evening' + who, b: 'What should we build tonight?' };
-    return { a: 'Good night' + who, b: 'One more build?' };
+    return {
+      a: 'Hello' + (name ? ', ' + name : ''),
+      b: 'Good to see you. What are we building today?'
+    };
   }
 
   function markSeen() {

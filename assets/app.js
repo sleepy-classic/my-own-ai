@@ -561,6 +561,15 @@
   }
 
   async function send() {
+    if (C.Auth && !C.Auth.current()) {
+      C.Auth.showGate();
+      return;
+    }
+    if (!selectedProviderReady()) {
+      showModelSetup(true);
+      C.toast('Connect an AI model before sending your first message.');
+      return;
+    }
     var input = $('#in');
     var text = input.value.trim();
     if ((!text && !att.length) || busy) return;
@@ -1517,6 +1526,11 @@
     updateChip();
   };
 
+  C.onAccountProfileLoaded = function () {
+    if (C.Shell && C.Shell.isHome()) renderThread();
+    updateChip();
+  };
+
   // Built-in tools call this after updating the persisted live model catalog.
   C.onModelsChanged = function () {
     renderModelBar();
@@ -1527,6 +1541,45 @@
      onboarding
      ============================================================ */
   var onProvider = 'google';
+
+  function selectedProviderReady() {
+    var provider = C.PROVIDERS[S.cfg.provider] || {};
+    if (provider.keyless) return true;
+    if (provider.oauth) return !!(C.Pollinations && C.Pollinations.connected());
+    return !!C.keyFor(S.cfg);
+  }
+
+  function showModelSetup(force) {
+    var panel = $('#onboard');
+    if (!panel) return;
+    if (C.Auth && !C.Auth.current()) {
+      panel.classList.add('hide');
+      C.Auth.showGate();
+      return;
+    }
+    if (selectedProviderReady()) {
+      panel.classList.add('hide');
+      return;
+    }
+    var user = C.Auth && C.Auth.current();
+    var dismissedFor = S.cfg.setupDismissedFor || '';
+    if (!force && user && dismissedFor === user.id) {
+      panel.classList.add('hide');
+      return;
+    }
+    paintOnboard();
+    panel.classList.remove('hide');
+  }
+
+  C.onAuthReady = function (account) {
+    if (account) {
+      showModelSetup(false);
+      renderThread();
+      updateChip();
+    } else {
+      $('#onboard').classList.add('hide');
+    }
+  };
 
   function paintOnboard() {
     var select = $('#onProviderSelect');
@@ -1614,6 +1667,8 @@
       }
       if (!provider.keyless) C.setKey(S.cfg, onProvider, key);
       S.seen = true;
+      var account = C.Auth && C.Auth.current();
+      if (account) S.cfg.setupDismissedFor = account.id;
       C.persist();
       $('#onboard').classList.add('hide');
       updateChip();
@@ -1623,6 +1678,8 @@
     };
     $('#onSkip').onclick = function () {
       S.seen = true;
+      var account = C.Auth && C.Auth.current();
+      if (account) S.cfg.setupDismissedFor = account.id;
       C.persist();
       $('#onboard').classList.add('hide');
       updateChip();
@@ -1634,42 +1691,65 @@
   }
 
   async function boot() {
-    // Keep onboarding usable even if an unrelated app initializer fails.
     wireOnboarding();
-    // A provider OAuth callback must not prevent the rest of the app from booting.
-    if (C.Pollinations) {
-      try { await C.Pollinations.handleRedirect(); }
-      catch (e) {
-        console.error('Pollinations redirect could not be completed:', e);
-        C.toast('Provider sign-in could not be completed. You can retry it in Setup.');
+
+    // Wait for the account check, not for slow model-provider redirects.
+    if (C.Auth && C.Auth.ready) {
+      try { await C.Auth.ready; }
+      catch (error) {
+        console.warn('Classic account check did not finish:', error && error.message);
       }
     }
-    C.setTheme(C.getTheme());
-    C.paintIcons();
-    if (S.cfg.provider && C.PROVIDERS[S.cfg.provider]) onProvider = S.cfg.provider;
-    paintOnboard();
-    wire();
 
-    if (S.seen) $('#onboard').classList.add('hide');
-    var selectedProvider = C.PROVIDERS[S.cfg.provider] || {};
-    $('#onKey').value = selectedProvider.oauth ? (S.cfg.pollinationsAppKey || '') : (C.keyFor(S.cfg) || '');
-
-    renderThread();
-    renderModes();
-    renderModelBar();
-    renderFiles();
-    refreshPreview();
-    updateChip();
-    setBusy(false);
-    if (!C.Workspace.entry()) {
-      var empty = $('#buildEmpty');
-      if (empty) empty.classList.remove('hide');
+    if (C.Pollinations) {
+      C.Pollinations.handleRedirect().catch(function (error) {
+        console.error('Pollinations redirect could not be completed:', error);
+        C.toast('Provider sign-in could not be completed. You can retry it in Setup.');
+      });
     }
-    if (!SR) $('#mic').classList.add('hide');
-    S.mcp.forEach(function (s) {
-      if (s.url) C.Tools.connect(s).then(function () { renderConnectors(); updateChip(); }).catch(function () { });
-    });
-    if (C.Shell) C.Shell.init();
+
+    try {
+      C.setTheme(C.getTheme());
+      C.paintIcons();
+      if (S.cfg.provider && C.PROVIDERS[S.cfg.provider]) onProvider = S.cfg.provider;
+      paintOnboard();
+      wire();
+
+      // The email account is required. Model setup is progressive and only
+      // appears for a signed-in user who has not connected the chosen provider.
+      if (C.Auth && !C.Auth.current()) $('#onboard').classList.add('hide');
+      else showModelSetup(false);
+
+      var selectedProvider = C.PROVIDERS[S.cfg.provider] || {};
+      $('#onKey').value = selectedProvider.oauth
+        ? (S.cfg.pollinationsAppKey || '')
+        : (C.keyFor(S.cfg) || '');
+
+      renderThread();
+      renderModes();
+      renderModelBar();
+      renderFiles();
+      refreshPreview();
+      updateChip();
+      setBusy(false);
+      if (!C.Workspace.entry()) {
+        var empty = $('#buildEmpty');
+        if (empty) empty.classList.remove('hide');
+      }
+      if (!SR) $('#mic').classList.add('hide');
+      S.mcp.forEach(function (server) {
+        if (server.url) C.Tools.connect(server).then(function () {
+          renderConnectors();
+          updateChip();
+        }).catch(function () {});
+      });
+      if (C.Shell) C.Shell.init();
+    } catch (error) {
+      console.error('Classic startup failed:', error);
+      var panel = $('#onboard');
+      if (panel) panel.classList.add('hide');
+      C.toast('Classic could not finish loading: ' + (error && error.message ? error.message : 'unknown error') + '. Refresh to retry.');
+    }
   }
 
   /* ============================================================
@@ -1728,7 +1808,7 @@
       input.value = "Walk me through connecting an AI provider and adding models to Classic one step at a time. Explain every term simply and wait for me after each step.";
       input.focus();
     };
-    $('.railbtn[data-act]').forEach(function (b) {
+    $$('.railbtn[data-act]').forEach(function (b) {
       b.onclick = function () { openCategories(); };
     });
 
