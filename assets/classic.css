@@ -96,17 +96,17 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relati
   flex:none;height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:0 14px;border-bottom:1px solid var(--line);background:var(--bg-2);
 }
-.tb-l{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.tb-l{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto;overflow:hidden}
 .orb{width:28px;height:28px;flex:none;border-radius:50%;
   background:radial-gradient(circle at 32% 26%,#fff 0%,var(--a3) 18%,var(--a1) 60%,var(--a2) 100%)}
 .orb.sm{width:24px;height:24px}
 .orb.big{width:72px;height:72px}
 .orb.think{animation:breathe 1s ease-in-out infinite alternate}
 @keyframes breathe{from{opacity:.75}to{opacity:1}}
-.tb-txt{min-width:0}
-.tk{font:700 11px/1 var(--mono);letter-spacing:.24em;color:var(--text)}
+.tb-txt{min-width:0;overflow:hidden}
+.tk{font:700 11px/1 var(--mono);letter-spacing:.24em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ts{display:none}
-.tb-r{display:flex;align-items:center;gap:6px;flex:none}
+.tb-r{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0}
 .session-mark{display:none}
 .account-chip{max-width:90px;overflow:hidden;text-overflow:ellipsis}
 
@@ -569,3 +569,17 @@ html[data-theme="pearl"] #v-chat{
 }
 
 html.keyboard-open .home .wgrid{display:none}
+
+
+@media (max-width:520px){
+  .topbar{gap:6px;padding:0 10px}
+  .orb.sm{width:20px;height:20px}
+  .tb-l{gap:8px}
+  .tk{font-size:10.5px;letter-spacing:.16em}
+  #modelChip{max-width:30vw;font-size:11px;padding:6px 9px}
+  .account-chip{max-width:54px;font-size:9.5px;padding:6px 7px}
+  .iconbtn{width:32px;height:32px;border-radius:10px}
+  .iconbtn .ic{width:16px;height:16px}
+  #v-chat .modelbar-head{padding:8px 10px 0}
+  #v-chat .modelbar{padding:6px 10px 8px}
+}
