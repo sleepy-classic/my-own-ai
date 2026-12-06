@@ -89,6 +89,10 @@
       var r=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
       if(r.error) status.textContent=r.error.message;
     });
+    button(p,'Connect GitHub','ghost',function(){
+      status.textContent='Redirecting to GitHub…';
+      location.href='/api/auth/login';
+    });
     var switcher=el('p','account-switch'); switcher.appendChild(document.createTextNode(mode==='signup'?'Already have an account? ':'New to Classic? '));
     var a=el('button','linky',mode==='signup'?'Sign in':'Create one'); a.type='button'; a.onclick=function(){showAuth(mode==='signup'?'login':'signup');}; switcher.appendChild(a); p.appendChild(switcher);
     p.appendChild(el('p','account-foot','Google sign-in requires Google OAuth to be enabled in the Classic AI Supabase project. Email sign-in works independently.'));
@@ -156,6 +160,13 @@
   }
   function init() {
     client=makeClient();
+    var params=new URLSearchParams(location.search);
+    if(params.get('github')==='connected'){
+      toast('GitHub connected');
+      params.delete('github');
+      var clean=location.pathname+(params.toString()?'?'+params.toString():'')+location.hash;
+      history.replaceState({},'',clean);
+    }
     var btn=$('#accountBtn');
     if(btn)btn.addEventListener('click',function(){
       if(window.C&&C.Plus&&C.Plus.openProfile){C.Plus.openProfile();return;}
