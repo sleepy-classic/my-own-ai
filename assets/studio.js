@@ -67,28 +67,44 @@
     C.toast('Switched to ' + Studio.activeAgent().name);
   };
 
-  function projectList() {
+  var WORKSPACES = [
+    { id: 'personal', label: 'Personal', detail: 'Everyday ideas and notes' },
+    { id: 'build-lab', label: 'Build Lab', detail: 'Websites, apps and games' },
+    { id: 'research', label: 'Research', detail: 'Sources, comparisons and plans' },
+    { id: 'creative', label: 'Creative', detail: 'Visuals, stories and concepts' },
+    { id: 'experiments', label: 'Experiments', detail: 'Try things without clutter' }
+  ];
+  Studio.activeWorkspace = function () {
+    var id = C.load('studioWorkspace', 'build-lab');
+    return WORKSPACES.filter(function (workspace) { return workspace.id === id; })[0] || WORKSPACES[1];
+  };
+  function projectList(all) {
     var rows = C.load('studioProjects', []);
-    return Array.isArray(rows) ? rows : [];
+    if (!Array.isArray(rows)) return [];
+    if (all) return rows;
+    var active = Studio.activeWorkspace().id;
+    return rows.filter(function (row) { return (row.workspace || 'build-lab') === active; });
   }
   Studio.recordProject = function () {
     var files = S.files || {};
     if (!Object.keys(files).length) return null;
     var name = String(S.proj || 'Untitled project').trim() || 'Untitled project';
-    var rows = projectList();
-    var existing = rows.filter(function (row) { return row.name === name; })[0];
+    var rows = projectList(true);
+    var workspaceId = Studio.activeWorkspace().id;
+    var existing = rows.filter(function (row) { return row.name === name && (row.workspace || 'build-lab') === workspaceId; })[0];
     var kind = Object.keys(files).some(function (p) { return /(^|\/)game\.js$/i.test(p); }) ? 'game' :
       Object.keys(files).some(function (p) { return /discord/i.test(p) || p === 'package.json' && /discord\.js/.test(files[p] || ''); }) ? 'bot' : 'app';
     var item = {
       id: existing ? existing.id : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
       name: name,
+      workspace: workspaceId,
       kind: kind,
       files: JSON.parse(JSON.stringify(files)),
       updated: Date.now(),
       fileCount: Object.keys(files).length,
       thumbnail: kind === 'game' ? 'GAME' : kind === 'bot' ? 'BOT' : 'APP'
     };
-    rows = [item].concat(rows.filter(function (row) { return row.id !== item.id; })).slice(0, 40);
+    rows = [item].concat(rows.filter(function (row) { return row.id !== item.id; })).slice(0, 30);
     C.save('studioProjects', rows);
     return item;
   };
@@ -102,6 +118,38 @@
     C.UI.showView('build');
     C.UI.refreshPreview();
   }
+  Studio.setWorkspace = function (id) {
+    if (!WORKSPACES.some(function (workspace) { return workspace.id === id; })) return;
+    if (Studio.activeWorkspace().id === id) return;
+    if (Object.keys(S.files || {}).length) Studio.recordProject();
+    C.save('studioWorkspace', id);
+    var next = projectList()[0];
+    if (next) openProject(next);
+    else {
+      S.files = {};
+      S.proj = '';
+      C.persist();
+      if (C.onFilesChanged) C.onFilesChanged();
+      C.UI.showView('menu');
+    }
+    if (C.$('#homeDashboard')) Studio.renderHome(C.$('#homeDashboard'));
+    if (C.$('#projectDashboard') && !C.$('#v-projects').classList.contains('hide')) Studio.renderProjects(C.$('#projectDashboard'));
+    C.toast('Switched to ' + Studio.activeWorkspace().label);
+  };
+
+  function workspacePicker() {
+    var select = el('select', 'studio-workspace-select');
+    select.setAttribute('aria-label', 'Active workspace');
+    WORKSPACES.forEach(function (workspace) {
+      var option = el('option', '', workspace.label);
+      option.value = workspace.id;
+      option.selected = workspace.id === Studio.activeWorkspace().id;
+      select.appendChild(option);
+    });
+    select.onchange = function () { Studio.setWorkspace(select.value); };
+    return select;
+  }
+
   function saveCurrentProject() {
     if (!Object.keys(S.files || {}).length) {
       C.toast('Build something in Studio first.');
@@ -251,6 +299,10 @@
     topActions.appendChild(button('Open Studio', function () { C.UI.showView('build'); }, 'btn ghost'));
     greeting.appendChild(topActions);
     root.appendChild(greeting);
+    var workspaceLine = el('div', 'studio-workspace-line');
+    workspaceLine.appendChild(el('span', 'studio-muted-label', 'ACTIVE WORKSPACE'));
+    workspaceLine.appendChild(workspacePicker());
+    root.appendChild(workspaceLine);
 
     var briefing = dailyBriefing();
     var hero = card('studio-hero');
@@ -429,7 +481,10 @@
     copy.appendChild(el('h1', '', 'Everything you build, in one place.'));
     copy.appendChild(el('p', '', 'Open, preview and restore your saved games and apps.'));
     head.appendChild(copy);
-    head.appendChild(button('Open current Studio', function () { C.UI.showView('build'); }, 'btn ghost'));
+    var projectActions = el('div', 'studio-project-page-actions');
+    projectActions.appendChild(workspacePicker());
+    projectActions.appendChild(button('Open current Studio', function () { C.UI.showView('build'); }, 'btn ghost'));
+    head.appendChild(projectActions);
     root.appendChild(head);
     var rows = projectList();
     var grid = el('div', 'studio-project-grid studio-project-grid-large');
