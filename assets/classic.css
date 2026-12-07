@@ -1906,3 +1906,33 @@ html[data-theme="mono"]{--bg:#000000;--bg-2:#0a0a0a;--a1:#fafafa;--a2:#404040;--
   .stars{opacity:1}
   .stars .glow{opacity:.62}
 }
+
+#v-chat{position:relative;isolation:isolate}
+#v-chat::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(70% 42% at 50% -6%,color-mix(in srgb,var(--a1) 20%,transparent),transparent 70%),
+    radial-gradient(58% 38% at 100% 104%,color-mix(in srgb,var(--a2) 34%,transparent),transparent 72%);
+}
+.thread{
+  background-image:
+    radial-gradient(1.4px 1.4px at 18% 22%,rgba(255,255,255,.42) 40%,transparent 41%),
+    radial-gradient(1.2px 1.2px at 62% 48%,rgba(226,236,255,.34) 40%,transparent 41%),
+    radial-gradient(1.1px 1.1px at 84% 76%,rgba(255,255,255,.28) 40%,transparent 41%),
+    radial-gradient(1px 1px at 36% 86%,rgba(210,226,255,.26) 40%,transparent 41%);
+  background-size:260px 260px,300px 300px,340px 340px,220px 220px;
+  animation:threadDrift 150s linear infinite;
+}
+@keyframes threadDrift{from{background-position:0 0,0 0,0 0,0 0}to{background-position:-260px 300px,300px -300px,-340px -220px,220px 260px}}
+html[data-theme="pearl"] .thread{
+  background-image:
+    radial-gradient(1.4px 1.4px at 18% 22%,rgba(20,20,26,.16) 40%,transparent 41%),
+    radial-gradient(1.2px 1.2px at 62% 48%,rgba(20,20,26,.12) 40%,transparent 41%);
+}
+@media (prefers-reduced-motion:reduce){.thread{animation:none}}
+.verify-line{
+  margin-top:8px;padding:7px 10px;border-radius:10px;font:500 10.5px/1.4 var(--mono);
+  border:1px dashed var(--line-2);color:var(--dimmer);background:var(--surface);
+}
+.verify-line.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.verify-line.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}

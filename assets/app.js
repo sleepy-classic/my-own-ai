@@ -366,6 +366,22 @@
     setTimeout(function () { scrollBottom(true); }, 60);
   }
 
+  function verifyWrites(view) {
+    if (!view || view.verified) return;
+    view.verified = true;
+    var files = Object.keys(S.files || {});
+    if (!files.length) return;
+    var missing = files.filter(function (p) { return !String(S.files[p] || '').length; });
+    var entry = C.Workspace && C.Workspace.entry ? C.Workspace.entry() : '';
+    var note = C.el('div', 'verify-line');
+    var ok = !missing.length && !!entry;
+    note.className = 'verify-line' + (ok ? ' ok' : ' warn');
+    note.textContent = ok
+      ? 'Verified · ' + files.length + ' file' + (files.length === 1 ? '' : 's') + ' on disk, entry ' + entry
+      : (missing.length ? 'Not verified · empty files: ' + missing.slice(0, 3).join(', ') : 'Not verified · no entry page yet');
+    view.extra.appendChild(note);
+  }
+
   function errorCard(message) {
     var box = C.el('div', 'error-card');
     box.appendChild(C.el('span', 'error-kicker', 'REQUEST FAILED'));
@@ -561,6 +577,7 @@
         setTimeout(function () { scrollBottom(true); }, 80);
       }
     } finally {
+      if (activeView && !activeView.verified) verifyWrites(activeView);
       busy = false;
       controller = null;
       setBusy(false);
