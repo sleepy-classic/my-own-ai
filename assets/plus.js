@@ -472,7 +472,18 @@
     look.onclick = function () { C.UI.themePicker(); };
     sheet.appendChild(look);
 
-    sheet.appendChild(el('div', 'st-cat', '04 · DATA'));
+    sheet.appendChild(el('div', 'st-cat', '04 · AUTOMATIONS'));
+    var auto = el('button', 'st-row');
+    auto.type = 'button';
+    var atxt = el('div', 'st-txt');
+    atxt.appendChild(el('b', null, 'Reminders and checklist'));
+    atxt.appendChild(el('span', 'hx-sub', 'notifications, reminders, a daily checklist'));
+    auto.appendChild(atxt);
+    auto.appendChild(el('span', 'st-pill', 'OPEN'));
+    auto.onclick = function () { C.UI.closeSheet(); C.Automations.open(); };
+    sheet.appendChild(auto);
+
+    sheet.appendChild(el('div', 'st-cat', '05 · DATA'));
     [['Your name', String(S.cfg.name || '').trim() || 'not set', function () {
       var name = prompt('What should Classic call you?', String(S.cfg.name || ''));
       if (name === null) return;
@@ -496,7 +507,7 @@
       sheet.appendChild(r);
     });
 
-    sheet.appendChild(el('div', 'st-cat', '05 · ABOUT'));
+    sheet.appendChild(el('div', 'st-cat', '06 · ABOUT'));
     sheet.appendChild(el('p', 'mini', 'Classic ' + version() + ' — one AI, real tools. Source-available, all rights reserved.'));
     var about = el('div', 'sact');
     var upd = el('button', 'btn ghost sm', 'Check for updates');

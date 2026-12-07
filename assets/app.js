@@ -1209,7 +1209,8 @@
     { id: 'zip', ic: 'download', label: 'Export workspace as zip', run: function () { C.Workspace.download(); } },
     { id: 'clear', ic: 'trash', label: 'Clear this thread', run: function () { S.turns = []; C.persist(); renderThread(); showView('chat'); } },
     { id: 'key', ic: 'key', label: 'Change API key', run: function () { settings(); } },
-    { id: 'theme', ic: 'palette', label: 'Change theme', run: function () { themePicker(); } }
+    { id: 'theme', ic: 'palette', label: 'Change theme', run: function () { themePicker(); } },
+    { id: 'automations', ic: 'bolt', label: 'Automations & reminders', run: function () { if (C.Automations) C.Automations.open(); } }
   ];
 
   function openCategories() {
