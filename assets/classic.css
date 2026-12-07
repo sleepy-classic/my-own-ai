@@ -1897,3 +1897,12 @@ html[data-theme="mono"]{--bg:#000000;--bg-2:#0a0a0a;--a1:#fafafa;--a2:#404040;--
 @media (prefers-reduced-motion:reduce){
   .stars .st,.stars .glow{animation:none!important}
 }
+
+
+@media (max-width:760px){
+  .app{background:transparent}
+  .app>main{background:transparent}
+  .app>.rail{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(20px) saturate(150%)}
+  .stars{opacity:1}
+  .stars .glow{opacity:.62}
+}
