@@ -54,10 +54,17 @@ jobs:
           PY
       - name: Remove private documentation from the site
         run: rm -rf ai-system
+      - name: Package the site
+        run: |
+          tar --dereference --hard-dereference \
+            --exclude=.git --exclude=.github \
+            -cvf "$RUNNER_TEMP/artifact.tar" .
       - name: Upload static site
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          path: .
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
