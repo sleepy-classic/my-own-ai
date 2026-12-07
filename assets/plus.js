@@ -565,6 +565,11 @@
         else openSettings();
       };
     });
+    var skip = C.$('#authSkip');
+    if (skip) skip.onclick = function () {
+      if (C.Auth && C.Auth.skipGate) C.Auth.skipGate();
+      else C.$('#authGate').classList.add('hide');
+    };
     checkUpdate();
   }
 

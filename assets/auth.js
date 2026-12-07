@@ -427,9 +427,15 @@
     ]).finally(function () { clearTimeout(timer); });
   }
   function showGate(message, state) {
+    if (C.load('gate_skip', false)) { hideGate(); return; }
     var gate = $('#authGate');
     if (gate) gate.classList.remove('hide');
     gateStatus(message || 'Sign in with your email to open your Classic workspace.', state || 'ready');
+  }
+  function skipGate() {
+    C.save('gate_skip', true);
+    hideGate();
+    if (C.Shell && C.Shell.isHome && C.UI) C.UI.renderThread();
   }
   function hideGate() {
     var gate = $('#authGate');
@@ -1036,6 +1042,7 @@
     current: function () { return user; },
     profile: function () { return profile; },
     showGate: function () { showGate(); },
+    skipGate: function () { skipGate(); },
     showAuth: function (mode) { showAuth(mode || 'login'); },
     showProfile: function () { if (user) showProfile(); else showGate(); },
     showHandoffCode: showHandoffCode,
