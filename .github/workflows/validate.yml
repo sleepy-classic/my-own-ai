@@ -25,7 +25,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -e
-          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/studio.js github-connect.js server.js api/auth/handoff.js; do
+          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/studio.js assets/votes.js github-connect.js server.js api/auth/handoff.js; do
             node --check "$file"
           done
       - name: Check app shell references
