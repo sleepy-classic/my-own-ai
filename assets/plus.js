@@ -483,6 +483,16 @@
     auto.onclick = function () { C.UI.closeSheet(); C.Automations.open(); };
     sheet.appendChild(auto);
 
+    var art = el('button', 'st-row');
+    art.type = 'button';
+    var artxt = el('div', 'st-txt');
+    artxt.appendChild(el('b', null, 'Artifacts'));
+    artxt.appendChild(el('span', 'hx-sub', 'preview, copy or download anything built'));
+    art.appendChild(artxt);
+    art.appendChild(el('span', 'st-pill', 'OPEN'));
+    art.onclick = function () { C.UI.closeSheet(); C.Artifacts.open(); };
+    sheet.appendChild(art);
+
     sheet.appendChild(el('div', 'st-cat', '05 · DATA'));
     [['Your name', String(S.cfg.name || '').trim() || 'not set', function () {
       var name = prompt('What should Classic call you?', String(S.cfg.name || ''));

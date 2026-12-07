@@ -96,6 +96,7 @@
     L.push('- inspect_public_api — read-only GET checks for public HTTPS APIs');
     L.push('- run_workspace_tests and inspect_preview_runtime — static checks and live preview error reports');
     L.push('- MCP connectors — real external tools the user explicitly connects');
+    L.push('- ask_vote — when two or three directions are genuinely good and the choice changes the work, show a short vote card instead of guessing. Do not ask in plain text as well.');
     if (C.Tools && C.Tools.all().some(function (t) { return t.name === 'consult_specialist'; })) {
       L.push('- consult_specialist — hand design, code or review to the model team the user configured. Use it for substantial work instead of doing everything alone; the specialist replies with text, not files.');
     }
@@ -2091,6 +2092,13 @@
   }
 
   C.UI = {
+    sendUserText: function (text) {
+      var inp = $('#in');
+      if (!inp) return;
+      inp.value = text;
+      inp.dispatchEvent(new Event('input'));
+      send();
+    },
     showView: showView,
     renderThread: renderThread,
     renderFiles: renderFiles,

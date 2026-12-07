@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.09.3",
+  "version": "2026.12.09.4",
   "notes": [
-    "A model that hits its limit now hands the task to the next connected model",
-    "Every switch is announced in the chat and in the process log"
+    "Artifacts panel: preview, copy or download anything built",
+    "Classic can ask you to vote when two directions are equally good"
   ]
 }
