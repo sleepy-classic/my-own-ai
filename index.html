@@ -2,10 +2,10 @@
 <html lang="en" data-theme="graphite">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Classic — one AI that builds</title>
 <meta name="description" content="Classic is one AI that builds websites, games, Discord bots and anything else. It writes real files, runs them in a live preview, and connects to real tools.">
-<meta name="theme-color" content="#060607">
+<meta name="theme-color" content="#050506">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261208-homeonly-4">
+<link rel="stylesheet" href="assets/classic.css?v=20261206-studio-overhaul-1">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -31,7 +31,7 @@
   <div class="intro-inner">
     <img class="intro-logo" src="favicon.png" alt="Classic">
     <div class="intro-a" id="introA">Hello</div>
-    <div class="intro-b" id="introB">What should we build?</div>
+    <div class="intro-b" id="introB">From idea to something real.</div>
     <div class="intro-bar"><i></i></div>
   </div>
 </div>
@@ -48,14 +48,23 @@
   <aside class="rail">
     <div class="logo" title="Classic" aria-hidden="true"><i></i></div>
     <nav class="nav" id="nav">
-      <button class="railbtn" data-act="menu" title="Menu" aria-label="Menu">
-        <span class="ic" data-ic="grid"></span><span class="rl">Menu</span>
+      <button class="railbtn on" data-view="menu" title="Command Centre" aria-label="Command Centre">
+        <span class="ic" data-ic="grid"></span><span class="rl">Home</span>
       </button>
-      <button class="railbtn on" data-view="chat" title="Chat">
+      <button class="railbtn" data-view="chat" title="Chat">
         <span class="ic" data-ic="chat"></span><span class="rl">Chat</span>
       </button>
-      <button class="railbtn" data-view="build" title="Workspace">
-        <span class="ic" data-ic="code"></span><span class="rl">Build</span>
+      <button class="railbtn" data-view="shortcuts" title="Personal shortcuts">
+        <span class="ic" data-ic="spark"></span><span class="rl">Shortcuts</span>
+      </button>
+      <button class="railbtn" data-view="workflows" title="Workflow Library">
+        <span class="ic" data-ic="search"></span><span class="rl">Workflows</span>
+      </button>
+      <button class="railbtn" data-view="projects" title="Project Library">
+        <span class="ic" data-ic="box"></span><span class="rl">Projects</span>
+      </button>
+      <button class="railbtn" data-view="build" title="Studio">
+        <span class="ic" data-ic="code"></span><span class="rl">Studio</span>
         <b class="dot hide" id="buildDot"></b>
       </button>
       <button class="railbtn" data-view="mem" title="Memory">
@@ -101,8 +110,33 @@
       </div>
     </header>
 
+    <!-- MENU / COMMAND CENTRE -->
+    <section class="view" id="v-menu" aria-label="Menu">
+      <div class="menu-scroll" id="homeDashboard" aria-live="polite">
+        <div class="menu-loading">
+          <span class="menu-loading-orb"></span>
+          <span>Preparing your workspace…</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERSONAL SHORTCUTS -->
+    <section class="view hide" id="v-shortcuts" aria-label="Personal Shortcuts">
+      <div class="studio-scroll" id="shortcutDashboard"></div>
+    </section>
+
+    <!-- WORKFLOW LIBRARY -->
+    <section class="view hide" id="v-workflows" aria-label="Workflow Library">
+      <div class="studio-scroll" id="workflowDashboard"></div>
+    </section>
+
+    <!-- PROJECT LIBRARY -->
+    <section class="view hide" id="v-projects" aria-label="Project Library">
+      <div class="studio-scroll" id="projectDashboard"></div>
+    </section>
+
     <!-- CHAT -->
-    <section class="view" id="v-chat">
+    <section class="view hide" id="v-chat">
       <div class="modelbar-head">
         <span><i class="model-live-dot"></i> MODEL NETWORK</span>
         <span class="modelbar-hint mono">SELECT AN ENGINE</span>
@@ -155,6 +189,7 @@
         </div>
         <div class="hact">
           <button class="btn ghost sm" id="btnNewProj"><span class="ic" data-ic="plus"></span>New</button>
+          <button class="btn ghost sm" id="btnVisualEdit" type="button">Visual edit</button>
           <button class="btn ghost sm" id="btnRefresh"><span class="ic" data-ic="refresh"></span>Run</button>
           <button class="btn ghost sm" id="btnZip"><span class="ic" data-ic="download"></span>Export</button>
         </div>
@@ -247,6 +282,33 @@
   </main>
 </div>
 
+<div class="auth-gate checking" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
+  <div class="auth-gate-panel">
+    <div class="auth-gate-brand">
+      <img src="favicon.png" alt="">
+      <span>CLASSIC</span>
+    </div>
+    <h1 id="authGateTitle">Your workspace starts here.</h1>
+    <p class="auth-gate-copy">Sign in with your email to keep your chats, projects and files connected to your account.</p>
+    <div class="auth-gate-status" id="authStatus" role="status" aria-live="polite">Checking if you’re already signed in…</div>
+    <form class="auth-gate-form" id="authForm">
+      <label class="auth-gate-field">
+        <span>Your name</span>
+        <input id="authDisplayName" type="text" maxlength="32" autocomplete="name" placeholder="How should Classic greet you?">
+      </label>
+      <label class="auth-gate-field">
+        <span>Email address</span>
+        <input id="authEmail" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
+      </label>
+      <button class="btn auth-gate-submit" id="authSendLink" type="submit">Send sign-in link</button>
+    </form>
+    <button class="auth-gate-retry hide" id="authRetry" type="button">Check again</button>
+    <button class="auth-gate-password" id="authUsePassword" type="button">Other sign-in options</button>
+    <button class="auth-gate-password" id="authUsePairCode" type="button">Connect using a code from your browser</button>
+        <p class="auth-gate-foot">We’ll email you a one-time sign-in link. iOS keeps Home Screen apps separate from Safari; use the one-time device code from your signed-in browser to connect this installed app without reinstalling.</p>
+  </div>
+</div>
+
 <div class="modal hide" id="modal" role="dialog" aria-modal="true">
   <div class="sheet" id="modalBody"></div>
 </div>
@@ -258,35 +320,33 @@
   </div>
 </div>
 
-<div class="onboard" id="onboard">
+<div class="onboard hide" id="onboard">
   <div class="onwrap">
     <div class="onlogo"><div class="orb big" id="onOrb"></div></div>
+    <div class="on-kicker mono">A WORKSPACE THAT BUILDS</div>
     <h1 class="wordmark">CLASSIC</h1>
-    <p class="tagline">One AI. Real tools. It builds websites, games, Discord bots — anything you can describe.</p>
+    <p class="tagline">Turn an idea into something real. Build websites, games, tools and Discord bots — then work on them here.</p>
 
-    <div class="ongrid">
-      <div class="oncard">
-        <div class="sectlabel mono">01 — CONNECT A BRAIN</div>
-        <div class="provs" id="onProv"></div>
-        <label class="fl">API key <span class="mono dim" id="keyHint">stays in this browser</span></label>
-        <input id="onKey" type="password" placeholder="paste your key" autocomplete="off" spellcheck="false">
-        <label class="fl">Model</label>
-        <select id="onModel"></select>
-        <p class="mini mono" id="onNote"></p>
+    <div class="oncard on-connect-card">
+      <div class="sectlabel mono">GET STARTED</div>
+      <h2>Connect your AI.</h2>
+      <p class="on-intro-copy">Choose your provider and paste its API key. That’s the only setup you need to start chatting.</p>
+
+      <label class="fl" for="onProviderSelect">AI provider</label>
+      <select id="onProviderSelect"></select>
+
+      <label class="fl" id="onKeyLabel" for="onKey">API key</label>
+      <input id="onKey" type="password" placeholder="Paste your API key" autocomplete="off" spellcheck="false">
+      <div class="on-key-row">
+        <span class="mini mono" id="keyHint">Stored only in this browser</span>
+        <a id="onKeyLink" class="on-key-link" href="#" target="_blank" rel="noopener noreferrer">Get an API key</a>
       </div>
-      <div class="oncard">
-        <div class="sectlabel mono">02 — WHAT TO EXPECT</div>
-        <ul class="onlist">
-          <li><b>It builds files, not just chat.</b> Classic writes into the Workspace and runs it live.</li>
-          <li><b>It calls real tools.</b> Web fetch, search, image generation, and any MCP server you add.</li>
-          <li><b>It remembers you.</b> Facts and lessons live in your browser only.</li>
-          <li><b>Your key is yours.</b> It never leaves this device except to talk to the model.</li>
-        </ul>
-      </div>
+      <select id="onModel" class="hide" aria-hidden="true" tabindex="-1"></select>
+
+      <button class="btn wide" id="onGo">Connect and continue<span class="ic" data-ic="arrow"></span></button>
+      <p class="mini mono center on-skip">No key right now? <button class="linky" id="onSkip">I’ll add it later</button></p>
+      <p class="on-security-note">Your API key stays in this browser. Model providers may apply usage limits or charges; check their terms before using paid models.</p>
     </div>
-
-    <button class="btn wide" id="onGo">Enter Classic<span class="ic" data-ic="arrow"></span></button>
-    <p class="mini mono center">or <button class="linky" id="onSkip">look around without connecting a model</button> — you can connect an AI provider later in Setup.</p>
   </div>
 </div>
 
@@ -295,16 +355,18 @@
 <input type="file" id="file" multiple hidden
   accept="image/*,.txt,.md,.js,.mjs,.ts,.tsx,.jsx,.json,.html,.css,.py,.rb,.go,.rs,.java,.c,.cpp,.h,.cs,.php,.sh,.sql,.xml,.yml,.yaml,.toml,.env,.csv">
 
-<script src="assets/core.js?v=20261207-home-4"></script>
-<script src="assets/providers.js?v=20261207-home-4"></script>
-<script src="assets/tools.js?v=20261207-home-4"></script>
-<script src="assets/workspace.js?v=20261208-shell-1"></script>
-<script src="assets/home.js?v=20261208-shell-1"></script>
-<script src="assets/app.js?v=20261208-homeonly-2"></script>
-<script src="assets/shell.js?v=20261208-homeonly-3"></script>
-<script src="assets/plus.js?v=20261208-menu-2"></script>
+<script src="assets/core.js?v=20261206-studio-cloud-1"></script>
+<script src="assets/providers.js?v=20261206-gemini-signatures-1"></script>
+<script src="github-connect.js?v=20261206-github-tools-1"></script>
+<script src="assets/tools.js?v=20261206-classic-full-features-1"></script>
+<script src="assets/workspace.js?v=20261206-studio-vault-3"></script>
+<script src="assets/home.js?v=20261206-command-center-1"></script>
+<script src="assets/app.js?v=20261206-gemini-signatures-1"></script>
+<script src="assets/shell.js?v=20261206-studio-vault-3"></script>
+<script src="assets/studio.js?v=20261206-classic-full-features-1"></script>
+<script src="assets/plus.js?v=20261206-menu-bridge-4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
-<script src="assets/auth.js?v=20261208-plus-5"></script>
+<script src="assets/auth.js?v=20261206-classic-full-features-1"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');

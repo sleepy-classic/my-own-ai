@@ -27,6 +27,31 @@
   /* ---------------- built-ins ---------------- */
   T.builtins = [
     {
+      name: 'run_workspace_tests',
+      icon: 'check',
+      label: 'Test workspace',
+      desc: 'Check the current build for JavaScript syntax errors, missing local HTML assets and unbalanced CSS braces. This is a static validation pass; it does not execute the app.',
+      schema: { type: 'object', properties: {} },
+      run: function () {
+        var result = C.Workspace.test();
+        if (result.ok) return ok('Workspace checks passed. Checked ' + result.checked + ' JavaScript/CSS files and local asset references.');
+        return bad('Workspace checks found issues:\n- ' + result.issues.join('\n- '));
+      }
+    },
+    {
+      name: 'inspect_preview_runtime',
+      icon: 'activity',
+      label: 'Inspect preview runtime',
+      desc: 'Read JavaScript runtime errors and unhandled promise rejections reported by the live workspace preview.',
+      schema: { type: 'object', properties: {} },
+      run: async function () {
+        await new Promise(function (resolve) { setTimeout(resolve, 350); });
+        var report = C.Studio && C.Studio.runtimeReport ? C.Studio.runtimeReport() : '';
+        if (!report) return ok('No runtime errors have been reported by the current preview. This is not a full end-to-end test.');
+        return bad('Preview runtime errors to repair:\n' + report);
+      }
+    },
+    {
       name: 'write_file',
       icon: 'file',
       label: 'Write files',
@@ -128,6 +153,21 @@
         if (!q) return bad('Empty query.');
         var sk = C.state.search || {};
         try {
+          if (sk.provider === 'firecrawl') {
+            var firecrawlHeaders = { 'Content-Type': 'application/json' };
+            if (sk.key) firecrawlHeaders.Authorization = 'Bearer ' + sk.key;
+            var fc = await fetch('https://api.firecrawl.dev/v2/search', {
+              method: 'POST',
+              headers: firecrawlHeaders,
+              body: JSON.stringify({ query: q, limit: 6, sources: [{ type: 'web' }] })
+            });
+            var fcData = await fc.json().catch(function () { return {}; });
+            if (!fc.ok || fcData.success === false) return bad('Firecrawl Search returned HTTP ' + fc.status + ': ' + (fcData.error || fcData.message || 'Request failed. If you are using keyless access, check its allowance; otherwise verify the API key and account limits.'));
+            var fcRows = fcData.data && fcData.data.web || [];
+            return ok(fcRows.map(function (row) {
+              return '### ' + (row.title || 'Untitled result') + '\\n' + (row.url || '') + '\\n' + (row.description || '');
+            }).join('\\n\\n') || 'Firecrawl returned no web results.');
+          }
           if (sk.provider === 'tavily' && sk.key) {
             var tr = await fetch('https://api.tavily.com/search', {
               method: 'POST',
@@ -489,8 +529,27 @@
     return out;
   };
 
+  function githubTools() {
+    if (!window.GH || !GH.on || typeof GH.tools !== 'function') return [];
+    try {
+      return GH.tools(function (note) { if (note) C.toast(note); }).map(function (tool) {
+        return {
+          name: tool.name,
+          desc: tool.description,
+          schema: tool.inputSchema || { type: 'object', properties: {} },
+          run: async function (args) {
+            try { return ok(cut(await tool.execute(args || {}), 30000)); }
+            catch (error) { return bad('GitHub connector: ' + (error.message || 'request failed')); }
+          }
+        };
+      });
+    } catch (error) {
+      return [];
+    }
+  }
+
   T.all = function () {
-    return T.builtins.concat(T.mcpTools());
+    return T.builtins.concat(T.mcpTools(), githubTools());
   };
 
   T.call = async function (name, input) {
@@ -501,10 +560,12 @@
       try { return await mcp.run(input || {}); }
       catch (e) { return bad('Connector error: ' + e.message); }
     }
+    var gh = githubTools().filter(function (t) { return t.name === name; })[0];
+    if (gh) return await gh.run(input || {});
     return bad('No tool called ' + name + '.');
   };
 
   T.count = function () {
-    return T.builtins.length + T.mcpTools().length;
+    return T.builtins.length + T.mcpTools().length + githubTools().length;
   };
 })(window.C);

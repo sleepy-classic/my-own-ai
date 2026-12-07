@@ -185,12 +185,15 @@
       { t: 'Your name', s: String(S.cfg.name || '').trim() || 'not set', a: function () { C.UI.settings(); } },
       { t: 'Model', s: C.modelName(S.cfg), a: openModels },
       { t: 'Connection', s: ready ? 'ready' : 'needs a key', a: openSettings },
-      { t: 'Sign in', s: 'sync with your account', a: function () {
+      { t: 'Email', s: C.Auth && C.Auth.current() ? C.Auth.current().email : 'not signed in', a: function () {
         C.UI.closeSheet();
-        var m = C.$('#accountModal');
-        if (m) m.classList.remove('hide');
-        else if (C.Auth) C.Auth.showAuth('login');
-        else C.toast('Sign-in is unavailable');
+        if (C.Auth && C.Auth.current()) C.Auth.showProfile();
+        else if (C.Auth) C.Auth.showGate();
+      } },
+      { t: 'Connect Home Screen app', s: 'Pair this iPhone app with your signed-in browser', a: function () {
+        C.UI.closeSheet();
+        if (C.Auth && C.Auth.current() && C.Auth.showHandoffCode) C.Auth.showHandoffCode();
+        else if (C.Auth) C.Auth.showGate();
       } },
       { g: 'THIS DEVICE' },
       { t: 'Theme', s: C.getTheme(), a: function () { C.UI.themePicker(); } },
@@ -206,7 +209,10 @@
       { t: 'Update check', s: 'look for a newer build', a: checkUpdate },
       { t: 'Source', s: 'github.com/sleepy-classic/my-own-ai', a: function () { window.open('https://github.com/sleepy-classic/my-own-ai', '_blank'); } },
       { t: 'Licence', s: 'source-available, all rights reserved', a: function () { C.toast('Viewing only — no reuse'); } },
-      { t: 'Sign out', s: 'this browser stays yours', a: function () { C.toast('This browser is private'); } },
+      { t: 'Sign out', s: 'end your Classic account session', a: function () {
+        C.UI.closeSheet();
+        if (C.Auth) C.Auth.signOut();
+      } },
       { t: 'Erase everything', s: 'this device only', a: eraseAll }
     ];
   }
@@ -533,7 +539,10 @@
       orb.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } };
     }
     var profileBtn = C.$('#accountBtn');
-    if (profileBtn) profileBtn.onclick = null;
+    if (profileBtn) profileBtn.onclick = function () {
+      if (C.Auth && C.Auth.current()) openProfile();
+      else if (C.Auth) C.Auth.showGate();
+    };
     var modelsBtn = C.$('#modelChip');
     if (modelsBtn) {
       modelsBtn.onclick = function (e) {
@@ -568,6 +577,7 @@
     openSettings: openSettings,
     openMenu: openMenu,
     renderSuggest: renderSuggest,
+    exportData: exportData,
     checkUpdate: checkUpdate,
     prompts: PROMPTS
   };

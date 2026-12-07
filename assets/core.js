@@ -143,11 +143,11 @@ window.C = window.C || {};
       keys: 'https://aistudio.google.com/api-keys',
       hint: 'free Gemini key, AIza…',
       models: [
-        { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', note: 'free tier · strongest free model here', free: true },
-        { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', note: 'free tier · newest, 1M context', free: true },
-        { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', note: 'free tier · fastest', free: true },
-        { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', note: 'paid · best reasoning, $4/$20 per Mtok' },
-        { id: 'gemini-4-neon', name: 'Gemini 4 Neon', note: 'paid · frontier, $3/$15 per Mtok' }
+        { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', note: 'free tier · lighter fallback for busy periods', free: true },
+        { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', note: 'free tier · general-purpose model', free: true },
+        { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', note: 'free tier · expanded context', free: true },
+        { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', note: 'paid · advanced reasoning' },
+        { id: 'gemini-4-neon', name: 'Gemini 4 Neon', note: 'paid · advanced model' }
       ]
     },
     instant: {
@@ -255,7 +255,7 @@ window.C = window.C || {};
       key: '',
       base: '',
       pollinationsAppKey: '',
-      model: 'gemini-3.8-flash',
+      model: 'gemini-3.5-flash-lite',
       temp: 0.7,
       maxTokens: 16000,
       speak: false

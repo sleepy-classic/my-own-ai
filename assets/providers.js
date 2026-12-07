@@ -26,25 +26,46 @@
     return kept;
   };
 
-  function httpError(status, body) {
-    var msg = 'HTTP ' + status;
+  function httpError(status, body, retryAfterHeader, host) {
+    var providerMessage = '';
+    var providerStatus = '';
     try {
       var j = JSON.parse(body);
-      if (j && j.error) msg += ' — ' + (j.error.message || j.error.type || JSON.stringify(j.error));
+      if (j && j.error) {
+        providerMessage = String(j.error.message || j.error.details || '');
+        providerStatus = String(j.error.status || '');
+      }
     } catch (e) {
-      if (body && body.length < 220) msg += ' — ' + body.trim();
+      if (body && body.length < 400) providerMessage = body.trim();
     }
+    var msg = 'HTTP ' + status + (providerMessage ? ' — ' + providerMessage : '');
     if (status === 401) msg = 'The provider rejected the API key or session (401). Check the connection in Setup.';
-    if (status === 403) msg = 'The provider denied this request (403). Check model access and account permissions.';
-    if (status === 402) msg = 'The provider says the account balance or approved request budget is insufficient (402). Review the provider account before retrying.';
-    if (status === 404) msg = 'Model or endpoint not found (404). Check the model name and provider in Setup.';
+    if (status === 403) msg = 'The provider denied this request (403).' + (providerMessage ? ' Provider detail: ' + providerMessage : '');
+    if (status === 402) msg = 'The provider says the account balance or approved request budget is insufficient (402).' + (providerMessage ? ' Provider detail: ' + providerMessage : '');
+    if (status === 404) msg = 'Model or endpoint not found (404).' + (providerMessage ? ' Provider detail: ' + providerMessage : '');
     if (status === 413) msg = 'The request is too large for this provider (413). Shorten the conversation or reduce the attached content.';
-    if (status === 429) msg = 'The provider rate limit was reached (429). Wait a moment and try again.';
-    if (status >= 500) msg = 'The provider returned a server error (' + status + '). Try again shortly.';
-    var e = new Error(msg);
-    e.code = 'http';
-    e.status = status;
-    return e;
+    if (status === 429) msg = 'The provider rate limit was reached (429).' + (providerMessage ? ' Provider detail: ' + providerMessage : '');
+    if (status === 503 && host === 'generativelanguage.googleapis.com') {
+      msg = 'Gemini is temporarily unavailable (503). Classic will retry and can switch to a lighter model.' +
+        (providerMessage ? ' Google says: ' + providerMessage : '');
+    } else if (status >= 500) {
+      msg = 'The provider returned a server error (' + status + ').' +
+        (providerMessage ? ' Provider detail: ' + providerMessage : '') + ' Try again shortly.';
+    }
+    var error = new Error(msg);
+    error.code = 'http';
+    error.status = status;
+    error.providerMessage = providerMessage;
+    error.providerStatus = providerStatus;
+    if (retryAfterHeader) {
+      var seconds = Number(retryAfterHeader);
+      if (Number.isFinite(seconds) && seconds > 0) error.retryAfterMs = Math.min(30000, seconds * 1000);
+      else {
+        var date = Date.parse(retryAfterHeader);
+        if (Number.isFinite(date)) error.retryAfterMs = Math.max(0, Math.min(30000, date - Date.now()));
+      }
+    }
+    return error;
   }
 
   /* Read a server-sent event stream, including its final unterminated frame. */
@@ -72,7 +93,7 @@
     if (!res.ok) {
       var body = '';
       try { body = await res.text(); } catch (e2) { }
-      throw httpError(res.status, body);
+      throw httpError(res.status, body, res.headers && res.headers.get ? res.headers.get('retry-after') : '', host);
     }
     if (!res.body || !res.body.getReader) throw new Error('This browser cannot read streaming responses.');
     if (onStatus) onStatus('receiving', 'Connection established with ' + (host || 'provider') + ' · waiting for the first response chunk…');
@@ -265,6 +286,245 @@
       calls.push({ id: b.id, name: b.name, input: input });
     });
     return { text: text, calls: calls };
+  }
+
+
+  /* ---------- Google Gemini Developer API (native streaming) ----------
+     Use Google's native endpoint rather than the OpenAI-compatibility shim.
+     This keeps Gemini API-key auth and function-call round-trips native. */
+  function cloneGoogleParts(parts) {
+    return (parts || []).map(function (part) {
+      try { return JSON.parse(JSON.stringify(part)); }
+      catch (e) { return part; }
+    });
+  }
+
+  function toGoogle(turns) {
+    var out = [];
+    // Older saved Classic chats did not keep Gemini signatures. Never replay
+    // those unsigned functionCall parts: convert their call/results to text so
+    // the rest of the conversation remains useful without triggering a 400.
+    var legacyCalls = Object.create(null);
+    turns.forEach(function (t) {
+      if (t.role === 'user') {
+        var parts = [];
+        if (t.text) parts.push({ text: t.text });
+        (t.images || []).forEach(function (src) {
+          var d = C.dataUrlParts(src);
+          if (d) parts.push({ inlineData: { mimeType: d.media_type, data: d.data } });
+        });
+        if (parts.length) out.push({ role: 'user', parts: parts });
+      } else if (t.role === 'assistant') {
+        // The native response parts are the source of truth. This preserves
+        // thoughtSignature metadata on functionCall parts and any other part.
+        if (Array.isArray(t.googleParts) && t.googleParts.length) {
+          out.push({ role: 'model', parts: cloneGoogleParts(t.googleParts) });
+          return;
+        }
+        var parts = [];
+        if (t.text) parts.push({ text: t.text });
+        (t.calls || []).forEach(function (c) {
+          var signature = c.thoughtSignature || c.thought_signature;
+          if (typeof signature === 'string' && signature) {
+            var callPart = { functionCall: { name: c.name, args: c.input || {} } };
+            callPart.thoughtSignature = signature;
+            parts.push(callPart);
+          } else {
+            legacyCalls[String(c.id || '')] = true;
+            parts.push({
+              text: '[Earlier tool call whose Gemini signature was not saved: ' +
+                String(c.name || 'unnamed tool') + '. Arguments: ' +
+                JSON.stringify(c.input || {}) + ']'
+            });
+          }
+        });
+        if (parts.length) out.push({ role: 'model', parts: parts });
+      } else if (t.role === 'tool') {
+        var parts = [];
+        (t.results || []).forEach(function (r) {
+          if (legacyCalls[String(r.id || '')]) {
+            delete legacyCalls[String(r.id || '')];
+            parts.push({
+              text: '[Result of earlier tool call ' + String(r.name || r.id || '') +
+                ']: ' + String(r.content || '').slice(0, 60000) +
+                (r.isError ? ' (tool reported an error)' : '')
+            });
+            return;
+          }
+          parts.push({
+            functionResponse: {
+              name: r.name || r.id,
+              response: { content: String(r.content || ''), isError: !!r.isError }
+            }
+          });
+        });
+        if (parts.length) out.push({ role: 'user', parts: parts });
+      }
+    });
+    return out;
+  }
+
+  /* Gemini function declarations use Google's SchemaType enum, not
+     the lowercase JSON-Schema types used by Classic's tool registry. */
+  function googleSchema(schema) {
+    if (!schema || typeof schema !== 'object') return { type: 'OBJECT', properties: {} };
+    var out = {};
+    var allowed = ['description', 'enum', 'format', 'nullable', 'required',
+      'minItems', 'maxItems', 'minLength', 'maxLength', 'minimum', 'maximum',
+      'minProperties', 'maxProperties', 'propertyOrdering'];
+    allowed.forEach(function (k) {
+      if (schema[k] !== undefined) out[k] = schema[k];
+    });
+    var types = { object: 'OBJECT', string: 'STRING', number: 'NUMBER',
+      integer: 'INTEGER', boolean: 'BOOLEAN', array: 'ARRAY' };
+    var rawType = String(schema.type || 'object').toLowerCase();
+    out.type = types[rawType] || String(schema.type || 'OBJECT').toUpperCase();
+    if (schema.properties && typeof schema.properties === 'object') {
+      out.properties = {};
+      Object.keys(schema.properties).forEach(function (k) {
+        out.properties[k] = googleSchema(schema.properties[k]);
+      });
+    }
+    if (schema.items) out.items = googleSchema(schema.items);
+    if (out.type === 'OBJECT' && !out.properties) out.properties = {};
+    return out;
+  }
+
+  async function runGoogleOnce(o, modelOverride) {
+    var cfg = C.state.cfg;
+    var key = C.keyFor(cfg);
+    if (!key) throw new Error('Add your Google Gemini API key in Setup.');
+    var model = encodeURIComponent(modelOverride || cfg.model);
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':streamGenerateContent?alt=sse';
+    var body = {
+      systemInstruction: { parts: [{ text: String(o.system || '') }] },
+      contents: toGoogle(o.turns),
+      generationConfig: { maxOutputTokens: Math.max(1024, Math.min(cfg.maxTokens || 16000, 32768)) }
+    };
+    if (o.tools && o.tools.length) {
+      body.tools = [{
+        functionDeclarations: o.tools.map(function (t) {
+          return { name: t.name, description: t.desc, parameters: googleSchema(t.schema) };
+        })
+      }];
+      body.toolConfig = { functionCallingConfig: { mode: 'AUTO' } };
+    }
+
+    var text = '';
+    var calls = [];
+    var googleParts = [];
+    var onData = function (payload) {
+      if (payload === '[DONE]') return;
+      var ev;
+      try { ev = JSON.parse(payload); } catch (e) { return; }
+      if (ev.error) throw new Error(ev.error.message || 'Google Gemini returned an error.');
+      var parts = ev.candidates && ev.candidates[0] && ev.candidates[0].content && ev.candidates[0].content.parts || [];
+      parts.forEach(function (part) {
+        if (typeof part.text === 'string') {
+          text += part.text;
+          if (o.onText) o.onText(text);
+        }
+
+        // streamGenerateContent can split text into small deltas. Coalesce only
+        // adjacent plain-text parts, while retaining signatures and all other
+        // metadata exactly as returned by the Google API.
+        if (part && typeof part === 'object') {
+          var savedPart = JSON.parse(JSON.stringify(part));
+          var previous = googleParts[googleParts.length - 1];
+          var partMeta = Object.keys(savedPart).filter(function (key) { return key !== 'text'; });
+          var previousMeta = previous && typeof previous === 'object'
+            ? Object.keys(previous).filter(function (key) { return key !== 'text'; })
+            : [];
+          var signatureKeys = ['thoughtSignature', 'thought_signature'];
+          var canMergeText = typeof savedPart.text === 'string' &&
+            previous && typeof previous.text === 'string' &&
+            partMeta.every(function (key) { return signatureKeys.indexOf(key) >= 0; }) &&
+            previousMeta.every(function (key) { return signatureKeys.indexOf(key) >= 0; }) &&
+            partMeta.every(function (key) {
+              return !previous[key] || !savedPart[key] || previous[key] === savedPart[key];
+            });
+          if (canMergeText) {
+            previous.text += savedPart.text;
+            partMeta.forEach(function (key) { previous[key] = savedPart[key]; });
+          } else {
+            googleParts.push(savedPart);
+          }
+        }
+
+        if (part.functionCall && part.functionCall.name) {
+          var call = {
+            id: 'google_' + calls.length + '_' + part.functionCall.name,
+            name: part.functionCall.name,
+            input: part.functionCall.args || {}
+          };
+          var signature = part.thoughtSignature || part.thought_signature;
+          if (typeof signature === 'string' && signature) call.thoughtSignature = signature;
+          calls.push(call);
+        }
+      });
+    };
+
+    await sse(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body),
+      signal: o.signal
+    }, onData, o.onStatus);
+    return { text: text, calls: calls, googleParts: googleParts };
+  }
+
+  function waitForRetry(ms, signal) {
+    return new Promise(function (resolve, reject) {
+      if (signal && signal.aborted) {
+        var stopped = new Error('Request stopped.');
+        stopped.name = 'AbortError';
+        reject(stopped);
+        return;
+      }
+      var timer = setTimeout(finish, ms);
+      function finish() {
+        if (signal) signal.removeEventListener('abort', abort);
+        resolve();
+      }
+      function abort() {
+        clearTimeout(timer);
+        var stopped = new Error('Request stopped.');
+        stopped.name = 'AbortError';
+        reject(stopped);
+      }
+      if (signal) signal.addEventListener('abort', abort, { once: true });
+    });
+  }
+
+  async function runGoogle(o) {
+    var selected = C.state.cfg.model;
+    var fallback = 'gemini-3.5-flash-lite';
+    var delays = [900, 1800];
+    var lastError = null;
+    for (var i = 0; i <= delays.length; i++) {
+      try {
+        return await runGoogleOnce(o, selected);
+      } catch (error) {
+        lastError = error;
+        if (!error || error.status !== 503 || i === delays.length) break;
+        var delay = Math.max(delays[i], error.retryAfterMs || 0);
+        if (o.onStatus) o.onStatus('retrying', 'Google is temporarily overloaded. Retrying in ' + Math.ceil(delay / 1000) + ' seconds…');
+        await waitForRetry(delay, o.signal);
+      }
+    }
+    if (selected !== fallback) {
+      if (o.onStatus) o.onStatus('retrying', 'The selected Gemini model is still busy. Trying Gemini 3.5 Flash-Lite instead…');
+      try {
+        return await runGoogleOnce(o, fallback);
+      } catch (fallbackError) {
+        if (fallbackError && fallbackError.status === 503) {
+          fallbackError.message = 'Gemini is still overloaded after retries and the automatic Flash-Lite fallback. ' +
+            (fallbackError.providerMessage || fallbackError.message);
+        }
+        throw fallbackError;
+      }
+    }
+    throw lastError || new Error('Google Gemini could not complete this request.');
   }
 
   /* ---------- OpenAI-compatible ---------- */
@@ -514,7 +774,7 @@
       if (p === 'instant' && !C.Pollinations.connected()) {
         return Promise.reject(new Error('Connect Pollinations in Setup before sending a request. Review its spending limit before approving access.'));
       }
-      return p === 'anthropic' ? runAnthropic(o) : runOpenAI(o);
+      return p === 'anthropic' ? runAnthropic(o) : (p === 'google' ? runGoogle(o) : runOpenAI(o));
     }
   };
 })(window.C);

@@ -20,10 +20,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Test Gemini thought-signature round-trip
+        run: npm test
       - name: Check JavaScript syntax
         run: |
           set -e
-          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/auth.js; do
+          for file in assets/core.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/studio.js github-connect.js server.js api/auth/handoff.js; do
             node --check "$file"
           done
       - name: Check app shell references
@@ -37,7 +39,10 @@ jobs:
             'assets/tools.js',
             'assets/workspace.js',
             'assets/app.js',
-            'assets/auth.js'
+            'assets/shell.js',
+            'assets/auth.js',
+            'assets/studio.js',
+            'github-connect.js'
           ]) {
             if (!html.includes('src="' + file)) {
               throw new Error('index.html does not load ' + file);
@@ -50,16 +55,84 @@ jobs:
               throw new Error('Missing local asset: ' + asset);
             }
           }
+          if (!html.includes('id="v-workflows"') || !html.includes('id="v-projects"') || !html.includes('id="v-shortcuts"')) {
+            throw new Error('Workflow, project and shortcuts library views are missing');
+          }
+          if (!html.includes('data-view="workflows"') || !html.includes('data-view="projects"') || !html.includes('data-view="shortcuts"')) {
+            throw new Error('Workflow, project and shortcuts library navigation is missing');
+          }
           const ids = [...html.matchAll(/(?:\s|^)id=["']([^"']+)["']/g)].map(m => m[1]);
           if (new Set(ids).size !== ids.length) throw new Error('Duplicate HTML id found');
+          const shell = fs.readFileSync('assets/shell.js', 'utf8');
+          const menuBlock = shell.match(/var MENU_COMMANDS = \[([\s\S]*?)\n  \];/);
+          if (!menuBlock) throw new Error('Menu workflow catalogue is missing');
+          const menuItems = [...menuBlock[1].matchAll(/\{"id":"([^"]+)","group":"([^"]+)"/g)]
+            .map(match => ({ id: match[1], group: match[2] }));
+          if (menuItems.length !== 100) throw new Error('Expected exactly 100 Menu workflows, found ' + menuItems.length);
+          if (new Set(menuItems.map(item => item.id)).size !== 100) throw new Error('Menu workflow IDs must be unique');
+          const menuGroups = menuItems.reduce((out, item) => {
+            out[item.group] = (out[item.group] || 0) + 1;
+            return out;
+          }, {});
+          if (Object.keys(menuGroups).length !== 10 || Object.values(menuGroups).some(count => count !== 10)) {
+            throw new Error('Menu must contain ten balanced categories of ten workflows: ' + JSON.stringify(menuGroups));
+          }
+          if (!shell.includes('function recordMenuUse(id)') || !shell.includes('menuFavorites')) {
+            throw new Error('Menu favorites and recent workflow support is missing');
+          }
           const app = fs.readFileSync('assets/app.js', 'utf8');
           if (!app.includes("classList.add('keyboard-open')") ||
               !app.includes("classList.remove('keyboard-open')")) {
             throw new Error('Chat focus must explicitly open and close the mobile keyboard layout');
           }
+          const studio = fs.readFileSync('assets/studio.js', 'utf8');
+          if (!studio.includes('Studio.renderWorkflows') || !studio.includes('Studio.renderProjects') || !studio.includes('Studio.renderShortcuts')) {
+            throw new Error('Studio workflow/project/shortcuts views are not exported');
+          }
+          if (!studio.includes('studioCustomShortcuts') || !studio.includes('openKnowledgeVault') || !studio.includes('openAutomations')) {
+            throw new Error('Custom shortcuts, Knowledge Vault or automations are missing');
+          }
+          const authSource = fs.readFileSync('assets/auth.js', 'utf8');
+          if (!authSource.includes('customShortcuts') || !authSource.includes('studioCustomShortcuts')) {
+            throw new Error('Custom shortcuts are not included in account cloud sync');
+          }
+          const searchSource = fs.readFileSync('assets/tools.js', 'utf8');
+          if (!searchSource.includes('if (sk.key) firecrawlHeaders.Authorization') || !searchSource.includes('sources: [{ type: \'web\' }]')) {
+            throw new Error('Firecrawl keyless search or source selection is missing');
+          }
+          if (!studio.includes('function publishProject') || !studio.includes('Publish PR')) {
+            throw new Error('Project GitHub publishing action is missing');
+          }
+          if (!studio.includes('function openKnowledgeVault') || !studio.includes('function openAutomations')) {
+            throw new Error('Knowledge Vault or Automation reminders are missing');
+          }
+          const github = fs.readFileSync('github-connect.js', 'utf8');
+          if (!github.includes('github_open_pull_request') || !github.includes('API_ORIGIN')) {
+            throw new Error('Secure GitHub PR connector is not wired for the app origins');
+          }
+          const toolSource = fs.readFileSync('assets/tools.js', 'utf8');
+          if (!toolSource.includes('function githubTools') || !toolSource.includes('githubTools()')) {
+            throw new Error('GitHub tools are not exposed to the AI tool loop');
+          }
+          const auth = fs.readFileSync('assets/auth.js', 'utf8');
+          if (!auth.includes('function collectStudioData') || !auth.includes('studio: collectStudioData()') ||
+              !auth.includes('studio.knowledge') || !auth.includes('studio.automations')) {
+            throw new Error('Studio projects, knowledge and automation data are missing from account cloud sync');
+          }
+          const server = fs.readFileSync('server.js', 'utf8');
+          if (!server.includes("'OPTIONS /api/auth/handoff'")) {
+            throw new Error('Device pairing CORS preflight route is missing');
+          }
+          const handoff = fs.readFileSync('api/auth/handoff.js', 'utf8');
+          if (!handoff.includes('https://sleepy-classic.github.io') || !handoff.includes('Access-Control-Allow-Origin')) {
+            throw new Error('Device pairing does not allow the GitHub Pages app origin');
+          }
           const css = fs.readFileSync('assets/classic.css', 'utf8');
           const opens = (css.match(/{/g) || []).length;
           const closes = (css.match(/}/g) || []).length;
           if (opens !== closes) throw new Error('Unbalanced CSS braces: ' + opens + '/' + closes);
+          if (!css.includes('prefers-reduced-motion') || !css.includes('studio-aurora-drift')) {
+            throw new Error('Studio motion must include reduced-motion support.');
+          }
           console.log('Static app and mobile keyboard checks passed.');
           NODE

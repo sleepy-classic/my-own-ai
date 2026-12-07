@@ -25,6 +25,8 @@ const routes = {
   'GET /api/auth/login': './api/auth/login.js',
   'GET /api/auth/callback': './api/auth/callback.js',
   'POST /api/auth/logout': './api/auth/logout.js',
+  'POST /api/auth/handoff': './api/auth/handoff.js',
+  'OPTIONS /api/auth/handoff': './api/auth/handoff.js',
   'POST /api/github': './api/github.js'
 };
 
@@ -50,7 +52,11 @@ async function readBody(req) {
 
 async function handle(req, res) {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
-  const route = routes[req.method + ' ' + url.pathname];
+  // Normalize trailing slashes so /api/auth/login and /api/auth/login/ resolve identically.
+  let routePath = url.pathname;
+  while (routePath.length > 1 && routePath.endsWith('/')) routePath = routePath.slice(0, -1);
+  const route = routes[req.method + ' ' + routePath];
+  if (routePath === '/api/auth/login') console.log('[auth-route] ' + req.method + ' ' + routePath + ' matched=' + Boolean(route));
   if (route) {
     try {
       req.body = await readBody(req);
