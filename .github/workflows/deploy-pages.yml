@@ -67,4 +67,11 @@ jobs:
           retention-days: 1
       - name: Deploy
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Wait for the artifact to settle
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 25
+      - name: Deploy again
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
