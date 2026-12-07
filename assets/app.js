@@ -370,15 +370,19 @@
     if (!view || view.verified) return;
     view.verified = true;
     var files = Object.keys(S.files || {});
-    if (!files.length) return;
     var missing = files.filter(function (p) { return !String(S.files[p] || '').length; });
     var entry = C.Workspace && C.Workspace.entry ? C.Workspace.entry() : '';
-    var note = C.el('div', 'verify-line');
-    var ok = !missing.length && !!entry;
-    note.className = 'verify-line' + (ok ? ' ok' : ' warn');
-    note.textContent = ok
+    var ok = files.length && !missing.length && !!entry;
+    var secs = view.activity && view.activity.startedAt
+      ? formatElapsed(Date.now() - view.activity.startedAt) : '';
+    var meta = [C.modelName(S.cfg), secs].filter(Boolean).join(' · ');
+    var note = C.el('div', 'verify-line' + (ok ? ' ok' : (files.length ? ' warn' : '')));
+    var head = ok
       ? 'Verified · ' + files.length + ' file' + (files.length === 1 ? '' : 's') + ' on disk, entry ' + entry
-      : (missing.length ? 'Not verified · empty files: ' + missing.slice(0, 3).join(', ') : 'Not verified · no entry page yet');
+      : (missing.length
+        ? 'Not verified · empty files: ' + missing.slice(0, 3).join(', ')
+        : files.length ? 'Not verified · no entry page yet' : 'No files written this turn');
+    note.textContent = head + (meta ? ' — ' + meta : '');
     view.extra.appendChild(note);
   }
 
