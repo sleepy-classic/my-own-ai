@@ -257,7 +257,7 @@ window.C = window.C || {};
       pollinationsAppKey: '',
       model: 'gemini-3.5-flash-lite',
       temp: 0.7,
-      maxTokens: 16000,
+      maxTokens: 8000,
       speak: false
     }, C.load('cfg', {})),
     turns: C.load('turns', []),

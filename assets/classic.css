@@ -1857,3 +1857,43 @@ html[data-theme="ocean"]{--bg:#020508;--bg-2:#04101a;--a1:#38bdf8;--a2:#075985;-
 html[data-theme="sand"]{--bg:#080604;--bg-2:#120e07;--a1:#d6a45c;--a2:#78350f;--a3:#fdf3e3;--on-a:#1a1206}
 html[data-theme="rose"]{--bg:#080205;--bg-2:#12040a;--a1:#fb7185;--a2:#9f1239;--a3:#ffe4e6;--on-a:#1a0208}
 html[data-theme="mono"]{--bg:#000000;--bg-2:#0a0a0a;--a1:#fafafa;--a2:#404040;--a3:#ffffff;--on-a:#000000}
+
+
+.stars{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.stars .st{position:absolute;inset:-20% -20% -20% -20%;background-repeat:repeat;opacity:.85}
+.stars .st1{
+  background-image:radial-gradient(1.4px 1.4px at 20% 30%,#fff 40%,transparent 41%),
+    radial-gradient(1.2px 1.2px at 70% 65%,#e7ecff 40%,transparent 41%),
+    radial-gradient(1px 1px at 45% 80%,#cfe0ff 40%,transparent 41%);
+  background-size:220px 220px,180px 180px,260px 260px;
+  animation:starDrift 180s linear infinite;
+}
+.stars .st2{
+  background-image:radial-gradient(1.6px 1.6px at 60% 20%,#fff 40%,transparent 41%),
+    radial-gradient(1.2px 1.2px at 30% 70%,#dbe6ff 40%,transparent 41%);
+  background-size:340px 340px,300px 300px;opacity:.55;
+  animation:starDrift 260s linear infinite reverse;
+}
+.stars .st3{
+  background-image:radial-gradient(2px 2px at 80% 40%,color-mix(in srgb,var(--a1) 80%,#fff) 40%,transparent 41%),
+    radial-gradient(1.6px 1.6px at 15% 55%,color-mix(in srgb,var(--a3) 70%,#fff) 40%,transparent 41%);
+  background-size:520px 520px,460px 460px;opacity:.5;
+  animation:twinkle 6s ease-in-out infinite alternate;
+}
+@keyframes starDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-220px,-180px,0)}}
+@keyframes twinkle{0%{opacity:.22}50%{opacity:.6}100%{opacity:.3}}
+.stars .glow{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5}
+.stars .glow.g1{
+  width:52vmax;height:52vmax;top:-16vmax;left:-12vmax;
+  background:radial-gradient(circle at 40% 40%,color-mix(in srgb,var(--a1) 55%,transparent),transparent 70%);
+  animation:floatGlow 26s ease-in-out infinite alternate;
+}
+.stars .glow.g2{
+  width:44vmax;height:44vmax;bottom:-14vmax;right:-10vmax;
+  background:radial-gradient(circle at 60% 40%,color-mix(in srgb,var(--a2) 70%,transparent),transparent 72%);
+  animation:floatGlow 34s ease-in-out infinite alternate-reverse;
+}
+@keyframes floatGlow{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(6vmax,4vmax,0) scale(1.12)}}
+@media (prefers-reduced-motion:reduce){
+  .stars .st,.stars .glow{animation:none!important}
+}
