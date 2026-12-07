@@ -148,8 +148,9 @@
 
 
 .wd.wd-wide{grid-column:span 2}
-.wd.wd-clock{grid-column:span 2;flex-direction:column;gap:10px}
-.wd .wd-clock{display:flex;flex-direction:row;align-items:center;gap:14px;flex:1;min-height:0}
+.wd.wd-clock{grid-column:span 2;flex-direction:column;align-items:stretch;gap:10px}
+.wd .wd-clock{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;flex:1;min-height:0}
+.wd .wd-head{width:100%}
 .wd .wd-time{font:750 clamp(20px,5.6vw,26px)/1 var(--sans);letter-spacing:-.03em;white-space:nowrap}
 .wd .wd-clock-txt{flex:1;min-width:0}
 .wd .wd-ring{width:clamp(44px,12vw,56px);height:clamp(44px,12vw,56px)}
