@@ -595,10 +595,6 @@
   }
 
   async function send() {
-    if (C.Auth && !C.Auth.current()) {
-      C.Auth.showGate();
-      return;
-    }
     if (!selectedProviderReady()) {
       showModelSetup(true);
       C.toast('Connect an AI model before sending your first message.');
