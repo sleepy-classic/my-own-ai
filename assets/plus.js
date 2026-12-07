@@ -321,6 +321,10 @@
         { t: 'Guides', s: 'connect a model step by step', a: function () { C.UI.closeSheet(); C.UI.showView('guide'); } },
         { t: 'Tools', s: C.Tools.count() + ' available to the model', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } }
       ] },
+      { g: 'AUTOMATIONS', rows: [
+        { t: 'Reminders and checklist', s: 'runs while a Classic tab is open', a: function () { C.UI.closeSheet(); C.Automations.open(); } },
+        { t: 'Notifications', s: ('Notification' in window && Notification.permission === 'granted') ? 'on' : 'off — turn them on', a: function () { C.UI.closeSheet(); C.Automations.open(); } }
+      ] },
       { g: 'THIS DEVICE', rows: [
         { t: 'Profile', s: 'name, account and sync', a: function () { C.UI.closeSheet(); openProfile(); } },
         { t: 'Theme', s: C.getTheme() + ' right now', a: function () { C.UI.closeSheet(); C.UI.themePicker(); } },

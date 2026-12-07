@@ -551,3 +551,18 @@ window.C = window.C || {};
     C.save('keymap', m);
   };
 })(window.C);
+
+
+(function (C) {
+  'use strict';
+  if (!C.THEMES) return;
+  var have = {};
+  C.THEMES.forEach(function (t) { have[t.id] = 1; });
+  [
+    { id: 'forest', name: 'Forest', note: 'deep green', swatch: ['#020604', '#4ade80'] },
+    { id: 'ocean', name: 'Ocean', note: 'deep blue', swatch: ['#020508', '#38bdf8'] },
+    { id: 'sand', name: 'Sand', note: 'warm tan', swatch: ['#080604', '#d6a45c'] },
+    { id: 'rose', name: 'Rose', note: 'soft red', swatch: ['#080205', '#fb7185'] },
+    { id: 'mono', name: 'Mono', note: 'pure black and white', swatch: ['#000000', '#fafafa'] }
+  ].forEach(function (t) { if (!have[t.id]) C.THEMES.push(t); });
+})(window.C);

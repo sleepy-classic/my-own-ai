@@ -972,6 +972,7 @@
       }
     }
     initIntro();
+    if (C.Automations) C.Automations.init();
     atHome = true;
     document.body.classList.add('on-home');
     if (C.UI) {

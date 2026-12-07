@@ -1846,3 +1846,14 @@ body::before{content:"";position:fixed;inset:-28%;z-index:0;pointer-events:none;
   .activity-detail{font-size:12px}
   .activity-steps{max-height:132px;overflow-y:auto}
 }
+
+
+.bg-picks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.bg-picks .st-row{margin-bottom:0}
+.composer-wrap{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+
+html[data-theme="forest"]{--bg:#020604;--bg-2:#05100a;--a1:#4ade80;--a2:#14532d;--a3:#dcfce7;--on-a:#02130a}
+html[data-theme="ocean"]{--bg:#020508;--bg-2:#04101a;--a1:#38bdf8;--a2:#075985;--a3:#e0f2fe;--on-a:#021018}
+html[data-theme="sand"]{--bg:#080604;--bg-2:#120e07;--a1:#d6a45c;--a2:#78350f;--a3:#fdf3e3;--on-a:#1a1206}
+html[data-theme="rose"]{--bg:#080205;--bg-2:#12040a;--a1:#fb7185;--a2:#9f1239;--a3:#ffe4e6;--on-a:#1a0208}
+html[data-theme="mono"]{--bg:#000000;--bg-2:#0a0a0a;--a1:#fafafa;--a2:#404040;--a3:#ffffff;--on-a:#000000}
