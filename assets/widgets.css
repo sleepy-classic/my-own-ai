@@ -145,3 +145,43 @@
   animation:wdAurora 9s ease-in-out infinite alternate;
 }
 @keyframes wdAurora{from{background-position:0 0;filter:hue-rotate(0deg)}to{background-position:70px 20px;filter:hue-rotate(22deg)}}
+
+
+.wd.wd-wide{grid-column:span 2}
+.wd.wd-clock{grid-column:span 2;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px}
+.wd .wd-time{font:750 clamp(20px,5.6vw,26px)/1 var(--sans);letter-spacing:-.03em;white-space:nowrap}
+.wd .wd-clock-txt{flex:1;min-width:0}
+.wd .wd-ring{width:clamp(44px,12vw,56px);height:clamp(44px,12vw,56px)}
+
+.wd .wd-spark{display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:auto;width:100%}
+.wd .wd-spark i{flex:1;min-width:0;height:8%;border-radius:3px;background:color-mix(in srgb,var(--a1) 55%,transparent);transition:height .55s var(--ease)}
+.wd .wd-spark i.hot{background:var(--a1);box-shadow:0 0 10px color-mix(in srgb,var(--a1) 55%,transparent)}
+
+.wd .wd-orbit{position:relative;flex:1;min-height:88px;display:grid;place-items:center}
+.wd .wd-orb-core{
+  width:34px;height:34px;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#fff,var(--a1) 60%,var(--a2));
+  box-shadow:0 0 26px -4px var(--a1);animation:wdPulse 3s ease-in-out infinite;
+}
+.wd .wd-orb-ring{
+  position:absolute;width:78px;height:78px;border-radius:50%;
+  border:1px dashed color-mix(in srgb,var(--a1) 55%,transparent);
+  animation:wdOrbit 8s linear infinite;
+}
+@keyframes wdOrbit{to{transform:rotate(360deg)}}
+
+.wd .wd-tonight,.wd .wd-now{font:600 10px/1.4 var(--mono);color:var(--dimmer)}
+
+@media (max-width:520px){
+  .wd .wd-time{font-size:clamp(18px,5vw,22px)}
+  .wd .wd-ring{width:42px;height:42px}
+  .wd .wd-spark{height:34px}
+  .wd .wd-orbit{min-height:70px}
+  .wd .wd-orb-core{width:28px;height:28px}
+  .wd .wd-orb-ring{width:62px;height:62px}
+}
+
+.aurora .orb-bg.b1{opacity:.7}
+.aurora .orb-bg.b2{opacity:.55}
+.aurora .orb-bg.b3{opacity:.4}
+.gridlines{opacity:.75}
