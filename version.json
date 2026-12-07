@@ -1,8 +1,8 @@
 {
-  "version": "2026.12.08.1",
+  "version": "2026.12.09.1",
   "notes": [
-    "Intro screen, home menu, threads and inline preview",
-    "Prompt library with 50 starting points",
-    "Profile with 20 settings, organised model picker"
+    "Five new themes: Forest, Ocean, Sand, Rose, Mono",
+    "Automations: reminders, daily checklist, notifications",
+    "Provider keys now survive closing the site"
   ]
 }
