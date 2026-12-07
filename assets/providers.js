@@ -199,7 +199,7 @@
 
   /* ---------- Anthropic ---------- */
   async function runAnthropic(o) {
-    var cfg = C.state.cfg;
+    var cfg = o.cfg || C.state.cfg;
     var base = cleanBase(cfg.base) || C.PROVIDERS.anthropic.base;
     var body = {
       model: cfg.model,
@@ -269,7 +269,7 @@
 
   /* ---------- OpenAI-compatible ---------- */
   async function runOpenAI(o) {
-    var cfg = C.state.cfg;
+    var cfg = o.cfg || C.state.cfg;
     var base = cleanBase(cfg.base) || (C.PROVIDERS[cfg.provider] || {}).base;
     if (!base) throw new Error('Add a base URL for this provider in Setup.');
 
@@ -510,7 +510,7 @@
 
   C.Providers = {
     run: function (o) {
-      var p = C.state.cfg.provider;
+      var p = (o.cfg || C.state.cfg).provider;
       if (p === 'instant' && !C.Pollinations.connected()) {
         return Promise.reject(new Error('Connect Pollinations in Setup before sending a request. Review its spending limit before approving access.'));
       }

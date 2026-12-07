@@ -339,6 +339,52 @@
     });
   }
 
+  function specialistChoices() {
+    var out = [];
+    Object.keys(C.PROVIDERS).forEach(function (k) {
+      if (k === 'custom' || k === 'instant') return;
+      var p = C.PROVIDERS[k];
+      if (!p.keyless && !C.keyFor({ provider: k, keys: S.cfg.keys || {}, key: '' })) return;
+      (p.models || []).forEach(function (m) { out.push({ provider: k, model: m.id, label: p.label + ' · ' + m.name }); });
+    });
+    return out;
+  }
+
+  function openTeam() {
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(el('h3', null, 'Model team'));
+    sheet.appendChild(el('p', 'sd', 'Classic leads every chat. It can hand a design, code or review sub-task to a specialist model you choose here. Only models with a saved key are listed.'));
+    S.cfg.team = S.cfg.team || {};
+    var choices = specialistChoices();
+    [['design', 'Design', 'layout, look, copy'], ['code', 'Code', 'writing and fixing files'], ['review', 'Review', 'bugs, gaps, risks']].forEach(function (r) {
+      sheet.appendChild(el('div', 'st-cat', r[1].toUpperCase() + ' · ' + r[2]));
+      var sel = el('select');
+      sel.className = 'sel';
+      var none = el('option', null, 'Off — Classic does it itself');
+      none.value = '';
+      sel.appendChild(none);
+      choices.forEach(function (c, i) {
+        var o = el('option', null, c.label);
+        o.value = String(i);
+        sel.appendChild(o);
+      });
+      var cur = S.cfg.team[r[0]];
+      sel.value = '';
+      choices.forEach(function (c, i) {
+        if (cur && cur.provider === c.provider && cur.model === c.model) sel.value = String(i);
+      });
+      sel.onchange = function () {
+        var c = choices[Number(sel.value)];
+        if (c) S.cfg.team[r[0]] = { provider: c.provider, model: c.model };
+        else delete S.cfg.team[r[0]];
+        C.persist();
+        C.toast(r[1] + ' specialist ' + (c ? 'set to ' + c.label : 'turned off'));
+      };
+      sheet.appendChild(sel);
+    });
+    if (!choices.length) sheet.appendChild(el('p', 'mini', 'Save a key for a provider in Setup first, then come back here.'));
+  }
+
   function openSettings() {
     var sheet = C.UI.openSheet();
     var p = C.PROVIDERS[S.cfg.provider] || {};
@@ -396,6 +442,16 @@
     }
 
     sheet.appendChild(el('div', 'st-cat', '03 · LOOK'));
+    var team = el('button', 'st-row');
+    team.type = 'button';
+    var ttxt = el('div', 'st-txt');
+    ttxt.appendChild(el('b', null, 'Model team'));
+    var teamBits = ['design', 'code', 'review'].filter(function (r) { return S.cfg.team && S.cfg.team[r]; }).length;
+    ttxt.appendChild(el('span', 'hx-sub', teamBits ? teamBits + ' of 3 specialists set' : 'let Classic hand off design, code and review'));
+    team.appendChild(ttxt);
+    team.appendChild(el('span', 'st-pill', 'EDIT'));
+    team.onclick = openTeam;
+    sheet.appendChild(team);
     var look = el('button', 'st-row');
     look.type = 'button';
     var ltxt = el('div', 'st-txt');
@@ -508,6 +564,7 @@
     openPrompts: openPrompts,
     openProfile: openProfile,
     openModels: openModels,
+    openTeam: openTeam,
     openSettings: openSettings,
     openMenu: openMenu,
     renderSuggest: renderSuggest,

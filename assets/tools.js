@@ -6,6 +6,12 @@
 
   var T = C.Tools = { builtins: [] };
 
+  var SPECIALISTS = {
+    design: 'You are a senior product designer with taste. Reply with a concrete, implementable design spec: layout and section order, spacing scale, colour tokens as hex values, type scale, component states, and the real copy. No preamble, no praise.',
+    code: 'You are a senior engineer. Reply with complete, working code for exactly what was asked. Put each file in its own fenced block, with its file path on the line directly above the block. No placeholders, no pseudo-code.',
+    review: 'You are a strict code and product reviewer. List concrete bugs, missing states, accessibility and mobile problems, and security risks. For each, give the exact fix. No praise and no summary of what is fine.'
+  };
+
   function ok(content) { return { content: content, isError: false }; }
   function bad(content) { return { content: content, isError: true }; }
   function cut(s, n) {
@@ -308,6 +314,57 @@
         } catch (e) {
           return bad('Public API request failed: ' + e.message +
             '. The API may block browser CORS requests; use its official docs and implement the call through an appropriate server-side backend if needed.');
+        }
+      }
+    },
+    {
+      name: 'consult_specialist',
+      icon: 'spark',
+      label: 'Model team',
+      desc: 'Ask a specialist model from the user\'s model team for one focused sub-task. Roles: design (layout, look, copy), code (writing or fixing code) or review (finding bugs, gaps and risks). It returns text only. You still write the files yourself with write_file.',
+      schema: {
+        type: 'object',
+        properties: {
+          role: { type: 'string', enum: ['design', 'code', 'review'] },
+          task: { type: 'string', description: 'Everything the specialist needs: the goal, constraints, and any code or spec it must work from.' }
+        },
+        required: ['role', 'task']
+      },
+      run: async function (a) {
+        var role = String(a.role || '');
+        if (!SPECIALISTS[role]) return bad('Unknown role. Use design, code or review.');
+        var task = String(a.task || '').trim();
+        if (!task) return bad('Empty task.');
+        var pick = ((C.state.cfg.team || {})[role]) || null;
+        if (!pick || !pick.provider) return bad('No ' + role + ' specialist is set in Setup. Do this part yourself.');
+        var main = C.state.cfg;
+        var prov = C.PROVIDERS[pick.provider] || {};
+        var keyFromSaved = C.keyFor({ provider: pick.provider, keys: main.keys || {}, key: '' });
+        if (!prov.keyless && !prov.oauth && !keyFromSaved) {
+          return bad('The ' + role + ' specialist (' + (prov.label || pick.provider) + ') has no key yet. Add one in Setup, or do this part yourself.');
+        }
+        var cfg = {
+          provider: pick.provider,
+          model: pick.model,
+          keys: main.keys || {},
+          key: '',
+          base: pick.provider === main.provider ? main.base : '',
+          pollinationsAppKey: main.pollinationsAppKey,
+          maxTokens: main.maxTokens,
+          temp: main.temp
+        };
+        try {
+          var res = await C.Providers.run({
+            cfg: cfg,
+            system: SPECIALISTS[role],
+            turns: [{ role: 'user', text: task }],
+            tools: []
+          });
+          var text = String(res.text || '').trim();
+          if (!text) return bad('The ' + role + ' specialist returned no text.');
+          return ok('[' + role + ' · ' + C.modelName(cfg) + ']\n\n' + cut(text, 30000));
+        } catch (e) {
+          return bad('The ' + role + ' specialist failed: ' + (e.message || 'error'));
         }
       }
     }

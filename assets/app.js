@@ -86,6 +86,13 @@
     L.push('- discover_free_models — refresh and add the current OpenRouter :free text-chat catalog to the model picker');
     L.push('- inspect_public_api — read-only GET checks for public HTTPS APIs');
     L.push('- MCP connectors — real external tools the user explicitly connects');
+    var team = S.cfg.team || {};
+    var teamRoles = ['design', 'code', 'review'].filter(function (r) { return team[r]; });
+    if (teamRoles.length) {
+      L.push('- consult_specialist — hand a focused sub-task to the user\'s model team: ' + teamRoles.map(function (r) {
+        return r + ' (' + C.modelName({ provider: team[r].provider, model: team[r].model, keys: {} }) + ')';
+      }).join(', ') + '. Use it for a design spec, a complex code piece or a review pass. You still write every file with write_file.');
+    }
     var mt = C.Tools.mcpTools();
     if (mt.length) {
       L.push('- connector tools: ' + mt.map(function (t) { return t.name; }).join(', '));
@@ -216,7 +223,8 @@
       generate_image: 'Generating an image asset',
       scaffold: 'Preparing a project scaffold',
       discover_free_models: 'Refreshing the free model catalog',
-      inspect_public_api: 'Inspecting a public API endpoint'
+      inspect_public_api: 'Inspecting a public API endpoint',
+      consult_specialist: 'Consulting a specialist model'
     };
     if (labels[name]) return labels[name];
     var readable = String(name || 'tool').replace(/^mcp__/, '').replace(/[_-]+/g, ' ');
