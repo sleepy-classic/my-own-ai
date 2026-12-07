@@ -1,8 +1,7 @@
 {
-  "version": "2026.12.09.2",
+  "version": "2026.12.09.3",
   "notes": [
-    "Live starfield background and a chat backdrop",
-    "Builds are verified on disk, with model and time",
-    "Deploy retries itself instead of leaving the site stale"
+    "A model that hits its limit now hands the task to the next connected model",
+    "Every switch is announced in the chat and in the process log"
   ]
 }

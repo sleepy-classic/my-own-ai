@@ -458,6 +458,71 @@
     return C.Tools.all().filter(function (t) { return !S.off[t.name]; });
   }
 
+  function isLimitError(e) {
+    var m = String((e && e.message) || '');
+    return /\b(402|429|413|503|529)\b/.test(m) ||
+      /rate.?limit|quota|too many requests|insufficient|exceeded|capacity|overloaded|prompt is too long/i.test(m);
+  }
+
+  function usableModels() {
+    var out = [];
+    Object.keys(C.PROVIDERS).forEach(function (k) {
+      if (k === 'custom') return;
+      var p = C.PROVIDERS[k];
+      if (p.oauth) return;
+      if (!C.keyFor({ provider: k, key: S.cfg.key, keys: S.cfg.keys })) return;
+      (p.models || []).forEach(function (m) {
+        if (m && m.id) out.push({ provider: k, model: m.id, name: m.name });
+      });
+    });
+    return out;
+  }
+
+  function nextModel() {
+    var all = usableModels();
+    var cur = S.cfg.provider + ':' + S.cfg.model;
+    var idx = -1;
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].provider + ':' + all[i].model === cur) { idx = i; break; }
+    }
+    var pool = idx >= 0 ? all.slice(idx + 1).concat(all.slice(0, idx)) : all;
+    for (var j = 0; j < pool.length; j++) {
+      if (pool[j].provider + ':' + pool[j].model !== cur) return pool[j];
+    }
+    return null;
+  }
+
+  async function runWithFallback(params, activity) {
+    var attempt = 0;
+    var lastError = null;
+    while (attempt < 3) {
+      attempt++;
+      try {
+        return await C.Providers.run(params);
+      } catch (e) {
+        lastError = e;
+        if (e && e.name === 'AbortError') throw e;
+        if (!isLimitError(e)) throw e;
+        var alt = nextModel();
+        if (!alt) {
+          C.toast('That model hit its limit and no other connected model is available');
+          throw e;
+        }
+        var from = C.modelName(S.cfg);
+        S.cfg.provider = alt.provider;
+        S.cfg.model = alt.model;
+        C.persist();
+        updateChip();
+        renderModelBar();
+        var note = from + ' hit its limit · switched to ' + alt.name;
+        C.toast(note);
+        addStep(activity, note);
+        updateActivity(activity, 'Switching model', note, 'working');
+      }
+    }
+    throw lastError || new Error('No model could complete the request');
+  }
+
   async function agent() {
     busy = true;
     setBusy(true);
@@ -477,7 +542,7 @@
         var text = '';
         var receivedText = false;
         var providerName = C.modelName(S.cfg);
-        var res = await C.Providers.run({
+        var res = await runWithFallback({
           system: systemPrompt(),
           turns: S.turns,
           tools: enabledTools(),
@@ -497,7 +562,7 @@
             }
             paint(view.md, t);
           }
-        });
+        }, activityView && activityView.activity);
 
         var turn = {
           role: 'assistant',
