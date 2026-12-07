@@ -527,3 +527,27 @@ window.C = window.C || {};
     return Math.floor(d / 86400) + 'd ago';
   };
 })(window.C);
+
+
+(function (C) {
+  'use strict';
+  if (!C.keyFor || !C.setKey) return;
+  var readKey = C.keyFor;
+  var writeKey = C.setKey;
+  function map() {
+    var m = C.load('keymap', null);
+    return m && typeof m === 'object' ? m : {};
+  }
+  C.keyFor = function (cfg) {
+    var v = readKey.apply(this, arguments);
+    if (v) return v;
+    return map()[(cfg && cfg.provider) || ''] || '';
+  };
+  C.setKey = function (cfg, provider, value) {
+    writeKey.apply(this, arguments);
+    var m = map();
+    if (value) m[provider] = value;
+    else delete m[provider];
+    C.save('keymap', m);
+  };
+})(window.C);

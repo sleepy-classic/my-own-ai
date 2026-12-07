@@ -96,6 +96,9 @@
     L.push('- inspect_public_api — read-only GET checks for public HTTPS APIs');
     L.push('- run_workspace_tests and inspect_preview_runtime — static checks and live preview error reports');
     L.push('- MCP connectors — real external tools the user explicitly connects');
+    if (C.Tools && C.Tools.all().some(function (t) { return t.name === 'consult_specialist'; })) {
+      L.push('- consult_specialist — hand design, code or review to the model team the user configured. Use it for substantial work instead of doing everything alone; the specialist replies with text, not files.');
+    }
     var team = S.cfg.team || {};
     var teamRoles = ['design', 'code', 'review'].filter(function (r) { return team[r]; });
     if (teamRoles.length) {
@@ -449,7 +452,7 @@
         activeView = view;
         if (view.activity) activityView = view;
         if (activityView && round > 1) {
-          updateActivity(activityView.activity, 'Returning to model', 'Tool results are ready · requesting the next response…', 'working');
+          updateActivity(activityView.activity, 'Returning to model', 'Step ' + round + ' of 20 · tool results are ready…', 'working');
         }
         var text = '';
         var receivedText = false;
