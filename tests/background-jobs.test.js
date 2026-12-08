@@ -22,7 +22,10 @@ test('background mode is explicit, free-only and session-authenticated', () => {
   assert.ok(api.includes('classic_background_encryption_key'));
   assert.ok(api.includes('provider === "openrouter"'));
   assert.ok(api.includes(':free'));
-  assert.ok(!api.includes('provider === "google"'));
+  assert.ok(api.includes('safeWorkspacePath'));
+  assert.ok(api.includes('stage: "Background mode disabled"'));
+  assert.ok(api.includes('status: "cancelled", cancel_requested: true'));
+  assert.ok(!api.includes('provider === "google"));
 });
 
 test('background worker checkpoints bounded file-only tool work', () => {
@@ -35,6 +38,8 @@ test('background worker checkpoints bounded file-only tool work', () => {
   assert.ok(worker.includes('write_file'));
   assert.ok(worker.includes('delete_file'));
   assert.ok(worker.includes('No paid model fallback'));
+  assert.ok(worker.includes('updateActiveJob'));
+  assert.ok(worker.includes('&cancel_requested=eq.false'));
   assert.ok(worker.includes('classic_background_worker_token'));
   assert.ok(worker.includes('crypto.subtle.decrypt'));
   assert.ok(worker.includes(':free'));
