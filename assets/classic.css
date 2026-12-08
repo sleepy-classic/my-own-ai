@@ -1976,3 +1976,21 @@ html[data-theme="pearl"] .thread{
 .diff-acts{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
 .diff-foot{padding:0 12px 10px;font:500 10px/1.4 var(--mono);color:var(--dimmer)}
 .diff-card.done{opacity:.75}
+
+.council-card{
+  margin-top:8px;border-radius:14px;border:1px solid var(--line-2);background:var(--surface);overflow:hidden;
+}
+.council-head{
+  padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface-2);
+  font:600 9.5px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dimmer);
+}
+.council-list{display:flex;flex-direction:column}
+.council-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 12px;border-bottom:1px solid var(--line);font:500 12px/1.3 var(--sans);
+}
+.council-row:last-child{border-bottom:0}
+.council-row b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.council-state{flex:none;font:500 10px/1 var(--mono);color:var(--dimmer)}
+.council-row.ok .council-state{color:var(--ok)}
+.council-row.bad .council-state{color:var(--err)}

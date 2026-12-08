@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.09.9",
+  "version": "2026.12.09.10",
   "notes": [
-    "Classic now works in an explicit plan, build, read-back, verify, review loop",
-    "Notes on connecting external agent repos, with their licences"
+    "Ask several models: each gets its own separate request with no shared context",
+    "Classic compares where they agree and differ instead of picking one silently"
   ]
 }
