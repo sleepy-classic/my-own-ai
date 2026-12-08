@@ -238,7 +238,7 @@ async function handle(request: Request, origin: string | null): Promise<Response
     );
     if (Array.isArray(active) && active.length >= 3) return json({ error: "You already have three background jobs running. Cancel or finish one first." }, 429, origin);
 
-    const title = String(body.title || safeMessages.filter((m: any) => m.role === "user").slice(-1)[0].content || "Classic task").replace(/\s+/g, " ").slice(0, 90);
+    const title = redactSecrets(String(body.title || safeMessages.filter((m: any) => m.role === "user").slice(-1)[0].content || "Classic task")).replace(/\s+/g, " ").slice(0, 90);
     const rows = await db("/rest/v1/classic_background_jobs", {
       method: "POST",
       headers: { "Prefer": "return=representation" },
