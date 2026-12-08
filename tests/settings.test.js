@@ -104,3 +104,17 @@ test('Classic completion notifications are opt-in for devices and wired to finis
   assert.match(app, /C\.Notify\.completed\('Classic finished your work'/);
   assert.match(background, /C\.Notify\.completed\('Background work is finished'/);
 });
+
+
+test('existing Classic accounts have a visible login path and GitHub uses the configured OAuth origin', () => {
+  const html = read('index.html');
+  const auth = read('assets/auth.js');
+  const css = read('assets/classic.css');
+
+  assert.match(html, /id="authExistingLogin"[^>]*>Already have an account\? Log in/);
+  assert.match(auth, /existingLogin\.addEventListener\('click'/);
+  assert.match(auth, /hideGate\(\);\s*showAuth\('login'\)/);
+  assert.match(auth, /window\.GH\.login\(\)/);
+  assert.doesNotMatch(auth, /location\.href = '\/api\/auth\/login'/);
+  assert.match(css, /\.auth-gate\.checking \.auth-gate-login\{display:flex\}/);
+});

@@ -627,8 +627,12 @@
       if (result.error) status.textContent = result.error.message;
     });
     button(panel, 'Connect GitHub', 'ghost', function () {
+      if (!window.GH || typeof window.GH.login !== 'function') {
+        status.textContent = 'GitHub connection is unavailable right now. Refresh Classic and try again.';
+        return;
+      }
       status.textContent = 'Redirecting to GitHub…';
-      location.href = '/api/auth/login';
+      window.GH.login();
     });
     var switcher = el('p', 'account-switch');
     switcher.appendChild(document.createTextNode(mode === 'signup' ? 'Already have an account? ' : 'New to Classic? '));
@@ -982,6 +986,11 @@
       } catch (error) {
         showGate('Could not connect to the account service: ' + (error.message || 'unknown error'), 'failed');
       }
+    });
+    var existingLogin = $('#authExistingLogin');
+    if (existingLogin) existingLogin.addEventListener('click', function () {
+      hideGate();
+      showAuth('login');
     });
     var password = $('#authUsePassword');
     if (password) password.addEventListener('click', function () {
