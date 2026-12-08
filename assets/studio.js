@@ -437,8 +437,7 @@
     }
   }
 
-  Studio.renderHome = function (host) {
-    if (!host) return;
+  function studioRenderHome(host) {
     host.textContent = '';
     var root = el('div', 'studio-home');
     var now = new Date();
@@ -572,7 +571,10 @@
     if (!activity.querySelector('.studio-activity-row')) activity.appendChild(el('p', 'studio-empty', 'No conversations yet. Start a build to begin.'));
     root.appendChild(activity);
     host.appendChild(root);
-  };
+  }
+
+  Studio.openKnowledgeVault = openKnowledgeVault;
+  Studio.openAutomations = openAutomations;
 
   async function publishProject(project) {
     if (!project || !project.files) return;
@@ -919,7 +921,10 @@
     if (event.data.type === 'classic:visual-select') editSelectedElement(event.data.payload);
   });
 
-  // Preserve existing navigation and build/chat functionality while moving the
-  // 100-item catalogue into its own view.
-  if (C.Shell) C.Shell.renderHome = Studio.renderHome;
+  Studio.renderHome = function (host) {
+    if (C.Widgets) C.Widgets.renderHome(host);
+    else studioRenderHome(host);
+  };
+  Studio.openKnowledgeVault = openKnowledgeVault;
+  Studio.openAutomations = openAutomations;
 })(window.C);
