@@ -114,15 +114,25 @@ function redactSecrets(value: string): string {
     .replace(/\b(Bearer\s+)[A-Za-z0-9._~+\/-]{16,}={0,2}/gi, "$1[redacted credential]");
 }
 
+function safeWorkspacePath(value: string): boolean {
+  const path = String(value || "").replace(/\\/g, "/").trim();
+  if (!path || path.length > 180 || path.startsWith("/") || /^[a-z]:/i.test(path)) return false;
+  const parts = path.split("/");
+  if (parts.some((part) => !part || part === "." || part === ".." ||
+      ["__proto__", "prototype", "constructor"].includes(part.toLowerCase()))) return false;
+  if (!/^[a-zA-Z0-9._@ -]+$/.test(path.replace(/\//g, ""))) return false;
+  return true;
+}
+
 function validWorkspace(value: unknown): Record<string, string> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Workspace snapshot is invalid.");
   const source = value as Record<string, unknown>;
   const entries = Object.entries(source);
   if (entries.length > 100) throw new Error("Background workspace is limited to 100 files per task.");
   let total = 0;
-  const output: Record<string, string> = {};
+  const output: Record<string, string> = Object.create(null);
   for (const [path, content] of entries) {
-    if (typeof content !== "string" || path.length > 180) throw new Error("Workspace contains an invalid file.");
+    if (typeof content !== "string" || !safeWorkspacePath(path)) throw new Error("Workspace contains an invalid file path or value.");
     const base = path.split("/").pop() || path;
     if ((/(^|\/)\.env(?:$|\.)/i.test(path) && base !== ".env.example") ||
         /^(?:secrets?\.json|credentials\.json|id_rsa|id_ed25519|.*\.(?:pem|p12|pfx|key))$/i.test(base)) {
@@ -313,7 +323,7 @@ async function handle(request: Request, origin: string | null): Promise<Response
       await db("/rest/v1/classic_background_jobs?user_id=eq." + encodeURIComponent(userId) + "&id=eq." + encodeURIComponent(id), {
         method: "PATCH",
         headers: { "Prefer": "return=minimal" },
-        body: JSON.stringify({ cancel_requested: true, stage: "Cancellation requested", updated_at: new Date().toISOString() })
+        body: JSON.stringify({ status: "cancelled", cancel_requested: true, stage: "Cancelled by user", completed_at: new Date().toISOString(), lease_until: null, updated_at: new Date().toISOString() })
       });
     }
     return json({ ok: true }, 200, origin);
