@@ -382,7 +382,7 @@
   }
   function open(sectionId) {
     if (C.UI && C.UI.showView) C.UI.showView('settings');
-    if (!initialized) init();
+    if (!initialized) init(true);
     var id = sectionId || 'general';
     var target = $('#settings-' + id);
     if (target) {
@@ -391,13 +391,13 @@
       else target.scrollIntoView({behavior:'smooth',block:'start'});
     }
   }
-  function init() {
+  function init(skipLanding) {
     if (initialized) return;
     initialized = true;
     bindNavigation();
     render();
     var page = get('startPage');
-    if (page && page !== 'menu' && C.UI && C.UI.showView) C.UI.showView(page);
+    if (!skipLanding && page && page !== 'menu' && C.UI && C.UI.showView) C.UI.showView(page);
     apply();
   }
 
