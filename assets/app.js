@@ -2095,9 +2095,8 @@
       input.style.height = 'auto';
       input.style.height = Math.min(input.scrollHeight, 190) + 'px';
     });
-    input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
-    });
+    // Enter inserts a line break. Sending is explicit via the Send button.
+    // This keeps multi-line prompts natural on desktop and iOS keyboards.
     $('#composer').onsubmit = function (e) { e.preventDefault(); send(); };
     $('#send').onclick = function (e) {
       if (busy) { e.preventDefault(); stop(); return; }
