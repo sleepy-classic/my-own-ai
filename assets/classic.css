@@ -1994,3 +1994,44 @@ html[data-theme="pearl"] .thread{
 .council-state{flex:none;font:500 10px/1 var(--mono);color:var(--dimmer)}
 .council-row.ok .council-state{color:var(--ok)}
 .council-row.bad .council-state{color:var(--err)}
+
+
+/* Classic mobile viewport guard — prevent the app shell from widening the page. */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden !important;
+}
+#app, .app, .app > main, main, .view, .topbar, .thread, .composer-wrap,
+.viewhead, .buildgrid, .stage, .stagebody, .scroll, .menu-scroll, .studio-scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+#app, .app, .app > main, main, .view, .thread, .scroll, .menu-scroll, .studio-scroll {
+  overflow-x: hidden;
+}
+.msg, .msg .body, .md, .activity-panel, .composer, .tb-l, .tb-r {
+  min-width: 0;
+  max-width: 100%;
+}
+img, video, iframe, canvas, table, pre {
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .topbar { min-width: 0; max-width: 100%; }
+  .tb-l { flex: 0 1 auto; }
+  .tb-r { flex: 0 1 auto; overflow: hidden; }
+  .tb-txt { min-width: 0; }
+  .tb-r .chip { max-width: 30vw; overflow: hidden; text-overflow: ellipsis; }
+  .buildgrid { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); }
+  .files, .stage { min-width: 0; }
+}
+.activity-panel[data-state="paused"] .activity-glyph {
+  animation: none;
+  opacity: .65;
+}
+.activity-panel[data-state="paused"] .activity-line i {
+  animation: none;
+  width: 100%;
+  opacity: .35;
+}
