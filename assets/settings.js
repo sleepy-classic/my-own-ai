@@ -3,7 +3,7 @@
    ============================================================ */
 (function (C) {
   'use strict';
-  var $ = C.$, $ = C.$;
+  var $ = C.$, $$ = C.$$;
   var backgroundButton = $('#backgroundModeBtn');
   var DEFAULTS = {
     startPage: 'menu',
@@ -388,7 +388,7 @@
         var text = el.textContent.toLowerCase();
         el.classList.toggle('settings-search-hidden', !!query && text.indexOf(query) < 0);
       });
-      $$('.settings-section', $('#settingsContent')).forEach(function (el) {
+      $$$('.settings-section', $('#settingsContent')).forEach(function (el) {
         var visible = $$('.settings-row:not(.settings-search-hidden)', el).length;
         el.classList.toggle('settings-section-empty', !!query && !visible);
       });
@@ -398,7 +398,7 @@
     var target = $('#settings-' + id);
     var scroll = $('#settingsScroll');
     if (!target) return;
-    $('.settings-tab').forEach(function (tab) {
+    $$('.settings-tab').forEach(function (tab) {
       var active = tab === selectedTab || tab.dataset.settingsTarget === id;
       tab.classList.toggle('active', active);
       if (active) tab.setAttribute('aria-current', 'location');
@@ -463,7 +463,7 @@
         entries.forEach(function (entry) {
           if (!entry.isIntersecting) return;
           var id = entry.target.dataset.settingsSection;
-          $('.settings-tab').forEach(function (tab) {
+          $$('.settings-tab').forEach(function (tab) {
             var active = tab.dataset.settingsTarget === id;
             tab.classList.toggle('active', active);
             if (active) tab.setAttribute('aria-current', 'location');
@@ -471,7 +471,7 @@
           });
         });
       }, { root: scroll, rootMargin: '-12% 0px -70% 0px', threshold: 0 });
-      $('.settings-section', $('#settingsContent')).forEach(function (el) { observer.observe(el); });
+      $$('.settings-section', $('#settingsContent')).forEach(function (el) { observer.observe(el); });
     }
   }
   function open(sectionId) {
