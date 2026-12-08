@@ -81,7 +81,8 @@ function validPath(value: unknown): string {
   const path = String(value || "").replace(/\\/g, "/").trim();
   if (!path || path.length > 180 || path.startsWith("/") || /^[a-z]:/i.test(path)) throw new Error("Invalid workspace path.");
   const parts = path.split("/");
-  if (parts.some((part) => !part || part === "." || part === "..")) throw new Error("Workspace paths cannot contain traversal segments.");
+  if (parts.some((part) => !part || part === "." || part === ".." ||
+      ["__proto__", "prototype", "constructor"].includes(part.toLowerCase()))) throw new Error("Workspace paths cannot contain traversal or prototype segments.");
   const base = parts[parts.length - 1].toLowerCase();
   if (/^\.env(?:$|\.)/i.test(base) && base !== ".env.example") throw new Error("Secret environment files cannot be written by a background task.");
   if (/^(?:secrets?\.json|credentials\.json|id_rsa|id_ed25519|.*\.(?:pem|p12|pfx|key))$/i.test(base)) {
