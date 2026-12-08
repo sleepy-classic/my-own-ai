@@ -22,6 +22,7 @@
     haptics: false,
     queueInChat: true
   };
+  DEFAULTS.readAloud = !!(C.state && C.state.speak);
   var prefs = Object.assign({}, DEFAULTS, C.load('uiSettings', {}));
   var SECTION_DEFS = [
     { id: 'general', title: 'General', note: 'How Classic opens and fits your workspace.' },
