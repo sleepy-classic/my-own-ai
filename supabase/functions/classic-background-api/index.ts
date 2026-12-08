@@ -213,7 +213,7 @@ async function handle(request: Request, origin: string | null): Promise<Response
     await db("/rest/v1/classic_background_jobs?user_id=eq." + encodeURIComponent(userId) + "&status=eq.working", {
       method: "PATCH",
       headers: { "Prefer": "return=minimal" },
-      body: JSON.stringify({ cancel_requested: true, stage: "Cancellation requested", updated_at: new Date().toISOString() })
+      body: JSON.stringify({ status: "cancelled", cancel_requested: true, stage: "Background mode disabled", completed_at: new Date().toISOString(), lease_until: null, updated_at: new Date().toISOString() })
     });
     return json({ ok: true, enabled: false }, 200, origin);
   }
