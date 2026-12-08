@@ -4,7 +4,8 @@
 
 Classic is a personal AI that doesn't just talk about code — it writes files into a workspace,
 runs them in a live preview, and calls real tools. Ask for a website, a browser game, a Discord
-bot, a script, a plan. No build step, no framework, no server: static files you can host anywhere.
+bot, a script or a plan. The main app is static and can be hosted anywhere; optional account sync
+and background jobs use the connected Supabase project.
 
 Open `index.html`, or host it with GitHub Pages (Settings → Pages → deploy from `main` / root).
 On iPhone: Safari → Share → Add to Home Screen.
@@ -45,6 +46,20 @@ to the model. Nothing is proxied through anyone.
 - *Discord bots* — `discord.js` v14, slash commands, `.env`, a README with the exact run steps.
   (A bot runs on Node, not in a browser: export the zip and host it.)
 
+**Background jobs — keep building after closing Classic.** Sign in, choose an OpenRouter model
+whose ID ends in `:free` (or `openrouter/free`), then press **BG** and explicitly enable encrypted
+key storage. New text requests can be queued in Supabase and processed by a scheduled Edge Function.
+Each worker run handles one model/tool step and saves a checkpoint; later runs continue from the
+saved conversation and workspace. A task can therefore outlive the 150-second limit of a single
+Edge Function invocation. The current worker caps a job at 60 model steps.
+
+Background mode is deliberately narrower than normal chat: it only calls OpenRouter free variants,
+never switches to a paid model, and exposes only workspace list/read/write/delete tools. It cannot
+run browser interactions, remote MCP tools, local device actions, or attachments while Classic is
+closed. Free models can be rate-limited and may not support tool calling; use a model that advertises
+tool support. Supabase Free projects can pause after extended inactivity, so this is not a guaranteed
+always-on service.
+
 **It remembers — and shares one brain across models.** Saved facts, feedback rules, standing
 instructions, recent conversation context and saved project knowledge are assembled into one
 shared context packet. The selected model, configured design/code/review specialists and
@@ -53,7 +68,7 @@ the active conversation. Models remain separate services; Classic shares context
 weights or private internal reasoning. The Mind view shows what is remembered and explains the
 shared-context boundary. When signed in, Classic's existing private account sync also carries
 memories, lessons, instructions and conversation data between devices. Provider credentials saved
-in Setup are excluded from both the context packet and cloud sync; common credential formats found
+in Setup are excluded from both the context packet and regular cloud sync; common credential formats found
 inside recent conversation text are redacted before that text is shared with another model.
 
 **Modes.** Auto, Website, Game, Discord bot, Research, Writing — each reshapes how Classic works
@@ -92,7 +107,11 @@ supports tool calling, so Classic can build files with it.
 Classic now supports Supabase email/password accounts, optional Google OAuth, public profile cards
 (display name, username, bio and avatar), and private per-user cloud backups for conversations,
 workspace files, memory and non-secret settings. Provider API keys and Pollinations App Keys are
-deliberately excluded from cloud sync and remain in the current browser.
+deliberately excluded from regular account cloud sync and remain in the current browser. Background
+mode is a separate, optional opt-in: after the user presses Enable, the selected OpenRouter free-model
+key is encrypted with AES-GCM and stored in a private credentials table. Its encryption key and worker
+token are stored in Supabase Vault. Disabling background mode deletes the stored encrypted key and
+requests cancellation of active background jobs.
 
 The account backend is a separate Supabase project named `classic-ai` in Frankfurt. Its
 `profiles` and `user_data` tables use row-level security so each signed-in user can only change
@@ -122,12 +141,19 @@ limit. Then you do pay for the usage.
 
 ## Privacy
 
-Files, memory, conversation and regular provider keys live in this browser's localStorage.
+By default, files, memory, conversation and regular provider keys live in this browser's localStorage.
 Pollinations' short-lived user-authorized key stays in sessionStorage for the current tab only;
 it is not written to localStorage or included in exported backups. Disconnecting removes it from
 this tab but does not revoke the issued provider key; revoke it in your Pollinations account.
-Outbound requests go directly to the provider you select and the tools you invoke. No analytics,
-no account or server is operated by Classic.
+
+When the user explicitly enables background mode, Classic sends the selected OpenRouter key, task
+messages and workspace snapshot over HTTPS to the user's connected Supabase project. The provider
+key is encrypted server-side with AES-GCM; its encryption key is held in Supabase Vault. The task
+queue stores its text context and checkpointed workspace so the worker can continue while the browser
+is closed. The API rejects common credential file paths and recognizable token patterns, but secret
+detection cannot catch every possible credential: remove private values from files and chat before
+enabling background tasks. Disabling background mode deletes the saved encrypted key and cancels
+queued work. Normal provider keys remain local when background mode is off.
 
 ## Files
 
