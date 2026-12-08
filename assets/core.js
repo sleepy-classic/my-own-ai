@@ -189,7 +189,12 @@ window.C = window.C || {};
       keys: 'https://openrouter.ai/keys',
       hint: 'OpenRouter key, sk-or-v1-…',
       models: [
-        { id: 'openrouter/free', name: 'OpenRouter Free Router', note: 'free · automatically routes to a free model that supports your request', free: true }
+        { id: 'openrouter/free', name: 'OpenRouter Free Router', note: 'free · automatically routes to an eligible free model', free: true },
+        { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', name: 'Nemotron 3 Ultra', note: 'free · reasoning, research and agent workflows · tool calling', free: true },
+        { id: 'nvidia/nemotron-3.5-super-vl:free', name: 'Nemotron 3.5 Super VL', note: 'free · text, image and document understanding · tool use', free: true },
+        { id: 'recursive/flint-v1.1:free', name: 'Flint 1.1', note: 'free · coding agent and multi-step tool use', free: true },
+        { id: 'particle-ai/particle-1:free', name: 'Particle-1', note: 'free · agentic coding and software engineering', free: true },
+        { id: 'liquid/lfm3-1.7b:free', name: 'LFM3 1.7B', note: 'free · lightweight agent and structured-output tasks', free: true }
       ]
     },
     custom: {
