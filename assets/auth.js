@@ -987,11 +987,22 @@
         showGate('Could not connect to the account service: ' + (error.message || 'unknown error'), 'failed');
       }
     });
-    var existingLogin = $('#authExistingLogin');
-    if (existingLogin) existingLogin.addEventListener('click', function () {
-      hideGate();
-      showAuth('login');
-    });
+    // Capture the returning-account action at document level. This survives
+    // mobile overlay/touch event handling and prevents parent handlers eating the tap.
+    if (!document.documentElement.dataset.classicLoginTapBound) {
+      document.documentElement.dataset.classicLoginTapBound = '1';
+      document.addEventListener('click', function (event) {
+        var target = event.target && event.target.closest
+          ? event.target.closest('#authExistingLogin') : null;
+        if (!target) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        if (target.disabled) return;
+        hideGate();
+        showAuth('login');
+      }, true);
+    }
     var password = $('#authUsePassword');
     if (password) password.addEventListener('click', function () {
       hideGate();

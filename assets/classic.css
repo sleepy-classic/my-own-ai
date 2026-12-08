@@ -2379,3 +2379,7 @@ html.settings-reduce-motion *,html.settings-reduce-motion *::before,html.setting
 .auth-gate-login:active{transform:scale(.99)}
 .auth-gate-login:focus-visible{outline:2px solid var(--a1);outline-offset:3px}
 .auth-gate.checking .auth-gate-login{display:flex}
+
+/* Ensure the existing-account action remains tappable above the gate surface. */
+#authGate .auth-gate-panel{position:relative;z-index:1;pointer-events:auto}
+#authGate #authExistingLogin{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;-webkit-appearance:none;appearance:none}
