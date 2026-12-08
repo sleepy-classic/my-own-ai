@@ -20,7 +20,8 @@
     modelPicker: true,
     readAloud: false,
     haptics: false,
-    queueInChat: true
+    queueInChat: true,
+    notifyCompletion: true
   };
   DEFAULTS.readAloud = !!(C.state && C.state.speak);
   var prefs = Object.assign({}, DEFAULTS, C.load('uiSettings', {}));
@@ -358,7 +359,7 @@
       C.Auth && C.Auth.current && C.Auth.current() ? 'Open account' : 'Sign in to Classic', openProfile);
     addAction(s, 'Connect an AI model', 'Add a provider key or choose a keyless model before building.', 'Manage AI model', openProvider);
     addToggle(s, 'notifyCompletion', 'Notify me when work is done', 'Show an in-app alert when a chat or background task finishes.');
-    addAction(s, 'Enable device notifications', 'Allow iOS or your browser to show a system alert when Classic finishes work in the background.', 'Enable notifications', enableDeviceNotifications);
+    addAction(s, 'Enable device notifications', 'Allow iOS or your browser to show a system alert while Classic is running in the background. Fully closed-app push alerts need a push service.', 'Enable notifications', enableDeviceNotifications);
     addAction(s, 'Weekly backup reminder', 'Make a habit of exporting your chats and workspace regularly.', 'Export backup', function () {
       if (C.Plus && C.Plus.exportData) C.Plus.exportData();
       else announce('Backup export is unavailable right now.');
@@ -377,6 +378,7 @@
     apply();
     refreshStatus();
     bindSearch();
+    bindNavigation();
   }
   function bindSearch() {
     var input = $('#settingsSearch');
@@ -414,65 +416,46 @@
   }
   function bindNavigation() {
     var root = $('#v-settings');
-    if (root && root.dataset.interactionsBound !== '1') {
-      root.dataset.interactionsBound = '1';
-      root.addEventListener('click', function (event) {
-        var tab = event.target.closest ? event.target.closest('.settings-tab') : null;
-        if (tab && root.contains(tab)) {
-          event.preventDefault();
-          navigateSection(tab.dataset.settingsTarget, tab);
-          return;
-        }
-        var toggle = event.target.closest ? event.target.closest('.settings-switch[data-settings-pref]') : null;
-        if (toggle && root.contains(toggle)) {
-          event.preventDefault();
-          var key = toggle.dataset.settingsPref;
-          var next = !get(key);
-          set(key, next);
-          toggle.classList.toggle('on', next);
-          toggle.setAttribute('aria-checked', next ? 'true' : 'false');
-          return;
-        }
-        var action = event.target.closest ? event.target.closest('[data-settings-action]') : null;
-        if (action && root.contains(action)) {
-          event.preventDefault();
-          var callback = actionCallbacks[action.dataset.settingsAction];
-          if (typeof callback === 'function') {
-            try {
-              var result = callback();
-              if (result && typeof result.catch === 'function') result.catch(function (error) {
-                announce(error && error.message ? error.message : 'That action could not be completed.');
-              });
-            } catch (error) {
-              announce(error && error.message ? error.message : 'That action could not be completed.');
-            }
-          }
-        }
-      });
-      root.addEventListener('change', function (event) {
-        var select = event.target.closest ? event.target.closest('select[data-settings-select]') : null;
-        if (!select || !root.contains(select)) return;
-        var callback = selectCallbacks[select.dataset.settingsSelect];
-        if (typeof callback === 'function') callback(select.value);
-      });
-    }
-    var scroll = $('#settingsScroll');
-    if (scroll && 'IntersectionObserver' in window && !scroll.dataset.observerBound) {
-      scroll.dataset.observerBound = '1';
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          var id = entry.target.dataset.settingsSection;
-          $$('.settings-tab').forEach(function (tab) {
-            var active = tab.dataset.settingsTarget === id;
-            tab.classList.toggle('active', active);
-            if (active) tab.setAttribute('aria-current', 'location');
-            else tab.removeAttribute('aria-current');
+    if (!root || root.dataset.interactionsBound === '1') return;
+    root.dataset.interactionsBound = '1';
+    root.addEventListener('click', function (event) {
+      var tab = event.target.closest ? event.target.closest('.settings-tab') : null;
+      if (tab && root.contains(tab)) {
+        event.preventDefault();
+        navigateSection(tab.dataset.settingsTarget, tab);
+        return;
+      }
+      var toggle = event.target.closest ? event.target.closest('.settings-switch[data-settings-pref]') : null;
+      if (toggle && root.contains(toggle)) {
+        event.preventDefault();
+        var key = toggle.dataset.settingsPref;
+        var next = !get(key);
+        set(key, next);
+        toggle.classList.toggle('on', next);
+        toggle.setAttribute('aria-checked', next ? 'true' : 'false');
+        return;
+      }
+      var action = event.target.closest ? event.target.closest('[data-settings-action]') : null;
+      if (action && root.contains(action)) {
+        event.preventDefault();
+        var callback = actionCallbacks[action.dataset.settingsAction];
+        if (typeof callback !== 'function') return;
+        try {
+          var result = callback();
+          if (result && typeof result.catch === 'function') result.catch(function (error) {
+            announce(error && error.message ? error.message : 'That action could not be completed.');
           });
-        });
-      }, { root: scroll, rootMargin: '-12% 0px -70% 0px', threshold: 0 });
-      $$('.settings-section', $('#settingsContent')).forEach(function (el) { observer.observe(el); });
-    }
+        } catch (error) {
+          announce(error && error.message ? error.message : 'That action could not be completed.');
+        }
+      }
+    });
+    root.addEventListener('change', function (event) {
+      var select = event.target.closest ? event.target.closest('select[data-settings-select]') : null;
+      if (!select || !root.contains(select)) return;
+      var callback = selectCallbacks[select.dataset.settingsSelect];
+      if (typeof callback === 'function') callback(select.value);
+    });
   }
   function open(sectionId) {
     if (C.UI && C.UI.showView) C.UI.showView('settings');
@@ -488,7 +471,6 @@
   function init(skipLanding) {
     if (initialized) return;
     initialized = true;
-    bindNavigation();
     render();
     var page = get('startPage');
     if (!skipLanding && page && page !== 'menu' && C.UI && C.UI.showView) C.UI.showView(page);
