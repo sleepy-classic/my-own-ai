@@ -2290,8 +2290,8 @@ body.settings-large-text .settings-row-description{font-size:13px}
 body.settings-large-text .settings-section-heading p{font-size:13px}
 body.settings-high-contrast .settings-row{border-color:var(--line-2);background:var(--surface-2)}
 body.settings-high-contrast .settings-row-description,body.settings-high-contrast .settings-section-heading p{color:var(--text)}
-body.settings-ambient .stars{opacity:.42;transition:opacity .28s var(--ease)}
-body:not(.settings-ambient) .stars{opacity:0;transition:opacity .28s var(--ease)}
+body.settings-ambient .stars .glow{opacity:.82;transition:opacity .28s var(--ease),filter .28s var(--ease)}
+body.settings-ambient .stars .glow.g1,body.settings-ambient .stars .glow.g2{filter:blur(76px)}
 html.settings-no-smooth-scroll,html.settings-no-smooth-scroll *{scroll-behavior:auto!important}
 html.settings-reduce-motion *,html.settings-reduce-motion *::before,html.settings-reduce-motion *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 .railbtn[data-view="settings"].on .ic svg{transform:rotate(45deg);transition:transform .24s var(--ease)}
