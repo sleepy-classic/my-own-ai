@@ -38,7 +38,8 @@
     var button = $('#backgroundModeBtn');
     if (!button) return;
     button.classList.toggle('active', routing);
-    button.textContent = routing ? 'BG ON' : 'BG';
+    button.textContent = routing ? 'Background on' : (enabled ? 'Enable background' : 'Set up background');
+    button.title = routing ? 'Background routing is on' : enabled ? 'Turn on background routing' : 'Set up optional background mode';
     button.setAttribute('aria-pressed', routing ? 'true' : 'false');
     button.title = routing
       ? 'Background mode is on. Tap to turn it off.'
@@ -202,6 +203,25 @@
     document.body.appendChild(modal);
   }
 
+  function bindBackgroundButton() {
+    var button = $('#backgroundModeBtn');
+    if (!button || button.dataset.bound === '1') return;
+    button.dataset.bound = '1';
+    button.addEventListener('click', function () {
+      if (!enabled) {
+        openSettings();
+        return;
+      }
+      if (routing) setRouting(false);
+      else if (credential && credential.provider === currentModel().provider && credential.model === currentModel().model && eligibleModel()) {
+        setRouting(true);
+      } else {
+        openSettings();
+      }
+    });
+    updateButton();
+  }
+
   function renderPanel() {
     var panel = $('#backgroundJobsPanel');
     if (!panel) return;
@@ -332,6 +352,7 @@
       latestJobs = Array.isArray(data.jobs) ? data.jobs : [];
       updateButton();
       renderPanel();
+      if (C.Settings && C.Settings.refreshStatus) C.Settings.refreshStatus();
       for (var i = 0; i < latestJobs.length; i++) {
         if (latestJobs[i].status === 'completed') {
           try { await restoreCompleted(latestJobs[i]); }
@@ -449,19 +470,7 @@
   }
 
   function bind() {
-    var button = $('#backgroundModeBtn');
-    if (button) button.addEventListener('click', function () {
-      if (!enabled) {
-        openSettings();
-        return;
-      }
-      if (routing) setRouting(false);
-      else if (credential && credential.provider === currentModel().provider && credential.model === currentModel().model && eligibleModel()) {
-        setRouting(true);
-      } else {
-        openSettings();
-      }
-    });
+    bindBackgroundButton();
 
     var form = $('#composer');
     if (form) form.addEventListener('submit', submitCapture, true);
@@ -480,7 +489,9 @@
     refresh: refresh,
     openSettings: openSettings,
     enabled: function () { return enabled; },
-    routing: function () { return routing; }
+    routing: function () { return routing; },
+    jobs: function () { return latestJobs.slice(); },
+    bindButton: bindBackgroundButton
   };
 
   function start() {
