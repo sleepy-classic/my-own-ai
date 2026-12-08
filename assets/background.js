@@ -325,6 +325,10 @@
       var data = await api('status');
       enabled = !!data.enabled;
       credential = data.credential || null;
+      if (!enabled && routing) {
+        routing = false;
+        C.save('background_routing', false);
+      }
       latestJobs = Array.isArray(data.jobs) ? data.jobs : [];
       updateButton();
       renderPanel();
