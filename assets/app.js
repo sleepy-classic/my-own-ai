@@ -718,6 +718,9 @@
           thumbs(view.extra, turn);
           if (S.speak) speak(turn.text);
           finishActivity(activityView && activityView.activity, 'Completed', 'Response ready · ' + providerName, 'complete');
+          if (C.Notify && C.Notify.completed) {
+            C.Notify.completed('Classic finished your work', String(turn.text || 'Your response is ready.').slice(0, 150), 'chat-' + turn.ts);
+          }
           break;
         }
 
