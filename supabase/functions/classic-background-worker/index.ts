@@ -187,6 +187,19 @@ async function updateJob(id: string, values: Record<string, unknown>): Promise<v
   });
 }
 
+async function updateActiveJob(id: string, values: Record<string, unknown>): Promise<boolean> {
+  const rows = await db(
+    "/rest/v1/classic_background_jobs?id=eq." + encodeURIComponent(id) +
+    "&status=eq.working&cancel_requested=eq.false",
+    {
+      method: "PATCH",
+      headers: { "Prefer": "return=representation" },
+      body: JSON.stringify({ ...values, updated_at: new Date().toISOString() })
+    }
+  );
+  return Array.isArray(rows) && rows.length > 0;
+}
+
 async function processOne(): Promise<Record<string, unknown>> {
   const claimed = await db("/rest/v1/rpc/claim_classic_background_job", { method: "POST", body: "{}" });
   const job = Array.isArray(claimed) ? claimed[0] : null;
@@ -203,8 +216,8 @@ async function processOne(): Promise<Record<string, unknown>> {
   }
 
   if (Number(job.step_count || 0) >= 60) {
-    await updateJob(jobId, { status: "failed", stage: "Task limit reached", error: "This task reached the 60-step background limit. Start a follow-up task to continue.", lease_until: null, completed_at: new Date().toISOString() });
-    return { claimed: true, failed: true };
+    const updated = await updateActiveJob(jobId, { status: "failed", stage: "Task limit reached", error: "This task reached the 60-step background limit. Start a follow-up task to continue.", lease_until: null, completed_at: new Date().toISOString() });
+    return { claimed: true, failed: updated, cancelled: !updated };
   }
 
   const credentials = await db(
@@ -213,14 +226,14 @@ async function processOne(): Promise<Record<string, unknown>> {
   );
   const credential = Array.isArray(credentials) ? credentials[0] : null;
   if (!credential || !credential.enabled || credential.provider !== job.provider || credential.model !== job.model) {
-    await updateJob(jobId, { status: "failed", stage: "Background key unavailable", error: "Background mode was disabled or its saved model changed. Re-enable background mode to start another task.", lease_until: null, completed_at: new Date().toISOString() });
-    return { claimed: true, failed: true };
+    const updated = await updateActiveJob(jobId, { status: "failed", stage: "Background key unavailable", error: "Background mode was disabled or its saved model changed. Re-enable background mode to start another task.", lease_until: null, completed_at: new Date().toISOString() });
+    return { claimed: true, failed: updated, cancelled: !updated };
   }
 
   if (job.provider !== "openrouter" ||
       !(job.model === "openrouter/free" || /^[a-z0-9][a-z0-9._/-]{2,180}:free$/.test(String(job.model || "")))) {
-    await updateJob(jobId, { status: "failed", stage: "Free-model policy blocked request", error: "Background mode only permits OpenRouter free variants. No paid model was called.", lease_until: null, completed_at: new Date().toISOString() });
-    return { claimed: true, failed: true };
+    const updated = await updateActiveJob(jobId, { status: "failed", stage: "Free-model policy blocked request", error: "Background mode only permits OpenRouter free variants. No paid model was called.", lease_until: null, completed_at: new Date().toISOString() });
+    return { claimed: true, failed: updated, cancelled: !updated };
   }
 
   const apiKey = await decryptKey(credential.key_ciphertext, credential.key_iv);
@@ -264,11 +277,12 @@ async function processOne(): Promise<Record<string, unknown>> {
     const failureCount = Number(job.failure_count || 0) + 1;
     const detail = "The selected free model returned HTTP " + response.status + ". No paid model fallback was attempted. Try again later or choose another free tool-calling model.";
     if (retryable && failureCount < 4) {
-      await updateJob(jobId, { status: "queued", stage: "Free model busy · retrying", error: detail, failure_count: failureCount, lease_until: null });
+      const updated = await updateActiveJob(jobId, { status: "queued", stage: "Free model busy · retrying", error: detail, failure_count: failureCount, lease_until: null });
+      return { claimed: true, retrying: updated, cancelled: !updated };
     } else {
-      await updateJob(jobId, { status: "failed", stage: "Model request failed", error: detail, failure_count: failureCount, lease_until: null, completed_at: new Date().toISOString() });
+      const updated = await updateActiveJob(jobId, { status: "failed", stage: "Model request failed", error: detail, failure_count: failureCount, lease_until: null, completed_at: new Date().toISOString() });
+      return { claimed: true, failed: updated, cancelled: !updated };
     }
-    return { claimed: true, retrying: retryable && failureCount < 4 };
   }
 
   let payload: any;
@@ -308,7 +322,7 @@ async function processOne(): Promise<Record<string, unknown>> {
         content: result.slice(0, 6000)
       });
     }
-    await updateJob(jobId, {
+    const checkpointed = await updateActiveJob(jobId, {
       status: "queued",
       stage: "Checkpoint saved · waiting for next worker cycle",
       progress: Math.min(94, 8 + (Number(job.step_count || 0) + 1) * 3),
@@ -318,12 +332,12 @@ async function processOne(): Promise<Record<string, unknown>> {
       error: null,
       lease_until: null
     });
-    return { claimed: true, checkpointed: true, tools: calls.length };
+    return { claimed: true, checkpointed, cancelled: !checkpointed, tools: calls.length };
   }
 
   const result = typeof assistant.content === "string" ? assistant.content.trim() : "";
   if (!result) throw new Error("The selected model returned no final text.");
-  await updateJob(jobId, {
+  const completed = await updateActiveJob(jobId, {
     status: "completed",
     stage: "Completed",
     progress: 100,
@@ -335,7 +349,7 @@ async function processOne(): Promise<Record<string, unknown>> {
     lease_until: null,
     completed_at: new Date().toISOString()
   });
-  return { claimed: true, completed: true };
+  return { claimed: true, completed, cancelled: !completed };
 }
 
 let activeJobId = "";
@@ -353,7 +367,7 @@ Deno.serve(async (request: Request) => {
     const message = error instanceof Error ? error.message : "Background worker failed.";
     if (activeJobId) {
       try {
-        await updateJob(activeJobId, {
+        await updateActiveJob(activeJobId, {
           status: "failed",
           stage: "Worker stopped",
           error: "The background worker could not finish this checkpoint. Review the task and start a follow-up.",
