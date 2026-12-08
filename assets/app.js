@@ -1055,7 +1055,6 @@
     if (name === 'workflows' && C.Studio) C.Studio.renderWorkflows($('#workflowDashboard'));
     if (name === 'projects' && C.Studio) C.Studio.renderProjects($('#projectDashboard'));
     if (name === 'shortcuts' && C.Studio) C.Studio.renderShortcuts($('#shortcutDashboard'));
-    if (name === 'settings' && C.Settings) C.Settings.init();
     if (name === 'chat' && C.Settings && C.Settings.get('focusComposer')) {
       requestAnimationFrame(function () {
         var input = $('#in');
