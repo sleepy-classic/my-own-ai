@@ -9,7 +9,8 @@
   S.search = C.load('search', { provider: '', key: '' });
   S.speak = !!S.cfg.speak;
 
-  var busy = false, controller = null, att = [];
+  var busy = false, controller = null, att = [], activeProgress = null;
+  var ACTIVE_JOB_KEY = 'active_job';
   var $ = C.$, $$ = C.$$;
 
   function un(v) { return v == null ? '' : String(v); }
@@ -169,6 +170,28 @@
     return o;
   }
 
+  function saveActivitySnapshot(activity, status) {
+    if (!activity || !activity.root) return;
+    var steps = activity.steps ? Array.prototype.map.call(activity.steps.children, function (node) {
+      return node.lastChild ? node.lastChild.textContent : node.textContent;
+    }) : [];
+    C.save(ACTIVE_JOB_KEY, {
+      status: status || 'working',
+      startedAt: activity.startedAt || Date.now(),
+      title: activity.title ? activity.title.textContent : 'WORKING',
+      detail: activity.detail ? activity.detail.textContent : 'Working on your request…',
+      state: activity.root.dataset.state || 'working',
+      steps: steps.slice(-8),
+      updatedAt: Date.now()
+    });
+    if (C.persist) C.persist();
+    if (C.Shell && C.Shell.saveActive) C.Shell.saveActive();
+  }
+
+  window.addEventListener('pagehide', function () {
+    if (activeProgress && !activeProgress.finished) saveActivitySnapshot(activeProgress, 'interrupted');
+  });
+
   function makeActivity() {
     var root = C.el('div', 'activity-panel');
     root.setAttribute('role', 'status');
@@ -200,6 +223,8 @@
     line.appendChild(fill);
     root.appendChild(line);
     var activity = { root: root, title: title, detail: detail, clock: clock, fill: fill, steps: steps, startedAt: Date.now(), timer: null, finished: false };
+    activeProgress = activity;
+    saveActivitySnapshot(activity, 'working');
     activity.timer = setInterval(function () {
       if (!activity.finished) activity.clock.textContent = formatElapsed(Date.now() - activity.startedAt);
     }, 200);
@@ -234,6 +259,7 @@
     activity.detail.textContent = nextDetail;
     activity.root.dataset.state = state || 'working';
     if (changed) addStep(activity, nextDetail);
+    saveActivitySnapshot(activity, 'working');
   }
 
   function finishActivity(activity, title, detail, state) {
@@ -244,6 +270,8 @@
     activity.title.textContent = String(title || 'COMPLETED').toUpperCase();
     activity.detail.textContent = detail || 'This step is complete.';
     activity.root.dataset.state = state || 'complete';
+    if (activeProgress === activity) activeProgress = null;
+    C.save(ACTIVE_JOB_KEY, null);
   }
 
   function toolActivityLabel(name) {
@@ -366,6 +394,29 @@
         if (turn.ts) thumbs(m.extra, turn);
       }
     });
+    var savedJob = C.load(ACTIVE_JOB_KEY, null);
+    if (savedJob && (savedJob.status === 'working' || savedJob.status === 'interrupted')) {
+      var restored = newAssistantMsg(true);
+      restored.md.textContent = '';
+      restored.md.appendChild(C.el('p', null, 'Classic was closed or refreshed before this task finished. Your message and last saved workspace changes are kept. The browser cannot continue an AI request while fully closed.'));
+      var activity = restored.activity;
+      if (activity) {
+        activity.startedAt = savedJob.startedAt || Date.now();
+        activity.title.textContent = 'PAUSED · PROGRESS SAVED';
+        activity.detail.textContent = savedJob.detail || 'Last saved step is available. Retry to continue.';
+        activity.clock.textContent = formatElapsed(Date.now() - activity.startedAt);
+        activity.root.dataset.state = 'paused';
+        (savedJob.steps || []).slice(-8).forEach(function (step) { addStep(activity, step); });
+      }
+      var resume = C.el('button', 'btn sm', 'Retry from saved conversation');
+      resume.type = 'button';
+      resume.onclick = function () {
+        if (busy) return;
+        C.save(ACTIVE_JOB_KEY, null);
+        agent();
+      };
+      restored.extra.appendChild(resume);
+    }
     scrollBottom(true);
     setTimeout(function () { scrollBottom(true); }, 60);
   }
@@ -717,6 +768,8 @@
         m.md.appendChild(C.el('p', null, 'Stopped.'));
       } else {
         var act = activityView && activityView.activity;
+        C.save(ACTIVE_JOB_KEY, null);
+        if (activeProgress === act) activeProgress = null;
         if (act) {
           act.finished = true;
           if (act.timer) clearInterval(act.timer);
@@ -760,7 +813,7 @@
     b.innerHTML = '<span class="ic">' + C.iconHTML(on ? 'stop' : 'up') + '</span>';
     b.title = on ? 'Stop' : 'Send';
     $('#orb').classList.toggle('think', on);
-    $('#hint').textContent = on ? 'classic is working — tap stop to interrupt' : 'enter to send · shift+enter for a new line';
+    $('#hint').textContent = on ? 'classic is working — tap stop to interrupt' : 'enter for a new line · use the send button to send';
   }
 
   async function send() {
