@@ -102,13 +102,10 @@ async function backgroundEncryptionKey(): Promise<CryptoKey> {
 }
 
 function allowedModel(provider: string, model: string): boolean {
-  if (provider === "google") {
-    return new Set(["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"]).has(model);
-  }
-  if (provider === "openrouter") {
-    return model === "openrouter/free" || /^[a-z0-9][a-z0-9._/-]{2,180}:free$/.test(model);
-  }
-  return false;
+  // Only OpenRouter's explicit zero-priced free variants are permitted for background calls.
+  // Never send background work to a paid or custom model, even if a key could authorize it.
+  return provider === "openrouter" &&
+    (model === "openrouter/free" || /^[a-z0-9][a-z0-9._/-]{2,180}:free$/.test(model));
 }
 
 function validWorkspace(value: unknown): Record<string, string> {
