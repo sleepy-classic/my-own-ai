@@ -15,7 +15,7 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261210-mobile-overflow-1">
+<link rel="stylesheet" href="assets/classic.css?v=20261210-background-1">
 <link rel="stylesheet" href="assets/widgets.css?v=20261208-widgets-5">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -147,6 +147,7 @@
         <span class="modelbar-hint mono">SELECT AN ENGINE</span>
       </div>
       <div class="modelbar" id="modelbar" aria-label="Choose a model"></div>
+      <div class="bg-jobs-panel hide" id="backgroundJobsPanel" aria-live="polite"></div>
       <div class="thread" id="thread" aria-label="Conversation"></div>
 
       <div class="inline-preview" id="inlinePreview">
@@ -176,6 +177,7 @@
             <button type="button" class="iconbtn" id="mic" title="Speak" aria-label="Speak">
               <span class="ic" data-ic="mic"></span>
             </button>
+            <button type="button" class="iconbtn bg-mode-btn" id="backgroundModeBtn" title="Set up background mode" aria-label="Background mode" aria-pressed="false">BG</button>
             <button type="submit" class="send" id="send" title="Send" aria-label="Send message">
               <span class="ic" data-ic="up"></span>
             </button>
@@ -378,7 +380,8 @@
 <script src="assets/council.js?v=20261209-shared-brain-1"></script>
 <script src="assets/automations.js?v=20261208-automations-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
-<script src="assets/auth.js?v=20261208-widgets-1"></script>
+<script src="assets/auth.js?v=20261210-background-1"></script>
+<script src="assets/background.js?v=20261210-background-1"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');
