@@ -42,7 +42,7 @@ test('background worker checkpoints bounded file-only tool work', () => {
 });
 
 test('database migration locks down credentials and job rows', () => {
-  const sql = read('supabase/migrations/20261208190000_classic_background_jobs.sql');
+  const sql = read('supabase/migrations/20261208185355_classic_background_jobs.sql');
   assert.ok(sql.toLowerCase().includes('enable row level security'));
   assert.ok(sql.includes('revoke all on table public.classic_background_credentials from anon, authenticated'));
   assert.ok(sql.includes('revoke all on table public.classic_background_jobs from anon, authenticated'));
