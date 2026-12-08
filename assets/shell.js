@@ -419,7 +419,7 @@
     }
     if (id === 'profile') return C.Auth && (C.Auth.current() ? C.Auth.showProfile() : C.Auth.showGate());
     if (id === 'edit-name') return C.Plus && C.Plus.openSettings();
-    if (id === 'themes') return C.UI.themePicker();
+    if (id === 'themes') return C.Settings ? C.Settings.open('appearance') : C.UI.themePicker();
     if (id === 'backup') return C.Plus && C.Plus.exportData ? C.Plus.exportData() : C.toast('Backup export is unavailable.');
     if (id === 'command-palette') {
       var paletteButton = C.$('#palBtn');
