@@ -493,6 +493,76 @@
     return null;
   }
 
+  function diffRows(before, after) {
+    var a = String(before || '').split('\n');
+    var b = String(after || '').split('\n');
+    var setA = {}, setB = {};
+    a.forEach(function (l) { setA[l] = (setA[l] || 0) + 1; });
+    b.forEach(function (l) { setB[l] = (setB[l] || 0) + 1; });
+    var out = [];
+    var i = 0, j = 0, guard = 0;
+    while ((i < a.length || j < b.length) && guard++ < 4000) {
+      if (i < a.length && j < b.length && a[i] === b[j]) { out.push({ t: ' ', s: a[i] }); i++; j++; continue; }
+      if (j < b.length && (setA[b[j]] || 0) <= (setB[b[j]] || 0) - 1) { out.push({ t: '+', s: b[j] }); setB[b[j]]--; j++; continue; }
+      if (i < a.length) { out.push({ t: '-', s: a[i] }); i++; continue; }
+      if (j < b.length) { out.push({ t: '+', s: b[j] }); j++; }
+    }
+    return out;
+  }
+
+  function reviewWrite(input, view) {
+    return new Promise(function (resolve) {
+      var path = String((input && input.path) || 'file');
+      var after = String((input && input.content) || '');
+      var before = String((S.files || {})[path] || '');
+      var rows = diffRows(before, after);
+      var added = rows.filter(function (r) { return r.t === '+'; }).length;
+      var removed = rows.filter(function (r) { return r.t === '-'; }).length;
+
+      var card = C.el('div', 'diff-card');
+      var head = C.el('div', 'diff-head');
+      head.appendChild(C.el('b', null, (before ? 'Change ' : 'Create ') + path));
+      head.appendChild(C.el('span', 'diff-stat', '+' + added + ' −' + removed));
+      card.appendChild(head);
+
+      var body = C.el('div', 'diff-body');
+      var shown = 0;
+      rows.forEach(function (r) {
+        if (r.t === ' ' && shown > 0) { shown++; return; }
+        if (r.t === ' ' && shown === 0) { shown = 1; return; }
+        if (shown > 220) return;
+        shown++;
+        var line = C.el('div', 'diff-line ' + (r.t === '+' ? 'add' : 'del'));
+        line.appendChild(C.el('span', 'diff-sign', r.t));
+        line.appendChild(C.el('span', 'diff-text', r.s || ' '));
+        body.appendChild(line);
+      });
+      if (!body.children.length) body.appendChild(C.el('div', 'diff-line', 'No content change.'));
+      card.appendChild(body);
+
+      var acts = C.el('div', 'diff-acts');
+      var keep = C.el('button', 'btn sm', 'Apply');
+      keep.type = 'button';
+      var drop = C.el('button', 'btn ghost sm', 'Reject');
+      drop.type = 'button';
+      function settle(ok) {
+        card.classList.add('done');
+        keep.disabled = true;
+        drop.disabled = true;
+        card.appendChild(C.el('div', 'diff-foot', ok ? 'Applied.' : 'Rejected — Classic will ask what to change.'));
+        resolve(ok);
+      }
+      keep.onclick = function () { settle(true); };
+      drop.onclick = function () { settle(false); };
+      acts.appendChild(keep);
+      acts.appendChild(drop);
+      card.appendChild(acts);
+
+      (view.extra || $('#thread')).appendChild(card);
+      scrollBottom(true);
+    });
+  }
+
   async function runWithFallback(params, activity) {
     var attempt = 0;
     var lastError = null;
@@ -603,6 +673,15 @@
           scrollBottom();
           var out;
           try {
+            if (call.name === 'write_file' && C.Tiers && C.Tiers.has('diff')) {
+              var verdict = await reviewWrite(call.input, view);
+              if (!verdict) {
+                out = { content: 'The user rejected this file change. Do not retry it; ask what to change instead.', isError: true };
+                chip.className = 'tool bad';
+                results.push({ id: call.id, name: call.name, content: out.content, isError: true });
+                continue;
+              }
+            }
             out = await C.Tools.call(call.name, call.input);
           } catch (e) {
             out = { content: 'Tool failed: ' + e.message, isError: true };

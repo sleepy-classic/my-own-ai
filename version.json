@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.09.4",
+  "version": "2026.12.09.5",
   "notes": [
-    "Artifacts panel: preview, copy or download anything built",
-    "Classic can ask you to vote when two directions are equally good"
+    "Pro: review every file change as a diff before it is written",
+    "Apply or reject each write; rejected changes are reported back to the model"
   ]
 }

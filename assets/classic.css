@@ -1956,3 +1956,23 @@ html[data-theme="pearl"] .thread{
 .vote-bar{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--a1)}
 .vote-opt.on .vote-bar{width:100%;transition:width .5s var(--ease)}
 .vote-foot{margin-top:10px;font:500 10px/1.4 var(--mono);color:var(--dimmer)}
+
+.diff-card{
+  margin-top:8px;border-radius:14px;border:1px solid var(--line-2);
+  background:var(--surface);overflow:hidden;
+}
+.diff-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface-2);
+}
+.diff-head b{font:600 12px/1.3 var(--mono);overflow-wrap:anywhere}
+.diff-stat{flex:none;font:600 10px/1 var(--mono);color:var(--dimmer)}
+.diff-body{max-height:240px;overflow:auto;font:11.5px/1.5 var(--mono)}
+.diff-line{display:flex;gap:6px;padding:1px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.diff-line.add{background:rgba(74,222,128,.10);color:#b9f6ca}
+.diff-line.del{background:rgba(251,113,133,.10);color:#ffc9d1}
+.diff-sign{flex:none;width:8px;color:var(--dimmer)}
+.diff-text{min-width:0}
+.diff-acts{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.diff-foot{padding:0 12px 10px;font:500 10px/1.4 var(--mono);color:var(--dimmer)}
+.diff-card.done{opacity:.75}
