@@ -1255,7 +1255,7 @@
       (S.turns.length ? S.turns.length + ' turns in this thread' : 'fresh thread');
 
     var brainStatus = C.el('div', 'note',
-      'SHARED BRAIN ACTIVE · The selected model, your configured specialists and the multi-model council use the same saved memory, feedback rules, standing instructions and relevant conversation context. Models remain separate engines; Classic shares context, not neural weights. Provider API keys are never added to this context.');
+      'SHARED BRAIN ACTIVE · The selected model, your configured specialists and the multi-model council use the same saved memory, feedback rules, standing instructions and relevant conversation context. Models remain separate engines; Classic shares context, not neural weights. Provider API keys stored in Setup are not read into this context; recognizable common key formats in recent conversation text are redacted.');
     brainStatus.style.marginBottom = '12px';
     host.appendChild(brainStatus);
     host.appendChild(C.el('div', 'sectlabel mono', 'WHAT CLASSIC KNOWS ABOUT YOU'));
