@@ -388,7 +388,7 @@
         var text = el.textContent.toLowerCase();
         el.classList.toggle('settings-search-hidden', !!query && text.indexOf(query) < 0);
       });
-      $$$('.settings-section', $('#settingsContent')).forEach(function (el) {
+      $('.settings-section', $('#settingsContent')).forEach(function (el) {
         var visible = $$('.settings-row:not(.settings-search-hidden)', el).length;
         el.classList.toggle('settings-section-empty', !!query && !visible);
       });
