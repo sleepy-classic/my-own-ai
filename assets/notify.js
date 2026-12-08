@@ -32,22 +32,21 @@
       if (C.toast) C.toast('System notifications are not supported here. In-app completion alerts will still work.');
       return Promise.resolve(false);
     }
-    return registerWorker().then(function (registration) {
-      if (!registration) return false;
-      if (Notification.permission === 'granted') {
-        prefs.system = true; save();
-        if (C.toast) C.toast('Device notifications are enabled.');
-        return true;
-      }
-      if (Notification.permission === 'denied') {
-        if (C.toast) C.toast('Notifications are blocked in this browser. Change the site permission in Settings.');
+    if (Notification.permission === 'denied') {
+      if (C.toast) C.toast('Notifications are blocked in this browser. Change the site permission in Settings.');
+      return Promise.resolve(false);
+    }
+    // Call the permission API immediately in the tap handler; do not await worker setup first.
+    return Notification.requestPermission().then(function (permission) {
+      prefs.system = permission === 'granted';
+      save();
+      if (!prefs.system) {
+        if (C.toast) C.toast('Notification permission was not granted.');
         return false;
       }
-      return Notification.requestPermission().then(function (permission) {
-        prefs.system = permission === 'granted';
-        save();
-        if (C.toast) C.toast(prefs.system ? 'Device notifications enabled.' : 'Notification permission was not granted.');
-        return prefs.system;
+      return registerWorker().then(function (registration) {
+        if (C.toast) C.toast(registration ? 'Device notifications enabled.' : 'Permission granted, but the notification worker could not start.');
+        return !!registration;
       });
     }).catch(function () {
       if (C.toast) C.toast('Could not enable device notifications on this browser.');
