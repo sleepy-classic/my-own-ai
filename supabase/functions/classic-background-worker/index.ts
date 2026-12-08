@@ -192,6 +192,7 @@ async function processOne(): Promise<Record<string, unknown>> {
   if (!job) return { claimed: false };
 
   const jobId = String(job.id);
+  activeJobId = jobId;
   const cancelCheck = await db(
     "/rest/v1/classic_background_jobs?select=cancel_requested&id=eq." + encodeURIComponent(jobId) + "&limit=1"
   );
@@ -215,12 +216,16 @@ async function processOne(): Promise<Record<string, unknown>> {
     return { claimed: true, failed: true };
   }
 
+  if (job.provider !== "openrouter" ||
+      !(job.model === "openrouter/free" || /^[a-z0-9][a-z0-9._/-]{2,180}:free$/.test(String(job.model || "")))) {
+    await updateJob(jobId, { status: "failed", stage: "Free-model policy blocked request", error: "Background mode only permits OpenRouter free variants. No paid model was called.", lease_until: null, completed_at: new Date().toISOString() });
+    return { claimed: true, failed: true };
+  }
+
   const apiKey = await decryptKey(credential.key_ciphertext, credential.key_iv);
   const workspace: Record<string, string> = { ...(job.workspace || {}) };
   const messages = Array.isArray(job.messages) ? job.messages.slice(-32) : [];
-  const endpoint = job.provider === "google"
-    ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-    : "https://openrouter.ai/api/v1/chat/completions";
+  const endpoint = "https://openrouter.ai/api/v1/chat/completions";
   const headers: Record<string, string> = {
     "Authorization": "Bearer " + apiKey,
     "Content-Type": "application/json"
@@ -332,6 +337,8 @@ async function processOne(): Promise<Record<string, unknown>> {
   return { claimed: true, completed: true };
 }
 
+let activeJobId = "";
+
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return Response.json({ error: "POST required." }, { status: 405 });
   const expected = await secret("classic_background_worker_token");
@@ -339,10 +346,25 @@ Deno.serve(async (request: Request) => {
   if (!safeEqual(expected, supplied)) return Response.json({ error: "Unauthorized worker." }, { status: 401 });
   try {
     const result = await processOne();
+    activeJobId = "";
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Background worker failed.";
+    if (activeJobId) {
+      try {
+        await updateJob(activeJobId, {
+          status: "failed",
+          stage: "Worker stopped",
+          error: "The background worker could not finish this checkpoint. Review the task and start a follow-up.",
+          lease_until: null,
+          completed_at: new Date().toISOString()
+        });
+      } catch (ignored) {
+        console.error("[classic-background-worker] Could not update failed task state.");
+      }
+    }
+    activeJobId = "";
     console.error("[classic-background-worker] " + message.slice(0, 240));
-    return Response.json({ error: message.slice(0, 300) }, { status: 500 });
+    return Response.json({ error: "Background worker failed. The task status was saved." }, { status: 500 });
   }
 });
