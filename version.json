@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.09.6",
+  "version": "2026.12.09.7",
   "notes": [
-    "Plans are read from your account on the server, not from this browser",
-    "Owner mode: the server names one owner, and only the server changes plans"
+    "Pro unlocks only with a paid Stripe checkout or an owner-signed gift code",
+    "The server verifies every licence; the browser cannot grant Pro"
   ]
 }

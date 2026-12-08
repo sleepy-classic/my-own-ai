@@ -1,4 +1,5 @@
 const { session } = require('./_lib');
+const license = require('./license');
 
 function logins(name) {
   return String(process.env[name] || '')
@@ -11,10 +12,18 @@ module.exports = async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Cache-Control', 'no-store');
 
+  const lic = license.read(req);
+
   const s = session(req);
   if (!s || !s.t) {
     res.statusCode = 200;
-    res.end(JSON.stringify({ signedIn: false, tier: 'free', owner: false, enforced: true }));
+    res.end(JSON.stringify({
+      signedIn: false,
+      tier: lic ? 'pro' : 'free',
+      owner: false,
+      enforced: true,
+      licence: lic || null,
+    }));
     return;
   }
 
@@ -32,11 +41,28 @@ module.exports = async function handler(req, res) {
     const owners = logins('OWNER_LOGIN');
     const pros = logins('PRO_LOGINS');
     const owner = owners.includes(login);
-    const tier = owner ? 'owner' : pros.includes(login) ? 'pro' : 'free';
+    const allowed = pros.includes(login);
+    const paid = !!lic;
+    const tier = owner ? 'owner' : allowed || paid ? 'pro' : 'free';
     res.statusCode = 200;
-    res.end(JSON.stringify({ signedIn: true, login, tier, owner, enforced: true }));
+    res.end(JSON.stringify({
+      signedIn: true,
+      login,
+      tier,
+      owner,
+      paid,
+      licence: lic || null,
+      enforced: true,
+    }));
   } catch (e) {
     res.statusCode = 502;
-    res.end(JSON.stringify({ signedIn: false, tier: 'free', owner: false, enforced: false, error: e.message }));
+    res.end(JSON.stringify({
+      signedIn: false,
+      tier: lic ? 'pro' : 'free',
+      owner: false,
+      enforced: false,
+      licence: lic || null,
+      error: e.message,
+    }));
   }
 };

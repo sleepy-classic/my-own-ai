@@ -418,12 +418,67 @@
       sheet.appendChild(row);
     });
     var enforced = C.Tiers && C.Tiers.source() === 'server';
+    var paid = C.Tiers && C.Tiers.isPaid && C.Tiers.isPaid();
+    if (enforced && !paid) {
+      sheet.appendChild(el('div', 'st-cat', 'UNLOCK PRO'));
+      sheet.appendChild(el('p', 'mini', 'Paste the licence code you were sent after paying, or the Stripe checkout id (cs_…) once payment is complete. It is checked on the server and cannot be faked here.'));
+      var codeIn = el('input');
+      codeIn.placeholder = 'PRO-XXXXXX-… or cs_…';
+      codeIn.autocomplete = 'off';
+      codeIn.spellcheck = false;
+      sheet.appendChild(codeIn);
+      var ur = el('div', 'sact');
+      var unlock = el('button', 'btn sm', 'Unlock Pro');
+      unlock.onclick = function () {
+        var v = codeIn.value.trim();
+        if (!v) { codeIn.focus(); return; }
+        unlock.disabled = true;
+        unlock.textContent = 'Checking…';
+        C.Tiers.redeem(v).then(function () {
+          C.UI.closeSheet();
+          C.toast('Pro unlocked');
+        }).catch(function (e) {
+          unlock.disabled = false;
+          unlock.textContent = 'Unlock Pro';
+          C.toast(e.message || 'That did not unlock Pro');
+        });
+      };
+      ur.appendChild(unlock);
+      sheet.appendChild(ur);
+    }
+    if (enforced && paid) {
+      var lic = C.Tiers.licence && C.Tiers.licence();
+      sheet.appendChild(el('p', 'mini', 'Pro is active on this account' +
+        (lic && lic.kind ? ' (' + lic.kind + ')' : '') + ', verified by the server.'));
+    }
     sheet.appendChild(el('p', 'mini', enforced
       ? 'Your plan comes from your account on the server, so it cannot be changed in this browser. Only the owner sets plans there.'
       : 'This copy has no server, so the plan above is a local switch and is not enforced: anyone can open Pro here. Real plans need the app hosted with its server and the owner set in the server environment.'));
     if (C.Tiers && C.Tiers.isOwner()) {
       sheet.appendChild(el('div', 'st-cat', 'OWNER'));
-      sheet.appendChild(el('p', 'mini', 'You are the owner on this server. Pro comes from the PRO_LOGINS environment variable and owner from OWNER_LOGIN, so plans are changed where the server runs, never from this browser.'));
+      sheet.appendChild(el('p', 'mini', 'You are the owner on this server. Pro comes from the PRO_LOGINS environment variable, owner from OWNER_LOGIN, and gift codes are signed by the server. Plans are changed where the server runs, never from this browser.'));
+      var gr = el('div', 'sact');
+      var make = el('button', 'btn ghost sm', 'Create a gift code');
+      make.onclick = function () {
+        make.disabled = true;
+        make.textContent = 'Creating…';
+        fetch('api/gift', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            make.disabled = false;
+            make.textContent = 'Create a gift code';
+            if (!j || !j.code) throw new Error((j && j.error) || 'No code returned');
+            C.copy(j.code);
+            C.toast('Gift code copied: ' + j.code);
+          })
+          .catch(function (e) {
+            make.disabled = false;
+            make.textContent = 'Create a gift code';
+            C.toast(e.message || 'Could not create a code');
+          });
+      };
+      gr.appendChild(make);
+      sheet.appendChild(gr);
     }
   }
 

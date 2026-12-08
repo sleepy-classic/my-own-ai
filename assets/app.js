@@ -673,7 +673,7 @@
           scrollBottom();
           var out;
           try {
-            if (call.name === 'write_file' && C.Tiers && C.Tiers.has('diff')) {
+            if (call.name === 'write_file' && C.Tiers && C.Tiers.has('diff') && C.Tiers.source() === 'server' && C.Tiers.isPaid()) {
               var verdict = await reviewWrite(call.input, view);
               if (!verdict) {
                 out = { content: 'The user rejected this file change. Do not retry it; ask what to change instead.', isError: true };

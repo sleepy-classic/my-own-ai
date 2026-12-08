@@ -31,6 +31,8 @@
   var who = '';
   var serverTier = 'free';
   var ownerFlag = false;
+  var paidFlag = false;
+  var licenceFlag = null;
 
   function current() {
     if (source === 'server') return serverTier;
@@ -77,6 +79,8 @@
         source = 'server';
         who = String(j.login || '');
         ownerFlag = !!j.owner;
+        paidFlag = !!j.paid;
+        licenceFlag = j.licence || null;
         if (C.$$) {
           C.$$('[data-plan]').forEach(function (n) { n.textContent = label(); });
         }
@@ -98,6 +102,18 @@
     refresh: refresh,
     source: function () { return source; },
     isOwner: function () { return source === 'server' && ownerFlag; },
+    isPaid: function () { return source === 'server' && (paidFlag || ownerFlag); },
+    licence: function () { return licenceFlag; },
+    redeem: function (value) {
+      return fetch('api/license', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(/^cs_/.test(value) ? { session_id: value } : { code: value })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || !j.pro) throw new Error((j && j.error) || 'That did not unlock Pro');
+        return refresh();
+      });
+    },
     account: function () { return who; }
   };
 })(window.C);
