@@ -195,6 +195,11 @@
         if (C.Auth && C.Auth.current() && C.Auth.showHandoffCode) C.Auth.showHandoffCode();
         else if (C.Auth) C.Auth.showGate();
       } },
+      { g: 'PLAN' },
+      { t: 'Your plan', s: C.Tiers ? C.Tiers.label() : 'Free', a: function () {
+        C.UI.closeSheet();
+        openPlans();
+      } },
       { g: 'THIS DEVICE' },
       { t: 'Theme', s: C.getTheme(), a: function () { C.UI.themePicker(); } },
       { t: 'Chats', s: 'all conversations', a: function () { C.Shell.openThreads(); } },
@@ -393,6 +398,41 @@
       sheet.appendChild(sel);
     });
     if (!choices.length) sheet.appendChild(el('p', 'mini', 'Save a key for a provider in Setup first, then come back here.'));
+  }
+
+  function openPlans() {
+    var sheet = C.UI.openSheet();
+    var current = C.Tiers ? C.Tiers.current() : 'free';
+    sheet.appendChild(el('h3', null, 'Your plan'));
+    sheet.appendChild(el('p', 'sd', 'Free covers everything you need to build. Pro adds the tools that save time every day.'));
+    var tiers = [
+      { id: 'free', name: 'Free', note: 'Chat, workspace, verifier, 3 version snapshots, 1 project.' },
+      { id: 'pro', name: 'Pro', note: 'Per-file diff review, unlimited projects, publish, full history, auto routing, cost meter, prompt enhancer, project brief, team presets.' }
+    ];
+    tiers.forEach(function (t) {
+      var row = el('div', 'st-row' + (t.id === current ? ' on' : ''));
+      var txt = el('div', 'st-txt');
+      txt.appendChild(el('b', null, t.name + (t.id === current ? ' · current' : '')));
+      txt.appendChild(el('span', 'hx-sub', t.note));
+      row.appendChild(txt);
+      sheet.appendChild(row);
+    });
+    sheet.appendChild(el('p', 'mini', 'Payments are not connected yet, so your plan is set by the account owner. Pro features show a notice until then.'));
+    if (C.Auth && C.Auth.isOwner && C.Auth.isOwner()) {
+      sheet.appendChild(el('div', 'st-cat', 'OWNER'));
+      var sw = el('div', 'sact');
+      ['free', 'pro'].forEach(function (id) {
+        var b = el('button', 'btn ghost sm', 'Set ' + id);
+        b.type = 'button';
+        b.onclick = function () {
+          if (C.Tiers) C.Tiers.setTier(id);
+          C.UI.closeSheet();
+          C.toast('Plan set to ' + id);
+        };
+        sw.appendChild(b);
+      });
+      sheet.appendChild(sw);
+    }
   }
 
   function openSettings() {
@@ -605,6 +645,7 @@
     openModels: openModels,
     openTeam: openTeam,
     openSettings: openSettings,
+    openPlans: openPlans,
     openMenu: openMenu,
     renderSuggest: renderSuggest,
     exportData: exportData,
