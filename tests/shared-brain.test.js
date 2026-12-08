@@ -98,3 +98,26 @@ test('shared context clips long conversations to its configured budget and keeps
   assert.match(context, /CLASSIC SHARED BRAIN/);
   assert.match(context, /Turn 19/);
 });
+
+const appSource = fs.readFileSync(path.join(__dirname, '..', 'assets', 'app.js'), 'utf8');
+const toolsSource = fs.readFileSync(path.join(__dirname, '..', 'assets', 'tools.js'), 'utf8');
+const councilSource = fs.readFileSync(path.join(__dirname, '..', 'assets', 'council.js'), 'utf8');
+const htmlSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+test('the app loads the shared brain before all consumers', function () {
+  const brain = htmlSource.indexOf('src="assets/brain.js');
+  const providers = htmlSource.indexOf('src="assets/providers.js');
+  const tools = htmlSource.indexOf('src="assets/tools.js');
+  const app = htmlSource.indexOf('src="assets/app.js');
+  const council = htmlSource.indexOf('src="assets/council.js');
+  assert.ok(brain >= 0);
+  assert.ok(brain < providers && providers < tools && tools < app && app < council);
+});
+
+test('main chat, configured specialists and council use the shared context helper', function () {
+  assert.match(appSource, /C\.Brain && C\.Brain\.sharedContext/);
+  assert.match(toolsSource, /C\.Brain && C\.Brain\.sharedContext/);
+  assert.match(councilSource, /C\.Brain && C\.Brain\.sharedContext/);
+  assert.match(toolsSource, /includeTurns:\s*true/);
+  assert.match(councilSource, /includeTurns:\s*true/);
+});
