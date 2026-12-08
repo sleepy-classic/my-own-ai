@@ -46,7 +46,8 @@ test('central settings provides more than twenty real controls and actions', () 
   assert.match(settings, /data-settings-action/);
   assert.match(settings, /function navigateSection/);
   assert.match(settings, /GitHub sign-in/);
-  assert.match(settings, /notifyCompletion/);
+  assert.match(settings, /notifyCompletion: true/);
+  assert.match(html, /data-settings-target="reminders"/);
 });
 
 test('chat preferences are connected to actual chat behavior', () => {
