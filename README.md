@@ -52,8 +52,9 @@ multi-model council all receive the relevant same context. Switching model engin
 the active conversation. Models remain separate services; Classic shares context, not neural
 weights or private internal reasoning. The Mind view shows what is remembered and explains the
 shared-context boundary. When signed in, Classic's existing private account sync also carries
-memories, lessons, instructions and conversation data between devices. Provider credentials remain
-local and are excluded from the context packet and cloud sync.
+memories, lessons, instructions and conversation data between devices. Provider credentials saved
+in Setup are excluded from both the context packet and cloud sync; common credential formats found
+inside recent conversation text are redacted before that text is shared with another model.
 
 **Modes.** Auto, Website, Game, Discord bot, Research, Writing — each reshapes how Classic works
 without changing who it is. For implementation tasks, Classic is instructed to research official docs, inspect public API responses, make the workspace changes, read them back and verify before reporting. It does not invent credentials or embed secrets in generated files.
