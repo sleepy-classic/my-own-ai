@@ -47,7 +47,6 @@ test('central settings provides more than twenty real controls and actions', () 
   assert.match(settings, /function navigateSection/);
   assert.match(settings, /GitHub sign-in/);
   assert.match(settings, /notifyCompletion: true/);
-  assert.match(html, /data-settings-target="reminders"/);
 });
 
 test('chat preferences are connected to actual chat behavior', () => {
@@ -85,7 +84,7 @@ test('central settings styles remain responsive and respect motion preferences',
   assert.match(css, /settings-reduce-motion/);
   assert.match(css, /settings-high-contrast/);
   assert.match(css, /settings-queue-hidden/);
-  assert.match(css, /settings-usability pass/);
+  assert.match(css, /Settings usability pass/);
   assert.match(css, /padding-bottom:calc\(30px \+ env\(safe-area-inset-bottom/);
   assert.match(css, /touch-action:manipulation/);
 });
@@ -93,6 +92,7 @@ test('central settings styles remain responsive and respect motion preferences',
 test('Classic completion notifications are opt-in for devices and wired to finished work', () => {
   const html = read('index.html');
   const notify = read('assets/notify.js');
+  assert.match(html, /data-settings-target="reminders"/);
   const worker = read('notify-sw.js');
   const app = read('assets/app.js');
   const background = read('assets/background.js');
