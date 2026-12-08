@@ -74,7 +74,7 @@
       C.state.cfg.speak = speak;
       if (typeof C.persist === 'function') C.persist();
     }
-    var scrollHint = $('#settingsEnterHint');
+    var scrollHint = $('#hint');
     if (scrollHint) scrollHint.textContent = get('enterToSend')
       ? 'Enter sends · Shift + Enter adds a line'
       : 'Enter adds a line · use Send to send';
@@ -301,6 +301,7 @@
     bgButton.textContent = 'Set up background mode';
     var bgAction = row('Background routing control', 'Toggle whether new text prompts use the saved background worker.', bgButton);
     s.appendChild(bgAction);
+    if (C.Background && C.Background.bindButton) C.Background.bindButton();
     var bgInfo = C.el('div', 'settings-info');
     bgInfo.appendChild(C.el('b', null, 'Before enabling'));
     bgInfo.appendChild(C.el('p', null, 'Background mode is optional. It stores the chosen OpenRouter free-model key encrypted in Supabase Vault only after you confirm. Free plans have per-run limits and may pause after prolonged inactivity.'));
