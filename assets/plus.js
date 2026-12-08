@@ -332,8 +332,8 @@
       ] },
       { g: 'THIS DEVICE', rows: [
         { t: 'Profile', s: 'name, account and sync', a: function () { C.UI.closeSheet(); openProfile(); } },
-        { t: 'Theme', s: C.getTheme() + ' right now', a: function () { C.UI.closeSheet(); C.UI.themePicker(); } },
-        { t: 'Setup', s: 'model, key and data', a: function () { C.UI.closeSheet(); openSettings(); } }
+        { t: 'Theme', s: C.getTheme() + ' right now', a: function () { C.UI.closeSheet(); if (C.Settings) C.Settings.open('appearance'); else C.UI.themePicker(); } },
+        { t: 'Settings', s: 'models, appearance and workspace', a: function () { C.UI.closeSheet(); if (C.Settings) C.Settings.open('general'); else openSettings(); } }
       ] }
     ];
     cats.forEach(function (cat) {

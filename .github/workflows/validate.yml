@@ -25,7 +25,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -e
-          for file in assets/core.js assets/brain.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/background.js assets/studio.js assets/votes.js assets/council.js assets/tiers.js assets/automations.js github-connect.js server.js api/auth/handoff.js api/_lib.js api/github.js api/entitlement.js api/license.js api/gift.js; do
+          for file in assets/core.js assets/brain.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/background.js assets/settings.js assets/studio.js assets/votes.js assets/council.js assets/tiers.js assets/automations.js github-connect.js server.js api/auth/handoff.js api/_lib.js api/github.js api/entitlement.js api/license.js api/gift.js; do
             node --check "$file"
           done
       - name: Check app shell references
@@ -43,6 +43,7 @@ jobs:
             'assets/shell.js',
             'assets/auth.js',
             'assets/background.js',
+            'assets/settings.js',
             'assets/studio.js',
             'github-connect.js'
           ]) {
@@ -56,6 +57,24 @@ jobs:
             if (asset.startsWith('assets/') && !fs.existsSync(path.resolve(asset))) {
               throw new Error('Missing local asset: ' + asset);
             }
+          }
+          if (!html.includes('id="v-settings"') || !html.includes('data-view="settings"')) {
+            throw new Error('Central Settings view and gear navigation are missing');
+          }
+          if (html.includes('id="themeBtn"') || html.includes('data-act="settings"')) {
+            throw new Error('Duplicate topbar theme or legacy Setup navigation remains');
+          }
+          const settingsSource = fs.readFileSync('assets/settings.js', 'utf8');
+          const settingsCss = fs.readFileSync('assets/classic.css', 'utf8');
+          if (!settingsSource.includes('function render()') ||
+              !settingsSource.includes('C.Settings =') ||
+              !settingsSource.includes('data-settings-target') ||
+              !settingsSource.includes('backgroundModeBtn')) {
+            throw new Error('Central Settings controls are not wired');
+          }
+          if (!settingsCss.includes('.settings-scroll') || !settingsCss.includes('settings-reduce-motion') ||
+              !settingsCss.includes('settings-high-contrast') || !settingsCss.includes('@keyframes settingsRowEnter')) {
+            throw new Error('Settings responsive layout or motion styles are missing');
           }
           if (!html.includes('id="v-workflows"') || !html.includes('id="v-projects"') || !html.includes('id="v-shortcuts"')) {
             throw new Error('Workflow, project and shortcuts library views are missing');

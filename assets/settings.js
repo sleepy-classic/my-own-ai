@@ -1,0 +1,420 @@
+/* ============================================================
+   classic / settings — one place for workspace preferences
+   ============================================================ */
+(function (C) {
+  'use strict';
+  var $ = C.$, $ = C.$;
+  var backgroundButton = $('#backgroundModeBtn');
+  var DEFAULTS = {
+    startPage: 'menu',
+    compact: false,
+    largeText: false,
+    localIndicator: true,
+    ambient: false,
+    smoothScroll: true,
+    reduceMotion: false,
+    highContrast: false,
+    enterToSend: false,
+    autoScroll: true,
+    focusComposer: false,
+    modelPicker: true,
+    readAloud: false,
+    haptics: false,
+    queueInChat: true
+  };
+  DEFAULTS.readAloud = !!(C.state && C.state.speak);
+  var prefs = Object.assign({}, DEFAULTS, C.load('uiSettings', {}));
+  var SECTION_DEFS = [
+    { id: 'general', title: 'General', note: 'How Classic opens and fits your workspace.' },
+    { id: 'appearance', title: 'Appearance & motion', note: 'Choose a look and control movement.' },
+    { id: 'chat', title: 'Chat & input', note: 'Shape how you write and follow conversations.' },
+    { id: 'ai', title: 'AI models & tools', note: 'Manage providers, models and connected tools.' },
+    { id: 'background', title: 'Background tasks', note: 'Review saved work and opt in to remote processing.' },
+    { id: 'privacy', title: 'Privacy & account', note: 'Manage your profile, memory and local data.' }
+  ];
+  var initialized = false;
+
+  function get(key) {
+    return Object.prototype.hasOwnProperty.call(prefs, key) ? prefs[key] : DEFAULTS[key];
+  }
+  function save() { C.save('uiSettings', prefs); }
+  function announce(message) { if (C.toast) C.toast(message); }
+  function haptic() {
+    if (get('haptics') && navigator.vibrate) {
+      try { navigator.vibrate(8); } catch (e) {}
+    }
+  }
+  function set(key, value, quiet) {
+    if (!Object.prototype.hasOwnProperty.call(DEFAULTS, key)) return;
+    prefs[key] = value;
+    save();
+    apply();
+    if (!quiet) {
+      haptic();
+      announce('Saved ' + key.replace(/([A-Z])/g, ' $1').toLowerCase());
+    }
+    refreshStatus();
+  }
+  function apply() {
+    var root = document.documentElement;
+    var body = document.body;
+    if (!root || !body) return;
+    root.classList.toggle('settings-no-smooth-scroll', !get('smoothScroll'));
+    root.classList.toggle('settings-reduce-motion', get('reduceMotion'));
+    body.classList.toggle('settings-compact', get('compact'));
+    body.classList.toggle('settings-large-text', get('largeText'));
+    body.classList.toggle('settings-high-contrast', get('highContrast'));
+    body.classList.toggle('settings-ambient', get('ambient'));
+    body.classList.toggle('settings-hide-local', !get('localIndicator'));
+    var chat = $('#v-chat');
+    if (chat) chat.classList.toggle('settings-hide-modelbar', !get('modelPicker'));
+    var queue = $('#backgroundJobsPanel');
+    if (queue) queue.classList.toggle('settings-queue-hidden', !get('queueInChat'));
+    var speak = !!get('readAloud');
+    if (C.state) {
+      C.state.speak = speak;
+      C.state.cfg.speak = speak;
+      if (typeof C.persist === 'function') C.persist();
+    }
+    var scrollHint = $('#hint');
+    if (scrollHint) scrollHint.textContent = get('enterToSend')
+      ? 'Enter sends · Shift + Enter adds a line'
+      : 'Enter adds a line · use Send to send';
+  }
+  function row(title, description, control, extraClass) {
+    var el = C.el('div', 'settings-row' + (extraClass ? ' ' + extraClass : ''));
+    var copy = C.el('div', 'settings-row-copy');
+    copy.appendChild(C.el('div', 'settings-row-title', title));
+    copy.appendChild(C.el('div', 'settings-row-description', description));
+    el.appendChild(copy);
+    if (control) {
+      var slot = C.el('div', 'settings-row-control');
+      slot.appendChild(control);
+      el.appendChild(slot);
+    }
+    return el;
+  }
+  function toggleControl(key, title, description) {
+    var b = C.el('button', 'settings-switch' + (get(key) ? ' on' : ''));
+    b.type = 'button';
+    b.setAttribute('role', 'switch');
+    b.setAttribute('aria-checked', get(key) ? 'true' : 'false');
+    b.setAttribute('aria-label', title);
+    b.appendChild(C.el('span', 'settings-switch-thumb'));
+    b.onclick = function () {
+      var next = !get(key);
+      set(key, next);
+      b.classList.toggle('on', next);
+      b.setAttribute('aria-checked', next ? 'true' : 'false');
+    };
+    return b;
+  }
+  function addToggle(host, key, title, description) {
+    host.appendChild(row(title, description, toggleControl(key, title, description)));
+  }
+  function actionControl(label, callback, kind) {
+    var b = C.el('button', 'settings-action' + (kind ? ' ' + kind : ''));
+    b.type = 'button';
+    b.appendChild(C.el('span', null, label));
+    b.appendChild(C.el('span', 'settings-action-arrow', '↗'));
+    b.onclick = function () { haptic(); callback(); };
+    return b;
+  }
+  function addAction(host, title, description, label, callback, kind) {
+    host.appendChild(row(title, description, actionControl(label, callback, kind)));
+  }
+  function selectControl(value, options, onChange, label) {
+    var select = C.el('select', 'settings-select');
+    select.setAttribute('aria-label', label || 'Choose a value');
+    options.forEach(function (item) {
+      var option = C.el('option', null, item.label);
+      option.value = item.value;
+      option.selected = item.value === value;
+      select.appendChild(option);
+    });
+    select.onchange = function () { onChange(select.value); };
+    return select;
+  }
+  function addSelect(host, title, description, value, options, onChange, aria) {
+    host.appendChild(row(title, description, selectControl(value, options, onChange, aria)));
+  }
+  function heading(host, title, note) {
+    var h = C.el('div', 'settings-section-heading');
+    h.appendChild(C.el('h2', null, title));
+    if (note) h.appendChild(C.el('p', null, note));
+    host.appendChild(h);
+  }
+  function section(container, def) {
+    var el = C.el('section', 'settings-section');
+    el.id = 'settings-' + def.id;
+    el.dataset.settingsSection = def.id;
+    heading(el, def.title, def.note);
+    container.appendChild(el);
+    return el;
+  }
+  function openProvider() {
+    if (C.UI && C.UI.settings) C.UI.settings();
+    else announce('Provider setup is unavailable right now.');
+  }
+  function openTheme() {
+    if (C.UI && C.UI.themePicker) C.UI.themePicker();
+    else announce('Theme selection is unavailable right now.');
+  }
+  function openProfile() {
+    if (C.Auth && C.Auth.current && C.Auth.current() && C.Auth.showProfile) C.Auth.showProfile();
+    else if (C.Auth && C.Auth.showGate) C.Auth.showGate();
+    else announce('Account controls are unavailable right now.');
+  }
+  function openConnectors() {
+    if (C.UI && C.UI.showView) C.UI.showView('conn');
+  }
+  function openMind() {
+    if (C.UI && C.UI.showView) C.UI.showView('mem');
+  }
+  function openAutomations() {
+    if (C.Automations && C.Automations.open) C.Automations.open();
+    else announce('Automation tools are not available in this session.');
+  }
+  function openFreeModels() {
+    window.open('https://openrouter.ai/models?free=true', '_blank', 'noopener,noreferrer');
+  }
+  function privacyOverview() {
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(C.el('h3', null, 'Privacy in Classic'));
+    sheet.appendChild(C.el('p', 'sd', 'Here is how the current app handles the main categories of data.'));
+    var notes = [
+      ['Provider API keys', 'Regular provider keys stay in this browser and are excluded from account cloud sync. Never paste them into chat or project files.'],
+      ['Background model key', 'A key is sent to Supabase Vault only after you explicitly enable Background Mode. You can turn it off later to delete the saved background key.'],
+      ['Account data', 'When signed in, supported profile, workspace and conversation data can sync through your Classic account.'],
+      ['Local preferences', 'Settings on this page are saved in this browser on this device.']
+    ];
+    notes.forEach(function (item) {
+      var block = C.el('div', 'settings-privacy-note');
+      block.appendChild(C.el('b', null, item[0]));
+      block.appendChild(C.el('p', null, item[1]));
+      sheet.appendChild(block);
+    });
+    var actions = C.el('div', 'sact');
+    var done = C.el('button', 'btn', 'Done');
+    done.type = 'button';
+    done.onclick = C.UI.closeSheet;
+    actions.appendChild(done);
+    sheet.appendChild(actions);
+  }
+  function resetPreferences() {
+    if (!window.confirm('Reset only this device’s interface settings? Your account, chats, files and API keys will not be deleted.')) return;
+    prefs = Object.assign({}, DEFAULTS);
+    save();
+    C.setTheme('graphite');
+    apply();
+    render();
+    announce('Interface settings reset. Your chats and keys were left untouched.');
+  }
+  function renderQueue(container) {
+    container.textContent = '';
+    if (!C.Background) {
+      container.appendChild(C.el('p', 'settings-empty', 'Background task service is not loaded.'));
+      return;
+    }
+    var enabled = C.Background.enabled();
+    var routing = C.Background.routing();
+    var status = C.el('div', 'settings-status');
+    var indicator = C.el('span', 'settings-status-dot' + (routing ? ' active' : enabled ? ' ready' : ''));
+    status.appendChild(indicator);
+    status.appendChild(C.el('span', null, routing ? 'Background routing is on' : enabled ? 'Encrypted background key saved · routing off' : 'Background mode is off'));
+    container.appendChild(status);
+    var jobs = C.Background.jobs ? C.Background.jobs() : [];
+    var list = C.el('div', 'settings-queue-list');
+    var recent = jobs.slice(0, 5);
+    if (!recent.length) list.appendChild(C.el('p', 'settings-empty', 'No background tasks yet. Queued work will appear here after you submit a text task.'));
+    recent.forEach(function (job) {
+      var item = C.el('div', 'settings-queue-item');
+      var title = C.el('div', 'settings-queue-title');
+      title.appendChild(C.el('b', null, job.title || 'Classic task'));
+      title.appendChild(C.el('span', 'settings-job-state ' + String(job.status || ''), String(job.status || 'queued').toUpperCase()));
+      item.appendChild(title);
+      item.appendChild(C.el('p', null, job.error || job.stage || 'Progress saved to the background queue.'));
+      if (job.status === 'working' || job.status === 'queued') {
+        var track = C.el('div', 'settings-progress');
+        var bar = C.el('i');
+        bar.style.width = Math.max(0, Math.min(100, Number(job.progress || 0))) + '%';
+        track.appendChild(bar);
+        item.appendChild(track);
+      }
+      list.appendChild(item);
+    });
+    container.appendChild(list);
+  }
+  function refreshStatus() {
+    var status = $('#settingsBackgroundStatus');
+    var queue = $('#settingsQueuePreview');
+    if (status && C.Background) {
+      var text = C.Background.routing() ? 'Routing on' :
+        C.Background.enabled() ? 'Saved securely · routing off' : 'Not enabled';
+      status.textContent = text;
+    }
+    if (queue) renderQueue(queue);
+  }
+  function render() {
+    var host = $('#settingsContent');
+    if (!host) return;
+    host.textContent = '';
+    var s = section(host, SECTION_DEFS[0]);
+    addSelect(s, 'Open Classic on', 'Choose the default section for your next visit.', get('startPage'), [
+      {value:'menu',label:'Home'}, {value:'chat',label:'Chat'}, {value:'build',label:'Workspace'}
+    ], function (value) { set('startPage', value); }, 'Start page');
+    addToggle(s, 'compact', 'Compact workspace', 'Tighten spacing in lists, panels and settings rows.');
+    addToggle(s, 'largeText', 'Larger interface text', 'Increase the size of interface labels without zooming the page.');
+    addToggle(s, 'localIndicator', 'Show local session indicator', 'Keep the LOCAL SESSION label visible in the top bar.');
+    addAction(s, 'Mind & memory', 'Open saved memories, learned feedback and instructions.', 'Open Mind', openMind);
+    addAction(s, 'Automations & reminders', 'Review your saved recurring workflows.', 'Open automations', openAutomations);
+
+    s = section(host, SECTION_DEFS[1]);
+    addAction(s, 'Theme and accent', 'Choose from the built-in Classic themes.', 'Choose theme', openTheme);
+    addToggle(s, 'smoothScroll', 'Smooth scrolling', 'Use gentle scrolling when moving between settings sections.');
+    addToggle(s, 'reduceMotion', 'Reduce motion', 'Tone down large transitions and ambient animations.');
+    addToggle(s, 'highContrast', 'High contrast', 'Strengthen borders and secondary text for easier reading.');
+    addToggle(s, 'ambient', 'Ambient background', 'Show the subtle animated background behind the workspace.');
+
+    s = section(host, SECTION_DEFS[2]);
+    addToggle(s, 'enterToSend', 'Press Enter to send', 'When enabled, Shift + Enter inserts a new line.');
+    addToggle(s, 'autoScroll', 'Follow the latest reply', 'Keep the chat pinned to new output unless you scroll away.');
+    addToggle(s, 'focusComposer', 'Focus the message box on Chat', 'Place the cursor in the composer when you open Chat.');
+    addToggle(s, 'modelPicker', 'Show the model selector in Chat', 'Hide or show the model strip above the conversation.');
+    addToggle(s, 'readAloud', 'Read replies aloud', 'Use the device speech voice for completed assistant messages.');
+    addToggle(s, 'haptics', 'Haptic feedback', 'Use a short vibration for settings interactions when supported.');
+
+    s = section(host, SECTION_DEFS[3]);
+    addAction(s, 'Provider, API key and model', 'Manage the active provider and choose a model. Keys stay local by default.', 'Manage AI', openProvider, 'primary');
+    addAction(s, 'Browse free models', 'Open the current OpenRouter free-model catalogue in a new tab.', 'Browse models', openFreeModels);
+    addAction(s, 'Search provider and API settings', 'Configure web search provider and its optional browser-local key.', 'Manage search', openProvider);
+    addAction(s, 'MCP connectors', 'Manage connected tools and their access state.', 'Open connectors', openConnectors);
+
+    s = section(host, SECTION_DEFS[4]);
+    var bgStatus = row('Background mode', 'Eligible free OpenRouter text tasks can continue while Classic is closed.', actionControl('Manage background mode', function () {
+      if (C.Background && C.Background.openSettings) C.Background.openSettings();
+    }, 'primary'));
+    s.appendChild(bgStatus);
+    var bgButton = backgroundButton;
+    if (!bgButton) {
+      bgButton = C.el('button', 'btn bg-mode-btn settings-bg-button', 'Set up background mode');
+      bgButton.type = 'button';
+      bgButton.id = 'backgroundModeBtn';
+      bgButton.setAttribute('aria-label', 'Background mode');
+      bgButton.setAttribute('aria-pressed', 'false');
+      backgroundButton = bgButton;
+    }
+    bgButton.classList.add('settings-bg-button');
+    var bgAction = row('Background routing control', 'Toggle whether new text prompts use the saved background worker.', bgButton);
+    s.appendChild(bgAction);
+    if (C.Background && C.Background.bindButton) C.Background.bindButton();
+    var bgInfo = C.el('div', 'settings-info');
+    bgInfo.appendChild(C.el('b', null, 'Before enabling'));
+    bgInfo.appendChild(C.el('p', null, 'Background mode is optional. It stores the chosen OpenRouter free-model key encrypted in Supabase Vault only after you confirm. Free plans have per-run limits and may pause after prolonged inactivity.'));
+    s.appendChild(bgInfo);
+    var bgState = C.el('div', 'settings-status');
+    bgState.id = 'settingsBackgroundStatus';
+    bgState.textContent = 'Checking background status…';
+    s.appendChild(bgState);
+    addToggle(s, 'queueInChat', 'Show task progress in Chat', 'Keep the live background queue panel visible above your conversation.');
+    var queuePreview = C.el('div', 'settings-queue-preview');
+    queuePreview.id = 'settingsQueuePreview';
+    s.appendChild(queuePreview);
+    addAction(s, 'Refresh task status', 'Reload the latest saved queue state from Supabase.', 'Refresh queue', function () {
+      if (C.Background && C.Background.refresh) C.Background.refresh().then(refreshStatus);
+    });
+
+    s = section(host, SECTION_DEFS[5]);
+    addAction(s, 'Account and profile', 'Sign in, review your profile or manage account details.', 'Open profile', openProfile);
+    addAction(s, 'Export a backup', 'Download your chats, workspace and memory data as JSON.', 'Export backup', function () {
+      if (C.Plus && C.Plus.exportData) C.Plus.exportData();
+      else announce('Backup export is unavailable right now.');
+    });
+    addAction(s, 'Privacy overview', 'See which data stays in this browser and what can sync.', 'Review privacy', privacyOverview);
+    addAction(s, 'Reset interface settings', 'Restore the default visual and chat preferences on this device.', 'Reset settings', resetPreferences, 'danger');
+
+    apply();
+    refreshStatus();
+    bindSearch();
+  }
+  function bindSearch() {
+    var input = $('#settingsSearch');
+    if (!input || input.dataset.bound) return;
+    input.dataset.bound = '1';
+    input.addEventListener('input', function () {
+      var query = input.value.toLowerCase().trim();
+      $$('.settings-row', $('#settingsContent')).forEach(function (el) {
+        var text = el.textContent.toLowerCase();
+        el.classList.toggle('settings-search-hidden', !!query && text.indexOf(query) < 0);
+      });
+      $$('.settings-section', $('#settingsContent')).forEach(function (el) {
+        var visible = $$('.settings-row:not(.settings-search-hidden)', el).length;
+        el.classList.toggle('settings-section-empty', !!query && !visible);
+      });
+    });
+  }
+  function bindNavigation() {
+    $$('.settings-tab').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.dataset.settingsTarget;
+        var target = $('#settings-' + id);
+        if (!target) return;
+        $$('.settings-tab').forEach(function (x) { x.classList.toggle('active', x === b); });
+        target.scrollIntoView({behavior:get('smoothScroll') && !get('reduceMotion') ? 'smooth' : 'auto',block:'start'});
+        haptic();
+      });
+    });
+    var scroll = $('#settingsScroll');
+    if (scroll && 'IntersectionObserver' in window) {
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          var id = entry.target.dataset.settingsSection;
+          $$('.settings-tab').forEach(function (b) {
+            var active = b.dataset.settingsTarget === id;
+            b.classList.toggle('active', active);
+            if (active) b.setAttribute('aria-current', 'location');
+            else b.removeAttribute('aria-current');
+          });
+        });
+      }, {root:scroll,rootMargin:'-12% 0px -70% 0px',threshold:0});
+      $$('.settings-section', $('#settingsContent')).forEach(function (el) { observer.observe(el); });
+    }
+  }
+  function open(sectionId) {
+    if (C.UI && C.UI.showView) C.UI.showView('settings');
+    if (!initialized) init(true);
+    var id = sectionId || 'general';
+    var target = $('#settings-' + id);
+    if (target) {
+      var tab = $('.settings-tab[data-settings-target="' + id + '"]');
+      if (tab) tab.click();
+      else target.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+  }
+  function init(skipLanding) {
+    if (initialized) return;
+    initialized = true;
+    bindNavigation();
+    render();
+    var page = get('startPage');
+    if (!skipLanding && page && page !== 'menu' && C.UI && C.UI.showView) C.UI.showView(page);
+    apply();
+  }
+
+  C.Settings = {
+    init:init,
+    open:open,
+    get:get,
+    set:set,
+    apply:apply,
+    render:render,
+    refreshStatus:refreshStatus,
+    haptic:haptic
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, {once:true});
+  } else {
+    init();
+  }
+})(window.C);

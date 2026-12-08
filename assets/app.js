@@ -17,6 +17,7 @@
   function scrollBottom(force) {
     var t = $('#thread');
     if (!t) return;
+    if (!force && C.Settings && !C.Settings.get('autoScroll')) return;
     if (force || t.scrollHeight - t.scrollTop - t.clientHeight < 260) t.scrollTop = t.scrollHeight;
   }
 
@@ -449,9 +450,12 @@
     var retry = C.el('button', 'btn ghost sm', 'Retry');
     retry.type = 'button';
     retry.onclick = function () { if (!busy) agent(); };
-    var setup = C.el('button', 'btn sm', 'Setup');
+    var setup = C.el('button', 'btn sm', 'Settings');
     setup.type = 'button';
-    setup.onclick = function () { showView('chat'); settings(); };
+    setup.onclick = function () {
+      if (C.Settings) C.Settings.open('ai');
+      else { showView('chat'); settings(); }
+    };
     actions.appendChild(retry);
     actions.appendChild(setup);
     box.appendChild(actions);
@@ -988,7 +992,8 @@
     renderModelBar();
     if (!prov.keyless && !C.keyFor(S.cfg)) {
       C.toast('Add a ' + (prov.label || '') + ' key to use this model');
-      settings();
+      if (C.Settings) C.Settings.open('ai');
+      else settings();
       return;
     }
     C.toast('Switched to ' + C.modelName(S.cfg));
@@ -1033,7 +1038,7 @@
   }
 
   function showView(name) {
-    ['menu', 'chat', 'build', 'conn', 'mem', 'guide', 'workflows', 'projects', 'shortcuts'].forEach(function (v) {
+    ['menu', 'chat', 'build', 'conn', 'mem', 'guide', 'workflows', 'projects', 'shortcuts', 'settings'].forEach(function (v) {
       var view = $('#v-' + v);
       if (view) view.classList.toggle('hide', v !== name);
     });
@@ -1050,6 +1055,12 @@
     if (name === 'workflows' && C.Studio) C.Studio.renderWorkflows($('#workflowDashboard'));
     if (name === 'projects' && C.Studio) C.Studio.renderProjects($('#projectDashboard'));
     if (name === 'shortcuts' && C.Studio) C.Studio.renderShortcuts($('#shortcutDashboard'));
+    if (name === 'chat' && C.Settings && C.Settings.get('focusComposer')) {
+      requestAnimationFrame(function () {
+        var input = $('#in');
+        if (input) { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }
+      });
+    }
   }
 
   /* ============================================================
@@ -1430,12 +1441,12 @@
     { id: 'build', ic: 'code', label: 'Go to workspace', run: function () { showView('build'); } },
     { id: 'conn', ic: 'plug', label: 'Connectors', run: function () { showView('conn'); } },
     { id: 'mem', ic: 'brain', label: 'Mind & memory', run: function () { showView('mem'); } },
-    { id: 'settings', ic: 'gear', label: 'Settings & model', run: function () { showView('chat'); settings(); } },
+    { id: 'settings', ic: 'gear', label: 'Settings', run: function () { if (C.Settings) C.Settings.open('general'); else showView('settings'); } },
     { id: 'new', ic: 'plus', label: 'New project', run: function () { showView('build'); newProject(); } },
     { id: 'zip', ic: 'download', label: 'Export workspace as zip', run: function () { C.Workspace.download(); } },
     { id: 'clear', ic: 'trash', label: 'Clear this thread', run: function () { S.turns = []; C.persist(); renderThread(); showView('chat'); } },
-    { id: 'key', ic: 'key', label: 'Change API key', run: function () { settings(); } },
-    { id: 'theme', ic: 'palette', label: 'Change theme', run: function () { themePicker(); } },
+    { id: 'key', ic: 'key', label: 'Change API key', run: function () { if (C.Settings) C.Settings.open('ai'); else settings(); } },
+    { id: 'theme', ic: 'palette', label: 'Change theme', run: function () { if (C.Settings) C.Settings.open('appearance'); else themePicker(); } },
     { id: 'automations', ic: 'bolt', label: 'Automations & reminders', run: function () { if (C.Automations) C.Automations.open(); } }
   ];
 
@@ -1449,8 +1460,7 @@
       { icon: 'plug', title: 'Connectors', detail: 'External tools and MCP servers', run: function () { showView('conn'); } },
       { icon: 'list', title: 'Guides', detail: 'Learn how to use Classic', run: function () { showView('guide'); } },
       { icon: 'brain', title: 'Mind & memory', detail: 'Saved preferences and lessons', run: function () { showView('mem'); } },
-      { icon: 'gear', title: 'Models & API setup', detail: 'Change provider, key or model', run: function () { settings(); } },
-      { icon: 'palette', title: 'Appearance', detail: 'Themes and display', run: function () { themePicker(); } },
+      { icon: 'gear', title: 'Settings', detail: 'Models, appearance and workspace preferences', run: function () { if (C.Settings) C.Settings.open('general'); else showView('settings'); } },
       { icon: 'search', title: 'Search commands', detail: 'Find an action quickly', run: function () { openPal(); } }
     ];
     var sheet = openSheet();
@@ -1825,7 +1835,7 @@
         ? (provider.oauth ? 'connected · ' : C.isFree(S.cfg) ? 'free · ' : 'paid · ') +
           C.Tools.count() + ' tools · ' +
           S.mcp.filter(function (s) { return s.status === 'on'; }).length + ' connectors · ready'
-        : provider.oauth ? 'connect Pollinations in setup' : 'no key yet — open setup';
+        : provider.oauth ? 'connect Pollinations in Settings' : 'no key yet — open Settings';
     }
   }
 
@@ -2130,7 +2140,11 @@
     });
 
     $('#palBtn').onclick = openPal;
-    $('#themeBtn').onclick = themePicker;
+    var oldThemeButton = $('#themeBtn');
+    if (oldThemeButton) oldThemeButton.onclick = function () {
+      if (C.Settings) C.Settings.open('appearance');
+      else themePicker();
+    };
     $('#palIn').oninput = function (e) { paintPal(e.target.value); };
     $('#palIn').onkeydown = function (e) {
       if (e.key === 'Escape') closePal();
@@ -2141,14 +2155,22 @@
     };
     $('#pal').onclick = function (e) { if (e.target.id === 'pal') closePal(); };
 
-    $('#modelChip').onclick = settings;
+    $('#modelChip').onclick = function () {
+      if (C.Settings) C.Settings.open('ai');
+      else settings();
+    };
 
     var input = $('#in');
     input.addEventListener('input', function () {
       input.style.height = 'auto';
       input.style.height = Math.min(input.scrollHeight, 190) + 'px';
     });
-    // Enter inserts a line break. Sending is explicit via the Send button.
+    input.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !C.Settings || !C.Settings.get('enterToSend')) return;
+      e.preventDefault();
+      send();
+    });
+    // Enter inserts a line break by default; Enter-to-send is an optional preference.
     // This keeps multi-line prompts natural on desktop and iOS keyboards.
     $('#composer').onsubmit = function (e) { e.preventDefault(); send(); };
     $('#send').onclick = function (e) {
