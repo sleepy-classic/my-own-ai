@@ -83,6 +83,8 @@ jobs:
               !settingsSource.includes('data-settings-pref') ||
               !settingsSource.includes('data-settings-action') ||
               !settingsSource.includes('GitHub sign-in') ||
+              !settingsSource.includes('notifyCompletion: true') ||
+              !html.includes('data-settings-target="reminders"') ||
               !settingsSource.includes('backgroundModeBtn')) {
             throw new Error('Central Settings controls are not wired');
           }
