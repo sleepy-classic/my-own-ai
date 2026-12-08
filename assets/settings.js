@@ -30,9 +30,12 @@
     { id: 'chat', title: 'Chat & input', note: 'Shape how you write and follow conversations.' },
     { id: 'ai', title: 'AI models & tools', note: 'Manage providers, models and connected tools.' },
     { id: 'background', title: 'Background tasks', note: 'Review saved work and opt in to remote processing.' },
+    { id: 'reminders', title: 'Reminders & notifications', note: 'Keep account setup, GitHub and finished work visible.' },
     { id: 'privacy', title: 'Privacy & account', note: 'Manage your profile, memory and local data.' }
   ];
   var initialized = false;
+  var actionCallbacks = Object.create(null), selectCallbacks = Object.create(null);
+  var actionIndex = 0, selectIndex = 0;
 
   function get(key) {
     return Object.prototype.hasOwnProperty.call(prefs, key) ? prefs[key] : DEFAULTS[key];
@@ -101,12 +104,7 @@
     b.setAttribute('aria-checked', get(key) ? 'true' : 'false');
     b.setAttribute('aria-label', title);
     b.appendChild(C.el('span', 'settings-switch-thumb'));
-    b.onclick = function () {
-      var next = !get(key);
-      set(key, next);
-      b.classList.toggle('on', next);
-      b.setAttribute('aria-checked', next ? 'true' : 'false');
-    };
+    b.dataset.settingsPref = key;
     return b;
   }
   function addToggle(host, key, title, description) {
@@ -117,7 +115,9 @@
     b.type = 'button';
     b.appendChild(C.el('span', null, label));
     b.appendChild(C.el('span', 'settings-action-arrow', '↗'));
-    b.onclick = function () { haptic(); callback(); };
+    var actionId = 'a' + (++actionIndex);
+    actionCallbacks[actionId] = callback;
+    b.dataset.settingsAction = actionId;
     return b;
   }
   function addAction(host, title, description, label, callback, kind) {
@@ -132,7 +132,9 @@
       option.selected = item.value === value;
       select.appendChild(option);
     });
-    select.onchange = function () { onChange(select.value); };
+    var selectId = 's' + (++selectIndex);
+    selectCallbacks[selectId] = onChange;
+    select.dataset.settingsSelect = selectId;
     return select;
   }
   function addSelect(host, title, description, value, options, onChange, aria) {
@@ -174,6 +176,26 @@
   function openAutomations() {
     if (C.Automations && C.Automations.open) C.Automations.open();
     else announce('Automation tools are not available in this session.');
+  }
+  function openGitHub() {
+    if (!window.GH || typeof window.GH.login !== 'function') {
+      announce('GitHub sign-in is unavailable. Reopen Classic while online.');
+      return;
+    }
+    if (window.GH.on && window.GH.user) {
+      announce('GitHub is connected as ' + (window.GH.user.login || 'your account') + '.');
+      return;
+    }
+    window.GH.login();
+  }
+  function enableDeviceNotifications() {
+    if (C.Notify && C.Notify.requestPermission) {
+      C.Notify.requestPermission().then(function (enabled) {
+        if (enabled) announce('Device notifications enabled.');
+      });
+    } else {
+      announce('Device notifications are not supported in this browser.');
+    }
   }
   function openFreeModels() {
     window.open('https://openrouter.ai/models?free=true', '_blank', 'noopener,noreferrer');
@@ -325,6 +347,25 @@
     });
 
     s = section(host, SECTION_DEFS[5]);
+    var githubConnected = !!(window.GH && window.GH.on);
+    addAction(s, 'GitHub sign-in', githubConnected
+      ? 'GitHub is connected. Classic can use the repositories you authorize.'
+      : 'Connect GitHub so Classic can read repositories and prepare pull requests.',
+      githubConnected ? 'View connection' : 'Sign in to GitHub', openGitHub, 'primary');
+    addAction(s, 'Classic account sync', C.Auth && C.Auth.current && C.Auth.current()
+      ? 'Your Classic account is connected and can sync supported workspace data.'
+      : 'Sign in to sync supported chats, profile and workspace data across devices.',
+      C.Auth && C.Auth.current && C.Auth.current() ? 'Open account' : 'Sign in to Classic', openProfile);
+    addAction(s, 'Connect an AI model', 'Add a provider key or choose a keyless model before building.', 'Manage AI model', openProvider);
+    addToggle(s, 'notifyCompletion', 'Notify me when work is done', 'Show an in-app alert when a chat or background task finishes.');
+    addAction(s, 'Enable device notifications', 'Allow iOS or your browser to show a system alert when Classic finishes work in the background.', 'Enable notifications', enableDeviceNotifications);
+    addAction(s, 'Weekly backup reminder', 'Make a habit of exporting your chats and workspace regularly.', 'Export backup', function () {
+      if (C.Plus && C.Plus.exportData) C.Plus.exportData();
+      else announce('Backup export is unavailable right now.');
+    });
+    addAction(s, 'Review saved reminders', 'Open your scheduled workflows and recurring reminders.', 'Open reminders', openAutomations);
+
+    s = section(host, SECTION_DEFS[6]);
     addAction(s, 'Account and profile', 'Sign in, review your profile or manage account details.', 'Open profile', openProfile);
     addAction(s, 'Export a backup', 'Download your chats, workspace and memory data as JSON.', 'Export backup', function () {
       if (C.Plus && C.Plus.exportData) C.Plus.exportData();
@@ -353,32 +394,84 @@
       });
     });
   }
-  function bindNavigation() {
-    $$('.settings-tab').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var id = b.dataset.settingsTarget;
-        var target = $('#settings-' + id);
-        if (!target) return;
-        $$('.settings-tab').forEach(function (x) { x.classList.toggle('active', x === b); });
-        target.scrollIntoView({behavior:get('smoothScroll') && !get('reduceMotion') ? 'smooth' : 'auto',block:'start'});
-        haptic();
-      });
-    });
+  function navigateSection(id, selectedTab) {
+    var target = $('#settings-' + id);
     var scroll = $('#settingsScroll');
-    if (scroll && 'IntersectionObserver' in window) {
+    if (!target) return;
+    $('.settings-tab').forEach(function (tab) {
+      var active = tab === selectedTab || tab.dataset.settingsTarget === id;
+      tab.classList.toggle('active', active);
+      if (active) tab.setAttribute('aria-current', 'location');
+      else tab.removeAttribute('aria-current');
+    });
+    if (scroll) {
+      var top = target.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
+      scroll.scrollTo({ top: Math.max(0, top - 8), behavior: get('smoothScroll') && !get('reduceMotion') ? 'smooth' : 'auto' });
+    } else {
+      target.scrollIntoView({ behavior: 'auto', block: 'start' });
+    }
+    haptic();
+  }
+  function bindNavigation() {
+    var root = $('#v-settings');
+    if (root && root.dataset.interactionsBound !== '1') {
+      root.dataset.interactionsBound = '1';
+      root.addEventListener('click', function (event) {
+        var tab = event.target.closest ? event.target.closest('.settings-tab') : null;
+        if (tab && root.contains(tab)) {
+          event.preventDefault();
+          navigateSection(tab.dataset.settingsTarget, tab);
+          return;
+        }
+        var toggle = event.target.closest ? event.target.closest('.settings-switch[data-settings-pref]') : null;
+        if (toggle && root.contains(toggle)) {
+          event.preventDefault();
+          var key = toggle.dataset.settingsPref;
+          var next = !get(key);
+          set(key, next);
+          toggle.classList.toggle('on', next);
+          toggle.setAttribute('aria-checked', next ? 'true' : 'false');
+          return;
+        }
+        var action = event.target.closest ? event.target.closest('[data-settings-action]') : null;
+        if (action && root.contains(action)) {
+          event.preventDefault();
+          var callback = actionCallbacks[action.dataset.settingsAction];
+          if (typeof callback === 'function') {
+            try {
+              var result = callback();
+              if (result && typeof result.catch === 'function') result.catch(function (error) {
+                announce(error && error.message ? error.message : 'That action could not be completed.');
+              });
+            } catch (error) {
+              announce(error && error.message ? error.message : 'That action could not be completed.');
+            }
+          }
+        }
+      });
+      root.addEventListener('change', function (event) {
+        var select = event.target.closest ? event.target.closest('select[data-settings-select]') : null;
+        if (!select || !root.contains(select)) return;
+        var callback = selectCallbacks[select.dataset.settingsSelect];
+        if (typeof callback === 'function') callback(select.value);
+      });
+    }
+    var scroll = $('#settingsScroll');
+    if (scroll && 'IntersectionObserver' in window && !scroll.dataset.observerBound) {
+      scroll.dataset.observerBound = '1';
       var observer = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           if (!entry.isIntersecting) return;
           var id = entry.target.dataset.settingsSection;
-          $$('.settings-tab').forEach(function (b) {
-            var active = b.dataset.settingsTarget === id;
-            b.classList.toggle('active', active);
-            if (active) b.setAttribute('aria-current', 'location');
-            else b.removeAttribute('aria-current');
+          $('.settings-tab').forEach(function (tab) {
+            var active = tab.dataset.settingsTarget === id;
+            tab.classList.toggle('active', active);
+            if (active) tab.setAttribute('aria-current', 'location');
+            else tab.removeAttribute('aria-current');
           });
         });
-      }, {root:scroll,rootMargin:'-12% 0px -70% 0px',threshold:0});
-      $$('.settings-section', $('#settingsContent')).forEach(function (el) { observer.observe(el); });
+      }, { root: scroll, rootMargin: '-12% 0px -70% 0px', threshold: 0 });
+      $('.settings-section', $('#settingsContent')).forEach(function (el) { observer.observe(el); });
     }
   }
   function open(sectionId) {
@@ -389,7 +482,7 @@
     if (target) {
       var tab = $('.settings-tab[data-settings-target="' + id + '"]');
       if (tab) tab.click();
-      else target.scrollIntoView({behavior:'smooth',block:'start'});
+      else navigateSection(id, null);
     }
   }
   function init(skipLanding) {
