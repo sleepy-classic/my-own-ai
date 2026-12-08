@@ -57,8 +57,11 @@
     };
     return C.Providers.run({
       cfg: cfg,
-      system: 'You are ' + m.name + ', answering on your own. Give your best independent answer to the question: concrete, specific and short. No preamble, no mention of other models.',
-      turns: [{ role: 'user', text: question }],
+      system: 'You are ' + m.name + ', one independent model engine supporting Classic. Give your best independent answer using the same Classic shared context as the other selected models. Be concrete and specific. No preamble, no mention of other models.\n\n' +
+        (C.Brain && C.Brain.sharedContext
+          ? C.Brain.sharedContext({ includeTurns: true, includeWorkspace: true })
+          : 'No saved shared context is available.'),
+      turns: [{ role: 'user', text: 'Answer this question using the shared context where relevant:\n' + question }],
       tools: [],
       onText: null
     }).then(function (res) {
@@ -134,7 +137,7 @@
       name: 'ask_council',
       icon: 'brain',
       label: 'Ask several models',
-      desc: 'Send the same question to several connected models at once, each with its own independent request and no shared context, then compare their answers. Use it when a decision matters or you are unsure.',
+      desc: 'Send the same question to several connected models at once. Each model gets the same Classic shared memory, relevant recent conversation, standing instructions and workspace metadata, then returns an independent opinion for comparison. Use it when a decision matters or you are unsure.',
       schema: {
         type: 'object',
         properties: {

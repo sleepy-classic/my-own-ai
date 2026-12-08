@@ -122,21 +122,21 @@
       L.push('CURRENT TASK SHAPE');
       L.push(PLAYBOOK[S.mode]);
     }
-    if (S.mem.length) {
+    if (C.Brain && C.Brain.sharedContext) {
       L.push('');
-      L.push('WHAT YOU KNOW ABOUT THE USER (use it naturally, do not recite it)');
-      L.push(S.mem.slice(-40).map(function (m) { return '- ' + m; }).join('\n'));
+      L.push('SHARED BRAIN — persistent context used by every connected model');
+      L.push(C.Brain.sharedContext({
+        includeTurns: false,
+        includeWorkspace: false,
+        includeMode: false,
+        includeProject: false
+      }));
     }
-    if (S.lessons.length) {
-      L.push('');
-      L.push('LESSONS — rules you learned from this user\'s feedback, always follow them');
-      L.push(S.lessons.slice(-25).map(function (m) { return '- ' + m; }).join('\n'));
-    }
-    if (S.instr) {
-      L.push('');
-      L.push('STANDING INSTRUCTIONS FROM THE USER');
-      L.push(S.instr);
-    }
+    L.push('');
+    L.push('SHARED MODEL IDENTITY');
+    L.push('- Every provider is an interchangeable engine for the same Classic assistant. Keep the same user preferences, saved memory, lessons, standing instructions and active conversation when the engine changes.');
+    L.push('- When you call consult_specialist or ask_council, those models receive the same shared context packet. Give them a focused task; integrate their useful findings back into this conversation.');
+    L.push('- Never claim that models have merged weights or can see another model\'s private internal reasoning. Only the explicit context packet and returned tool results are shared.');
     L.push('');
     L.push('MULTI-STEP BUILD AND REPAIR LOOP');
     L.push('- For a substantial app or game, outline a short implementation plan before editing files, then build the real project in the workspace.');
@@ -1254,6 +1254,10 @@
     if (stats) stats.textContent = S.mem.length + ' memories · ' + S.lessons.length + ' lessons · ' +
       (S.turns.length ? S.turns.length + ' turns in this thread' : 'fresh thread');
 
+    var brainStatus = C.el('div', 'note',
+      'SHARED BRAIN ACTIVE · The selected model, your configured specialists and the multi-model council use the same saved memory, feedback rules, standing instructions and relevant conversation context. Models remain separate engines; Classic shares context, not neural weights. Provider API keys stored in Setup are not read into this context; recognizable common key formats in recent conversation text are redacted.');
+    brainStatus.style.marginBottom = '12px';
+    host.appendChild(brainStatus);
     host.appendChild(C.el('div', 'sectlabel mono', 'WHAT CLASSIC KNOWS ABOUT YOU'));
     if (!S.mem.length) host.appendChild(C.el('div', 'note', 'Nothing yet. Say something worth keeping and Classic will remember it.'));
     S.mem.forEach(function (m, i) {
@@ -2091,9 +2095,8 @@
       input.style.height = 'auto';
       input.style.height = Math.min(input.scrollHeight, 190) + 'px';
     });
-    input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
-    });
+    // Enter inserts a line break. Sending is explicit via the Send button.
+    // This keeps multi-line prompts natural on desktop and iOS keyboards.
     $('#composer').onsubmit = function (e) { e.preventDefault(); send(); };
     $('#send').onclick = function (e) {
       if (busy) { e.preventDefault(); stop(); return; }

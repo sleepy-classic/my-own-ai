@@ -45,8 +45,16 @@ to the model. Nothing is proxied through anyone.
 - *Discord bots* — `discord.js` v14, slash commands, `.env`, a README with the exact run steps.
   (A bot runs on Node, not in a browser: export the zip and host it.)
 
-**It remembers.** Facts about you, rules learned from your thumbs up/down, and standing
-instructions you can edit or have Classic rewrite from your own transcript (Mind → Refine).
+**It remembers — and shares one brain across models.** Saved facts, feedback rules, standing
+instructions, recent conversation context and saved project knowledge are assembled into one
+shared context packet. The selected model, configured design/code/review specialists and
+multi-model council all receive the relevant same context. Switching model engines does not reset
+the active conversation. Models remain separate services; Classic shares context, not neural
+weights or private internal reasoning. The Mind view shows what is remembered and explains the
+shared-context boundary. When signed in, Classic's existing private account sync also carries
+memories, lessons, instructions and conversation data between devices. Provider credentials saved
+in Setup are excluded from both the context packet and cloud sync; common credential formats found
+inside recent conversation text are redacted before that text is shared with another model.
 
 **Modes.** Auto, Website, Game, Discord bot, Research, Writing — each reshapes how Classic works
 without changing who it is. For implementation tasks, Classic is instructed to research official docs, inspect public API responses, make the workspace changes, read them back and verify before reporting. It does not invent credentials or embed secrets in generated files.
@@ -127,6 +135,7 @@ no account or server is operated by Classic.
 index.html              shell
 assets/classic.css      design system — void black, aurora, glass
 assets/core.js          state, storage, icons, markdown renderer
+assets/brain.js         shared context packet for all model providers
 assets/providers.js     streaming adapters + tool calls (Anthropic / OpenAI-compatible)
 assets/tools.js         built-in plugins + remote MCP client
 assets/workspace.js     virtual files, preview assembly, zip writer (no deps)

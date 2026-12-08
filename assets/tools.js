@@ -396,8 +396,10 @@
         try {
           var res = await C.Providers.run({
             cfg: cfg,
-            system: SPECIALISTS[role],
-            turns: [{ role: 'user', text: task }],
+            system: SPECIALISTS[role] + '\n\n' + (C.Brain && C.Brain.sharedContext
+              ? C.Brain.sharedContext({ includeTurns: true, includeWorkspace: true })
+              : 'No saved shared context is available.'),
+            turns: [{ role: 'user', text: 'Focused ' + role + ' task:\n' + task }],
             tools: []
           });
           var text = String(res.text || '').trim();
