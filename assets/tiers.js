@@ -27,11 +27,21 @@
     return TIERS[t] ? t : 'free';
   }
 
+  var source = 'local';
+  var who = '';
+  var serverTier = 'free';
+  var ownerFlag = false;
+
   function current() {
+    if (source === 'server') return serverTier;
     return stored();
   }
 
   function setTier(tier) {
+    if (source === 'server') {
+      C.toast('Your plan is set by your account, not this browser');
+      return false;
+    }
     if (!TIERS[tier]) return false;
     C.save('tier', tier);
     return true;
@@ -55,6 +65,26 @@
     return false;
   }
 
+  function refresh() {
+    return fetch('api/entitlement', { headers: { accept: 'application/json' } })
+      .then(function (r) {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
+      .then(function (j) {
+        if (!j || !j.enforced || !j.signedIn) return current();
+        serverTier = TIERS[j.tier] ? j.tier : 'free';
+        source = 'server';
+        who = String(j.login || '');
+        ownerFlag = !!j.owner;
+        if (C.$$) {
+          C.$$('[data-plan]').forEach(function (n) { n.textContent = label(); });
+        }
+        return serverTier;
+      })
+      .catch(function () { return current(); });
+  }
+
   C.Tiers = {
     TIERS: TIERS,
     FEATURES: FEATURES,
@@ -64,6 +94,10 @@
     setTier: setTier,
     has: has,
     label: label,
-    gate: gate
+    gate: gate,
+    refresh: refresh,
+    source: function () { return source; },
+    isOwner: function () { return source === 'server' && ownerFlag; },
+    account: function () { return who; }
   };
 })(window.C);

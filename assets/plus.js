@@ -417,21 +417,13 @@
       row.appendChild(txt);
       sheet.appendChild(row);
     });
-    sheet.appendChild(el('p', 'mini', 'Payments are not connected yet, so your plan is set by the account owner. Pro features show a notice until then.'));
-    if (C.Auth && C.Auth.isOwner && C.Auth.isOwner()) {
+    var enforced = C.Tiers && C.Tiers.source() === 'server';
+    sheet.appendChild(el('p', 'mini', enforced
+      ? 'Your plan comes from your account on the server, so it cannot be changed in this browser. Only the owner sets plans there.'
+      : 'This copy has no server, so the plan above is a local switch and is not enforced: anyone can open Pro here. Real plans need the app hosted with its server and the owner set in the server environment.'));
+    if (C.Tiers && C.Tiers.isOwner()) {
       sheet.appendChild(el('div', 'st-cat', 'OWNER'));
-      var sw = el('div', 'sact');
-      ['free', 'pro'].forEach(function (id) {
-        var b = el('button', 'btn ghost sm', 'Set ' + id);
-        b.type = 'button';
-        b.onclick = function () {
-          if (C.Tiers) C.Tiers.setTier(id);
-          C.UI.closeSheet();
-          C.toast('Plan set to ' + id);
-        };
-        sw.appendChild(b);
-      });
-      sheet.appendChild(sw);
+      sheet.appendChild(el('p', 'mini', 'You are the owner on this server. Pro comes from the PRO_LOGINS environment variable and owner from OWNER_LOGIN, so plans are changed where the server runs, never from this browser.'));
     }
   }
 

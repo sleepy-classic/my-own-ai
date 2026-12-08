@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.09.5",
+  "version": "2026.12.09.6",
   "notes": [
-    "Pro: review every file change as a diff before it is written",
-    "Apply or reject each write; rejected changes are reported back to the model"
+    "Plans are read from your account on the server, not from this browser",
+    "Owner mode: the server names one owner, and only the server changes plans"
   ]
 }
