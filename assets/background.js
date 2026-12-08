@@ -423,13 +423,22 @@
 
   function submitCapture(event) {
     if (!routing) return;
-    var input = $('#in');
-    var text = input && input.value.trim();
-    if (!text || busy) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    input.value = '';
-    input.style.height = 'auto';
+    var input = $('#in');
+    var text = input && input.value.trim();
+    if (busy) {
+      toast('A background task is already being queued. Try again in a moment.');
+      return;
+    }
+    if (!text) {
+      toast('Background mode currently supports text requests only.');
+      return;
+    }
+    if (input) {
+      input.value = '';
+      input.style.height = 'auto';
+    }
     createJob(text);
   }
 
