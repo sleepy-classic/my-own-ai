@@ -110,7 +110,7 @@
     var disclosure = el('div', 'bg-disclosure');
     disclosure.appendChild(el('b', null, 'Your key stays local unless you enable this.'));
     disclosure.appendChild(el('p', null,
-      'Pressing the button below sends the selected OpenRouter key over HTTPS. The server encrypts it with AES-GCM and stores it in Supabase Vault-backed storage. Disable background mode to delete the saved encrypted key.'
+      'Pressing the button below sends the selected OpenRouter key over HTTPS. The server encrypts it with AES-GCM and stores it in a private Supabase table; the encryption key is held in Supabase Vault. When you submit a background task, its text conversation/context and current workspace snapshot are also uploaded to your Supabase project so the worker can continue after you close Classic. Review files first and remove private content. Disable background mode to delete the saved encrypted key.'
     ));
     sheet.appendChild(disclosure);
 
