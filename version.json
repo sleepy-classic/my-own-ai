@@ -1,8 +1,7 @@
 {
-  "version": "2026.12.09.8",
+  "version": "2026.12.09.9",
   "notes": [
-    "On a self-hosted copy every feature is unlocked: there is no server to check a plan against",
-    "The diff review works again on the public site",
-    "Paid plans still apply where the app runs with its server"
+    "Classic now works in an explicit plan, build, read-back, verify, review loop",
+    "Notes on connecting external agent repos, with their licences"
   ]
 }
