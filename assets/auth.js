@@ -1053,6 +1053,12 @@
   C.Auth = {
     ready: ready,
     current: function () { return user; },
+    getAccessToken: async function () {
+      if (!client) return null;
+      var result = await client.auth.getSession();
+      if (result.error) throw result.error;
+      return result.data && result.data.session ? result.data.session.access_token : null;
+    },
     profile: function () { return profile; },
     showGate: function () { showGate(); },
     skipGate: function () { skipGate(); },
