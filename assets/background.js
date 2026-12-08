@@ -402,6 +402,11 @@
         workspace: Object.assign({}, s.files || {})
       };
       var result = await api('create', payload);
+      var composerInput = $('#in');
+      if (composerInput && composerInput.value.trim() === text) {
+        composerInput.value = '';
+        composerInput.style.height = 'auto';
+      }
       s.turns.push({
         role: 'user',
         text: text,
@@ -431,13 +436,14 @@
       toast('A background task is already being queued. Try again in a moment.');
       return;
     }
+    var attach = $('#attach');
+    if (attach && !attach.classList.contains('hide')) {
+      toast('Background mode supports text only. Turn BG off to send attachments.');
+      return;
+    }
     if (!text) {
       toast('Background mode currently supports text requests only.');
       return;
-    }
-    if (input) {
-      input.value = '';
-      input.style.height = 'auto';
     }
     createJob(text);
   }
