@@ -108,6 +108,12 @@ function allowedModel(provider: string, model: string): boolean {
     (model === "openrouter/free" || /^[a-z0-9][a-z0-9._/-]{2,180}:free$/.test(model));
 }
 
+function redactSecrets(value: string): string {
+  return String(value || "")
+    .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|gsk_[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{16,})\b/g, "[redacted credential]")
+    .replace(/\b(Bearer\s+)[A-Za-z0-9._~+\/-]{16,}={0,2}/gi, "$1[redacted credential]");
+}
+
 function validWorkspace(value: unknown): Record<string, string> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Workspace snapshot is invalid.");
   const source = value as Record<string, unknown>;
@@ -117,6 +123,12 @@ function validWorkspace(value: unknown): Record<string, string> {
   const output: Record<string, string> = {};
   for (const [path, content] of entries) {
     if (typeof content !== "string" || path.length > 180) throw new Error("Workspace contains an invalid file.");
+    const base = path.split("/").pop() || path;
+    if ((/(^|\/)\.env(?:$|\.)/i.test(path) && base !== ".env.example") ||
+        /^(?:secrets?\.json|credentials\.json|id_rsa|id_ed25519|.*\.(?:pem|p12|pfx|key))$/i.test(base)) {
+      throw new Error("Remove private environment or credential files before starting a background task.");
+    }
+    if (redactSecrets(content) !== content) throw new Error("A workspace file appears to contain a credential. Remove it before starting a background task.");
     total += path.length + content.length;
     if (total > 2_000_000) throw new Error("Background workspace is too large (2 MB maximum).");
     output[path] = content;
@@ -208,15 +220,16 @@ async function handle(request: Request, origin: string | null): Promise<Response
     if (credential.provider !== provider || credential.model !== model || !allowedModel(provider, model)) {
       return json({ error: "The selected provider/model differs from the one enabled for background mode. Re-enable it in the background settings." }, 409, origin);
     }
-    const systemPrompt = String(body.system_prompt || "");
-    if (!systemPrompt || systemPrompt.length > 26000) return json({ error: "Background instructions are missing or too large." }, 400, origin);
+    const systemPromptRaw = String(body.system_prompt || "");
+    if (!systemPromptRaw || systemPromptRaw.length > 26000) return json({ error: "Background instructions are missing or too large." }, 400, origin);
+    const systemPrompt = redactSecrets(systemPromptRaw);
     const messages = Array.isArray(body.messages) ? body.messages : [];
     if (!messages.length || messages.length > 20) return json({ error: "The conversation checkpoint is invalid." }, 400, origin);
     const safeMessages = messages.map((message: any) => {
       if (!message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string" || message.content.length > 12000) {
         throw new Error("Background tasks support text messages only; attachments are not included.");
       }
-      return { role: message.role, content: message.content };
+      return { role: message.role, content: redactSecrets(message.content) };
     });
     const workspace = validWorkspace(body.workspace || {});
     const active = await db(
