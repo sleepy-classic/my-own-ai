@@ -403,12 +403,18 @@
   function openPlans() {
     var sheet = C.UI.openSheet();
     var current = C.Tiers ? C.Tiers.current() : 'free';
+    var enforced = C.Tiers && C.Tiers.source() === 'server';
     sheet.appendChild(el('h3', null, 'Your plan'));
-    sheet.appendChild(el('p', 'sd', 'Free covers everything you need to build. Pro adds the tools that save time every day.'));
+    sheet.appendChild(el('p', 'sd', enforced
+      ? 'Free covers everything you need to build. Pro adds the tools that save time every day.'
+      : 'This copy runs on its own, with no server, so every feature is unlocked and there is nothing to buy here.'));
     var tiers = [
       { id: 'free', name: 'Free', note: 'Chat, workspace, verifier, 3 version snapshots, 1 project.' },
       { id: 'pro', name: 'Pro', note: 'Per-file diff review, unlimited projects, publish, full history, auto routing, cost meter, prompt enhancer, project brief, team presets.' }
     ];
+    if (!enforced) {
+      tiers = [{ id: 'owner', name: 'Owner of this copy', note: 'Every feature on. A self-hosted copy has no server to check a plan against, so nothing is locked.' }];
+    }
     tiers.forEach(function (t) {
       var row = el('div', 'st-row' + (t.id === current ? ' on' : ''));
       var txt = el('div', 'st-txt');
@@ -417,7 +423,6 @@
       row.appendChild(txt);
       sheet.appendChild(row);
     });
-    var enforced = C.Tiers && C.Tiers.source() === 'server';
     var paid = C.Tiers && C.Tiers.isPaid && C.Tiers.isPaid();
     if (enforced && !paid) {
       sheet.appendChild(el('div', 'st-cat', 'UNLOCK PRO'));

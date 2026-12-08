@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.09.7",
+  "version": "2026.12.09.8",
   "notes": [
-    "Pro unlocks only with a paid Stripe checkout or an owner-signed gift code",
-    "The server verifies every licence; the browser cannot grant Pro"
+    "On a self-hosted copy every feature is unlocked: there is no server to check a plan against",
+    "The diff review works again on the public site",
+    "Paid plans still apply where the app runs with its server"
   ]
 }

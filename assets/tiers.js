@@ -36,7 +36,7 @@
 
   function current() {
     if (source === 'server') return serverTier;
-    return stored();
+    return 'owner';
   }
 
   function setTier(tier) {
