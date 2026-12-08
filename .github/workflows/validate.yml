@@ -65,14 +65,15 @@ jobs:
             throw new Error('Duplicate topbar theme or legacy Setup navigation remains');
           }
           const settingsSource = fs.readFileSync('assets/settings.js', 'utf8');
+          const settingsCss = fs.readFileSync('assets/classic.css', 'utf8');
           if (!settingsSource.includes('function render()') ||
               !settingsSource.includes('C.Settings =') ||
               !settingsSource.includes('data-settings-target') ||
               !settingsSource.includes('backgroundModeBtn')) {
             throw new Error('Central Settings controls are not wired');
           }
-          if (!css.includes('.settings-scroll') || !css.includes('settings-reduce-motion') ||
-              !css.includes('settings-high-contrast') || !css.includes('@keyframes settingsRowEnter')) {
+          if (!settingsCss.includes('.settings-scroll') || !settingsCss.includes('settings-reduce-motion') ||
+              !settingsCss.includes('settings-high-contrast') || !settingsCss.includes('@keyframes settingsRowEnter')) {
             throw new Error('Settings responsive layout or motion styles are missing');
           }
           if (!html.includes('id="v-workflows"') || !html.includes('id="v-projects"') || !html.includes('id="v-shortcuts"')) {
