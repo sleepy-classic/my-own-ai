@@ -3,7 +3,8 @@
    ============================================================ */
 (function (C) {
   'use strict';
-  var $ = C.$, $$ = C.$$;
+  var $ = C.$, $ = C.$;
+  var backgroundButton = $('#backgroundModeBtn');
   var DEFAULTS = {
     startPage: 'menu',
     compact: false,
@@ -293,12 +294,16 @@
       if (C.Background && C.Background.openSettings) C.Background.openSettings();
     }, 'primary'));
     s.appendChild(bgStatus);
-    var bgButton = C.el('button', 'btn bg-mode-btn settings-bg-button');
-    bgButton.type = 'button';
-    bgButton.id = 'backgroundModeBtn';
-    bgButton.setAttribute('aria-label', 'Background mode');
-    bgButton.setAttribute('aria-pressed', 'false');
-    bgButton.textContent = 'Set up background mode';
+    var bgButton = backgroundButton;
+    if (!bgButton) {
+      bgButton = C.el('button', 'btn bg-mode-btn settings-bg-button', 'Set up background mode');
+      bgButton.type = 'button';
+      bgButton.id = 'backgroundModeBtn';
+      bgButton.setAttribute('aria-label', 'Background mode');
+      bgButton.setAttribute('aria-pressed', 'false');
+      backgroundButton = bgButton;
+    }
+    bgButton.classList.add('settings-bg-button');
     var bgAction = row('Background routing control', 'Toggle whether new text prompts use the saved background worker.', bgButton);
     s.appendChild(bgAction);
     if (C.Background && C.Background.bindButton) C.Background.bindButton();
