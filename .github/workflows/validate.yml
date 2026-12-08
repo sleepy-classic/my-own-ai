@@ -25,7 +25,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -e
-          for file in assets/core.js assets/brain.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/background.js assets/settings.js assets/studio.js assets/votes.js assets/council.js assets/tiers.js assets/automations.js github-connect.js server.js api/auth/handoff.js api/_lib.js api/github.js api/entitlement.js api/license.js api/gift.js; do
+          for file in assets/core.js assets/brain.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/background.js assets/notify.js assets/settings.js assets/studio.js assets/votes.js assets/council.js assets/tiers.js assets/automations.js github-connect.js server.js api/auth/handoff.js api/_lib.js api/github.js api/entitlement.js api/license.js api/gift.js; do
             node --check "$file"
           done
       - name: Check app shell references
@@ -43,6 +43,7 @@ jobs:
             'assets/shell.js',
             'assets/auth.js',
             'assets/background.js',
+            'assets/notify.js',
             'assets/settings.js',
             'assets/studio.js',
             'github-connect.js'
@@ -61,6 +62,16 @@ jobs:
           if (!html.includes('id="v-settings"') || !html.includes('data-view="settings"')) {
             throw new Error('Central Settings view and gear navigation are missing');
           }
+          if (!html.includes('assets/notify.js') || !fs.existsSync('notify-sw.js')) {
+            throw new Error('Completion notification manager or service worker is missing');
+          }
+          const notificationSource = fs.readFileSync('assets/notify.js', 'utf8');
+          if (!notificationSource.includes('function completed(') || !notificationSource.includes('Notification.requestPermission')) {
+            throw new Error('Completion notices or opt-in device notifications are not wired');
+          }
+          if (!html.includes('20261208-settings-fix-2')) {
+            throw new Error('Settings mobile layout cache version was not refreshed');
+          }
           if (html.includes('id="themeBtn"') || html.includes('data-act="settings"')) {
             throw new Error('Duplicate topbar theme or legacy Setup navigation remains');
           }
@@ -69,6 +80,9 @@ jobs:
           if (!settingsSource.includes('function render()') ||
               !settingsSource.includes('C.Settings =') ||
               !settingsSource.includes('data-settings-target') ||
+              !settingsSource.includes('data-settings-pref') ||
+              !settingsSource.includes('data-settings-action') ||
+              !settingsSource.includes('GitHub sign-in') ||
               !settingsSource.includes('backgroundModeBtn')) {
             throw new Error('Central Settings controls are not wired');
           }
