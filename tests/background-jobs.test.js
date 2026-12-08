@@ -25,7 +25,7 @@ test('background mode is explicit, free-only and session-authenticated', () => {
   assert.ok(api.includes('safeWorkspacePath'));
   assert.ok(api.includes('stage: "Background mode disabled"'));
   assert.ok(api.includes('status: "cancelled", cancel_requested: true'));
-  assert.ok(!api.includes('provider === "google"));
+  assert.ok(!api.includes('provider === "google"'));
 });
 
 test('background worker checkpoints bounded file-only tool work', () => {
@@ -56,6 +56,13 @@ test('database migration locks down credentials and job rows', () => {
   assert.ok(sql.includes('vault.create_secret'));
   assert.ok(sql.includes('classic_background_encryption_key'));
   assert.ok(sql.includes('classic_background_worker_token'));
+
+  const policy = read('supabase/migrations/20261208190236_classic_background_openrouter_only.sql');
+  assert.ok(policy.includes("check (provider = 'openrouter')"));
+  const duplicatePolicy = read('supabase/migrations/20261208190332_classic_background_openrouter_only.sql');
+  assert.ok(duplicatePolicy.includes("check (provider = 'openrouter')"));
+  const pgNet = read('supabase/migrations/20261208190459_classic_background_pg_net.sql');
+  assert.ok(pgNet.includes('create extension if not exists pg_net'));
 });
 
 test('Classic shell exposes background queue and controls', () => {
