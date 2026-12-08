@@ -294,16 +294,29 @@
     if (chosenActive) C.save('active', chosenActive);
 
     var activeThread = mergedThreads.filter(function (t) { return t.id === chosenActive; })[0];
+    var localTurns = Array.isArray(s.turns) ? s.turns : [];
+    var newestTs = function (turns) {
+      return (turns || []).reduce(function (m, t) { return Math.max(m, Number(t && t.ts) || 0); }, 0);
+    };
     if (activeThread) {
-      s.turns = Array.isArray(activeThread.turns) ? activeThread.turns : [];
+      var cloudTurns = Array.isArray(activeThread.turns) ? activeThread.turns : [];
+      var keepLocal = localTurns.length && newestTs(localTurns) >= newestTs(cloudTurns);
+      s.turns = keepLocal ? localTurns : cloudTurns;
       s.files = activeThread.files && typeof activeThread.files === 'object' ? activeThread.files : {};
       s.proj = activeThread.project || '';
     } else {
-      s.turns = Array.isArray(s.turns) && s.turns.length ? s.turns : (Array.isArray(d.turns) ? d.turns : []);
+      s.turns = localTurns.length ? localTurns : (Array.isArray(d.turns) ? d.turns : []);
       s.files = Object.assign({}, d.files && typeof d.files === 'object' ? d.files : {}, s.files || {});
       s.proj = s.proj || d.proj || '';
     }
 
+    if (activeThread) {
+      activeThread.turns = s.turns;
+      activeThread.files = s.files;
+      activeThread.project = s.proj;
+      activeThread.updated = Math.max(activeThread.updated || 0, newestTs(s.turns));
+      C.save('threads', mergedThreads);
+    }
     s.mem = mergeRows(s.mem, d.mem, null);
     s.lessons = mergeRows(s.lessons, d.lessons, null);
     s.instr = s.instr || (typeof d.instr === 'string' ? d.instr : '');
