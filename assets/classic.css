@@ -2338,3 +2338,31 @@ html.settings-reduce-motion *,html.settings-reduce-motion *::before,html.setting
   .settings-action{max-width:152px}
   .settings-queue-title{align-items:flex-start;flex-direction:column;gap:4px}
 }
+
+
+/* Settings usability pass: reliable tap targets, balanced mobile rows and a real page ending. */
+#v-settings{position:relative;isolation:isolate}
+#v-settings .settings-shell{position:relative;z-index:1}
+#v-settings .settings-side,#v-settings .settings-scroll{position:relative;z-index:2;pointer-events:auto}
+#v-settings .settings-tab,
+#v-settings .settings-switch,
+#v-settings .settings-action,
+#v-settings .settings-select{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation}
+#v-settings .settings-row-control{pointer-events:auto;min-width:0}
+#v-settings .settings-row-control>*{pointer-events:auto}
+#v-settings .settings-scroll{flex:1 1 auto;height:100%;overscroll-behavior-y:contain;touch-action:pan-y}
+#v-settings .settings-content{padding-bottom:2px}
+#v-settings .settings-footer{margin-bottom:4px;padding-bottom:8px}
+@media (max-width:760px){
+  #v-settings .settings-scroll{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+  #v-settings .settings-side{z-index:4}
+}
+@media (max-width:520px){
+  #v-settings .settings-row:has(.settings-action),
+  #v-settings .settings-row:has(.settings-select){grid-template-columns:minmax(0,1fr);align-items:stretch}
+  #v-settings .settings-row:has(.settings-action) .settings-row-control,
+  #v-settings .settings-row:has(.settings-select) .settings-row-control{width:100%;max-width:none;justify-content:stretch}
+  #v-settings .settings-action{width:100%;max-width:none;min-height:46px;justify-content:space-between;padding:11px 13px;text-align:left}
+  #v-settings .settings-select{width:100%;max-width:none;min-height:46px}
+  #v-settings .settings-row:has(.settings-switch) .settings-row-control{max-width:none}
+}

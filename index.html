@@ -15,7 +15,7 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261208-settings-1">
+<link rel="stylesheet" href="assets/classic.css?v=20261208-settings-fix-2">
 <link rel="stylesheet" href="assets/widgets.css?v=20261208-widgets-5">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -279,6 +279,7 @@
             <button type="button" class="settings-tab" data-settings-target="chat"><span class="ic" data-ic="chat"></span>Chat &amp; input</button>
             <button type="button" class="settings-tab" data-settings-target="ai"><span class="ic" data-ic="spark"></span>AI models &amp; tools</button>
             <button type="button" class="settings-tab" data-settings-target="background"><span class="ic" data-ic="refresh"></span>Background tasks</button>
+            <button type="button" class="settings-tab" data-settings-target="reminders"><span class="ic" data-ic="bell"></span>Reminders</button>
             <button type="button" class="settings-tab" data-settings-target="privacy"><span class="ic" data-ic="key"></span>Privacy &amp; account</button>
           </nav>
           <div class="settings-side-foot"><span class="settings-side-dot"></span>Preferences saved on this device</div>
@@ -389,13 +390,14 @@
   accept="image/*,.txt,.md,.js,.mjs,.ts,.tsx,.jsx,.json,.html,.css,.py,.rb,.go,.rs,.java,.c,.cpp,.h,.cs,.php,.sh,.sql,.xml,.yml,.yaml,.toml,.env,.csv">
 
 <script src="assets/core.js?v=20261209-openrouter-free-2"></script>
+<script src="assets/notify.js?v=20261208-notify-1"></script>
 <script src="assets/brain.js?v=20261209-shared-brain-1"></script>
 <script src="assets/providers.js?v=20261206-gemini-signatures-1"></script>
 <script src="github-connect.js?v=20261206-github-tools-1"></script>
 <script src="assets/tools.js?v=20261209-shared-brain-1"></script>
 <script src="assets/workspace.js?v=20261206-studio-vault-3"></script>
 <script src="assets/home.js?v=20261206-command-center-1"></script>
-<script src="assets/app.js?v=20261210-progress-resume-1"></script>
+<script src="assets/app.js?v=20261208-completion-notify-2"></script>
 <script src="assets/shell.js?v=20261208-automations-1"></script>
 <script src="assets/studio.js?v=20261206-classic-full-features-1"></script>
 <script src="assets/plus.js?v=20261209-votes-1"></script>
@@ -406,8 +408,8 @@
 <script src="assets/automations.js?v=20261208-automations-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="assets/auth.js?v=20261210-background-1"></script>
-<script src="assets/background.js?v=20261210-background-1"></script>
-<script src="assets/settings.js?v=20261208-settings-1"></script>
+<script src="assets/background.js?v=20261208-completion-notify-2"></script>
+<script src="assets/settings.js?v=20261208-settings-fix-2"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');

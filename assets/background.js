@@ -336,7 +336,11 @@
     C.save('background_processed', processed);
     C.persist();
     if (C.Shell && C.Shell.saveActive) C.Shell.saveActive();
-    toast('Background task completed. Workspace and result restored.');
+    if (C.Notify && C.Notify.completed) {
+      C.Notify.completed('Background work is finished', (job.title || 'Your Classic task') + ' is ready. Workspace and result restored.', 'background-' + job.id, { system: true });
+    } else {
+      toast('Background task completed. Workspace and result restored.');
+    }
   }
 
   async function refresh() {
