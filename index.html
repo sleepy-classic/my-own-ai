@@ -72,11 +72,8 @@
         <span class="ic" data-ic="code"></span><span class="rl">Studio</span>
         <b class="dot hide" id="buildDot"></b>
       </button>
-      <button class="railbtn" data-view="mem" title="Memory">
-        <span class="ic" data-ic="brain"></span><span class="rl">Mind</span>
-      </button>
-      <button class="railbtn" data-act="settings" title="Setup">
-        <span class="ic" data-ic="gear"></span><span class="rl">Setup</span>
+      <button class="railbtn" data-view="settings" title="Settings" aria-label="Settings">
+        <span class="ic" data-ic="gear"></span><span class="rl">Settings</span>
       </button>
     </nav>
   </aside>
@@ -105,9 +102,6 @@
         </button>
         <button class="iconbtn" id="previewBtn" title="Preview the build">
           <span class="ic" data-ic="play"></span>
-        </button>
-        <button class="iconbtn" id="themeBtn" title="Themes">
-          <span class="ic" data-ic="palette"></span>
         </button>
         <button class="iconbtn" id="palBtn" title="Command palette (Ctrl K)">
           <span class="ic" data-ic="search"></span>
@@ -177,7 +171,6 @@
             <button type="button" class="iconbtn" id="mic" title="Speak" aria-label="Speak">
               <span class="ic" data-ic="mic"></span>
             </button>
-            <button type="button" class="iconbtn bg-mode-btn" id="backgroundModeBtn" title="Set up background mode" aria-label="Background mode" aria-pressed="false">BG</button>
             <button type="submit" class="send" id="send" title="Send" aria-label="Send message">
               <span class="ic" data-ic="up"></span>
             </button>
@@ -256,19 +249,48 @@
     <section class="view hide" id="v-guide">
       <div class="viewhead"><div><h2>Guides</h2><p class="sub mono">LEARN HOW TO CONNECT MODELS AND USE CLASSIC</p></div></div>
       <div class="scroll guide-scroll">
-        <div class="guide-hero"><div class="guide-kicker"><span class="guide-live-dot"></span> YOUR FIRST MODEL · ABOUT 3 MINUTES</div><h3>Let’s get your AI connected.</h3><p>Follow these steps in order. You do not need to know how coding works. An <b>API key</b> is a private password-like code from the AI provider. Classic uses it to send your messages to that provider.</p><div class="guide-hero-actions"><a class="btn guide-primary" href="https://openrouter.ai/signup" target="_blank" rel="noopener">1. Create a free OpenRouter account ↗</a><a class="guide-secondary" href="https://openrouter.ai/models?free=true" target="_blank" rel="noopener">See free models first</a></div><p class="guide-note">Important: Classic does not include a shared AI key. Some models are free, but providers may apply limits. Check pricing before selecting a paid model.</p></div><div class="guide-quick"><div class="guide-quick-title">THE 3 STEPS</div><div class="guide-quick-grid"><div><b>01</b><strong>Get your key</strong><span>Create it in OpenRouter → API Keys.</span></div><div><b>02</b><strong>Connect Classic</strong><span>Open Setup → OpenRouter → paste key → Save.</span></div><div><b>03</b><strong>Choose a model</strong><span>Return to Chat and select a model at the top.</span></div></div></div>
+        <div class="guide-hero"><div class="guide-kicker"><span class="guide-live-dot"></span> YOUR FIRST MODEL · ABOUT 3 MINUTES</div><h3>Let’s get your AI connected.</h3><p>Follow these steps in order. You do not need to know how coding works. An <b>API key</b> is a private password-like code from the AI provider. Classic uses it to send your messages to that provider.</p><div class="guide-hero-actions"><a class="btn guide-primary" href="https://openrouter.ai/signup" target="_blank" rel="noopener">1. Create a free OpenRouter account ↗</a><a class="guide-secondary" href="https://openrouter.ai/models?free=true" target="_blank" rel="noopener">See free models first</a></div><p class="guide-note">Important: Classic does not include a shared AI key. Some models are free, but providers may apply limits. Check pricing before selecting a paid model.</p></div><div class="guide-quick"><div class="guide-quick-title">THE 3 STEPS</div><div class="guide-quick-grid"><div><b>01</b><strong>Get your key</strong><span>Create it in OpenRouter → API Keys.</span></div><div><b>02</b><strong>Connect Classic</strong><span>Open Settings → OpenRouter → paste key → Save.</span></div><div><b>03</b><strong>Choose a model</strong><span>Return to Chat and select a model at the top.</span></div></div></div>
         <div class="guide-card"><div class="sectlabel mono">01 — RECOMMENDED: OPENROUTER</div><h3>One key, many models</h3><p>OpenRouter lets you choose models from many providers. Some models have free versions, but they may have queues, rate limits or downtime.</p><a class="guide-link" href="https://openrouter.ai/signup" target="_blank" rel="noopener">Create an OpenRouter account ↗</a><a class="guide-link" href="https://openrouter.ai/models?free=true" target="_blank" rel="noopener">Browse free models ↗</a><a class="guide-link" href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Create or manage API keys ↗</a><a class="guide-link" href="https://openrouter.ai/docs/quickstart" target="_blank" rel="noopener">OpenRouter API guide ↗</a></div>
         <div class="guide-card"><div class="sectlabel mono">02 — CONNECT YOUR KEY</div><ol class="guide-steps"><li>Open <b>Setup</b> using the gear icon on the left.</li><li>Choose <b>OpenRouter</b> in the Provider list.</li><li>Paste your API key into the API key field.</li><li>Press <b>Save</b>. The key is stored in this browser on this device.</li></ol><p class="guide-warn">Never paste your API key into a chat message, share it with anyone, or add it to a project file.</p></div>
-        <div class="guide-card"><div class="sectlabel mono">03 — CHOOSE AND ADD MODELS</div><ol class="guide-steps"><li>Go back to Chat and select OpenRouter if it is not already selected.</li><li>In Setup, use <b>Load models</b> if available to fetch the current provider list.</li><li>Choose a model from the model selector above the chat.</li><li>To find free models, ask Classic: <i>“Find the current free OpenRouter models, add them to my model list, and explain which ones support tools.”</i></li></ol><p>For building projects, choose a model that supports tool calling. Some models can chat but cannot use Classic's workspace tools.</p></div>
+        <div class="guide-card"><div class="sectlabel mono">03 — CHOOSE AND ADD MODELS</div><ol class="guide-steps"><li>Go back to Chat and select OpenRouter if it is not already selected.</li><li>In Settings, use <b>Load models</b> if available to fetch the current provider list.</li><li>Choose a model from the model selector above the chat.</li><li>To find free models, ask Classic: <i>“Find the current free OpenRouter models, add them to my model list, and explain which ones support tools.”</i></li></ol><p>For building projects, choose a model that supports tool calling. Some models can chat but cannot use Classic's workspace tools.</p></div>
         <div class="guide-card"><div class="sectlabel mono">04 — OTHER PROVIDERS</div><p>Open the provider's official site, create an API key, then return to Setup, select that provider, paste the key and save. Check pricing and usage limits first.</p>
           <a class="guide-link" href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">Google Gemini — get API key ↗</a><a class="guide-link" href="https://ai.google.dev/gemini-api/docs" target="_blank" rel="noopener">Gemini API documentation ↗</a>
           <a class="guide-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq — get API key ↗</a><a class="guide-link" href="https://console.groq.com/docs/quickstart" target="_blank" rel="noopener">Groq API documentation ↗</a>
           <a class="guide-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">DeepSeek — get API key ↗</a><a class="guide-link" href="https://api-docs.deepseek.com/" target="_blank" rel="noopener">DeepSeek API documentation ↗</a>
           <a class="guide-link" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI — get API key ↗</a><a class="guide-link" href="https://platform.openai.com/docs/quickstart" target="_blank" rel="noopener">OpenAI API documentation ↗</a>
           <a class="guide-link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic — get API key ↗</a><a class="guide-link" href="https://docs.anthropic.com/" target="_blank" rel="noopener">Claude API documentation ↗</a></div>
-        <div class="guide-card"><div class="sectlabel mono">05 — ADD A CUSTOM API</div><ol class="guide-steps"><li>Open Setup and choose <b>Other / Custom</b> only if the service supports OpenAI-compatible Chat Completions.</li><li>Enter the exact API base URL from the provider's official docs.</li><li>Enter your API key and exact model ID from its model catalog.</li><li>Save and test. If the provider blocks browser requests (CORS), it needs a secure server-side connector.</li></ol></div>
+        <div class="guide-card"><div class="sectlabel mono">05 — ADD A CUSTOM API</div><ol class="guide-steps"><li>Open Settings and choose <b>Other / Custom</b> only if the service supports OpenAI-compatible Chat Completions.</li><li>Enter the exact API base URL from the provider's official docs.</li><li>Enter your API key and exact model ID from its model catalog.</li><li>Save and test. If the provider blocks browser requests (CORS), it needs a secure server-side connector.</li></ol></div>
         <div class="guide-card"><div class="sectlabel mono">TROUBLESHOOTING</div><ul class="guide-bullets"><li><b>401 / Unauthorized:</b> the key may be wrong or expired. Create a new one.</li><li><b>429 / Rate limit:</b> wait or try another model. Free models can be busy.</li><li><b>Model not found:</b> copy the exact model ID from the provider.</li><li><b>It chats but cannot build:</b> switch to a model that supports tool calling.</li><li><b>Unexpected charges:</b> check provider usage and set spending limits where possible.</li></ul></div>
         <div class="guide-footer"><b>Want Classic to walk you through it?</b><p>Ask it to explain each step and wait until you are ready before moving on.</p><button class="btn sm guide-ask" id="guideAsk">Guide me step by step <span class="ic" data-ic="arrow"></span></button></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view hide" id="v-settings" aria-label="Settings">
+      <div class="settings-shell">
+        <aside class="settings-side" aria-label="Settings navigation">
+          <div class="settings-side-heading">
+            <span class="settings-side-icon"><span class="ic" data-ic="gear"></span></span>
+            <div><b>Settings</b><span>CLASSIC WORKSPACE</span></div>
+          </div>
+          <nav class="settings-tabs" aria-label="Settings sections">
+            <button type="button" class="settings-tab active" data-settings-target="general" aria-current="location"><span class="ic" data-ic="grid"></span>General</button>
+            <button type="button" class="settings-tab" data-settings-target="appearance"><span class="ic" data-ic="palette"></span>Appearance &amp; motion</button>
+            <button type="button" class="settings-tab" data-settings-target="chat"><span class="ic" data-ic="chat"></span>Chat &amp; input</button>
+            <button type="button" class="settings-tab" data-settings-target="ai"><span class="ic" data-ic="spark"></span>AI models &amp; tools</button>
+            <button type="button" class="settings-tab" data-settings-target="background"><span class="ic" data-ic="refresh"></span>Background tasks</button>
+            <button type="button" class="settings-tab" data-settings-target="privacy"><span class="ic" data-ic="key"></span>Privacy &amp; account</button>
+          </nav>
+          <div class="settings-side-foot"><span class="settings-side-dot"></span>Preferences saved on this device</div>
+        </aside>
+        <div class="settings-scroll" id="settingsScroll">
+          <header class="settings-pagehead">
+            <div><p class="settings-eyebrow mono">WORKSPACE CONTROL</p><h1>Settings</h1><p>One place to configure how Classic works for you.</p></div>
+            <label class="settings-search-wrap"><span class="ic" data-ic="search"></span><input id="settingsSearch" type="search" placeholder="Find a setting…" aria-label="Search settings" autocomplete="off"></label>
+          </header>
+          <div class="settings-content" id="settingsContent"></div>
+          <footer class="settings-footer"><span>CLASSIC · SETTINGS</span><span>Changes save automatically on this device.</span></footer>
+        </div>
       </div>
     </section>
 
@@ -382,6 +404,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="assets/auth.js?v=20261210-background-1"></script>
 <script src="assets/background.js?v=20261210-background-1"></script>
+<script src="assets/settings.js?v=20261208-settings-1"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');
