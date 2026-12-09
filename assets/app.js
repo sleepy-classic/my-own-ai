@@ -259,6 +259,11 @@
     activity.title.textContent = nextTitle;
     activity.detail.textContent = nextDetail;
     activity.root.dataset.state = state || 'working';
+    if (state === 'tools') setOrb('tools');
+    else if (state === 'streaming') setOrb('receiving');
+    else if (state === 'error') setOrb('error');
+    else if (state === 'complete') setOrb('complete');
+    else if (state === 'working') setOrb('connecting');
     if (changed) addStep(activity, nextDetail);
     saveActivitySnapshot(activity, 'working');
   }
@@ -271,6 +276,18 @@
     activity.title.textContent = String(title || 'COMPLETED').toUpperCase();
     activity.detail.textContent = detail || 'This step is complete.';
     activity.root.dataset.state = state || 'complete';
+    if (state === 'complete') {
+      setOrb('complete');
+      C.Sound.play('done');
+      C.Haptics.tap(12);
+      if (C.Burst && Object.keys(S.files || {}).length > turnFilesStart) C.Burst.play(activity.root);
+    } else if (state === 'error') {
+      setOrb('error');
+      C.Sound.play('error');
+      C.Haptics.tap([12, 40, 12]);
+    } else if (state === 'stopped' || state === 'paused') {
+      setOrb('idle');
+    }
     if (activeProgress === activity) activeProgress = null;
     C.save(ACTIVE_JOB_KEY, null);
   }
@@ -294,18 +311,31 @@
     return 'Running ' + readable;
   }
 
-  function newAssistantMsg(withActivity) {
+  function sourcesLine(sources) {
+    var row = C.el('div', 'sources-line');
+    row.appendChild(C.el('span', 'sources-label', 'SOURCES'));
+    sources.forEach(function (s) {
+      row.appendChild(C.el('span', 'source-chip', '[' + s.ref + '] ' + s.title + (s.page ? ' · p.' + s.page : '')));
+    });
+    return row;
+  }
+
+  function newAssistantMsg(withActivity, local) {
     var wrap = C.el('div', 'msg ai');
     wrap.appendChild(avatar());
     var body = C.el('div', 'body');
     var meta = C.el('div', 'meta');
     meta.appendChild(C.el('span', null, 'CLASSIC'));
+    if (local) meta.appendChild(C.el('span', 'local-tag', 'LOCAL'));
     body.appendChild(meta);
     var activity = withActivity ? makeActivity() : null;
     if (activity) body.appendChild(activity.root);
     var md = C.el('div', 'md');
-    var typing = C.el('div', 'typing');
-    typing.appendChild(C.el('i')); typing.appendChild(C.el('i')); typing.appendChild(C.el('i'));
+    var typing = C.el('div', 'shimmer-lines');
+    typing.setAttribute('aria-label', 'Waiting for the model');
+    typing.appendChild(C.el('div', 'shimmer shimmer-line'));
+    typing.appendChild(C.el('div', 'shimmer shimmer-line'));
+    typing.appendChild(C.el('div', 'shimmer shimmer-line'));
     md.appendChild(typing);
     body.appendChild(md);
     var extra = C.el('div');
@@ -380,7 +410,7 @@
       if (turn.role === 'user') {
         newUserMsg(turn.display || turn.text, turn.images);
       } else if (turn.role === 'assistant') {
-        var m = newAssistantMsg();
+        var m = newAssistantMsg(false, turn.provider === 'local');
         m.md.textContent = '';
         if (turn.error) {
           m.md.appendChild(errorCard(turn.error));
@@ -392,6 +422,8 @@
             m.extra.appendChild(chip);
           });
         }
+        if (turn.cost && C.Cost && C.Cost.line(turn.cost)) m.extra.appendChild(C.el('div', 'cost-line', C.Cost.line(turn.cost)));
+        if (turn.sources && turn.sources.length) m.extra.appendChild(sourcesLine(turn.sources));
         if (turn.ts) thumbs(m.extra, turn);
       }
     });
@@ -444,8 +476,10 @@
 
   function errorCard(message) {
     var box = C.el('div', 'error-card');
+    box.setAttribute('role', 'alert');
     box.appendChild(C.el('span', 'error-kicker', 'REQUEST FAILED'));
     box.appendChild(C.el('p', 'error-copy', message));
+    box.appendChild(C.el('p', 'error-hint', 'Check the provider key in Settings, then retry. This conversation is saved.'));
     var actions = C.el('div', 'error-actions');
     var retry = C.el('button', 'btn ghost sm', 'Retry');
     retry.type = 'button';
@@ -475,7 +509,15 @@
     down.title = 'Not right — Classic will remember';
     up.onclick = function () { learn(turn, false, row); };
     down.onclick = function () { learn(turn, true, row); };
-    row.appendChild(up); row.appendChild(down);
+    var share = C.el('button', 'iconbtn xs');
+    share.innerHTML = C.iconHTML('globe');
+    share.title = 'Share as a link';
+    share.setAttribute('aria-label', 'Share this answer as a link');
+    share.onclick = function () {
+      if (C.Share) C.Share.open(turn);
+      else C.copy(turn.text || '');
+    };
+    row.appendChild(up); row.appendChild(down); row.appendChild(share);
     host.appendChild(row);
   }
 
@@ -529,7 +571,7 @@
       if (k === 'custom') return;
       var p = C.PROVIDERS[k];
       if (p.oauth) return;
-      if (!C.keyFor({ provider: k, key: S.cfg.key, keys: S.cfg.keys })) return;
+      if (!p.keyless && !C.keyFor({ provider: k, key: S.cfg.key, keys: S.cfg.keys })) return;
       (p.models || []).forEach(function (m) {
         if (m && m.id) out.push({ provider: k, model: m.id, name: m.name });
       });
@@ -624,29 +666,38 @@
   async function runWithFallback(params, activity) {
     var attempt = 0;
     var lastError = null;
-    while (attempt < 3) {
+    var switched = 0;
+    while (attempt < 4) {
       attempt++;
+      var started = Date.now();
       try {
-        return await C.Providers.run(params);
+        var res = await C.Providers.run(params);
+        if (C.Health) C.Health.record(S.cfg.provider, S.cfg.model, true, '', Date.now() - started);
+        return res;
       } catch (e) {
         lastError = e;
+        if (C.Health) C.Health.record(S.cfg.provider, S.cfg.model, false, (e && e.message) || 'Request failed', Date.now() - started);
         if (e && e.name === 'AbortError') throw e;
-        if (!isLimitError(e)) throw e;
-        var alt = nextModel();
+        if (switched >= 2) throw e;
+        var limit = isLimitError(e);
+        var alt = limit ? nextModel() : null;
+        if (!alt && C.Health) alt = C.Health.nextHealthy(S.cfg.provider, S.cfg.model, usableModels());
         if (!alt) {
-          C.toast('That model hit its limit and no other connected model is available');
+          if (limit) C.toast('That model hit its limit and no other connected model is available');
           throw e;
         }
+        if (alt.provider === S.cfg.provider && alt.model === S.cfg.model) throw e;
+        switched++;
         var from = C.modelName(S.cfg);
         S.cfg.provider = alt.provider;
         S.cfg.model = alt.model;
         C.persist();
         updateChip();
         renderModelBar();
-        var note = from + ' hit its limit · switched to ' + alt.name;
+        var note = from + (limit ? ' hit its limit' : ' failed') + ' · switched to ' + alt.name;
         C.toast(note);
         addStep(activity, note);
-        updateActivity(activity, 'Switching model', note, 'working');
+        updateActivity(activity, 'Switching model', note + ' · health board updated', 'working');
       }
     }
     throw lastError || new Error('No model could complete the request');
@@ -659,10 +710,20 @@
     var round = 0;
     var activeView = null;
     var activityView = null;
+    var lib = null;
+    try {
+      if (C.Library && C.Library.enabled()) {
+        var lastUser = '';
+        for (var li = S.turns.length - 1; li >= 0; li--) {
+          if (S.turns[li].role === 'user') { lastUser = S.turns[li].text || ''; break; }
+        }
+        if (lastUser) lib = await C.Library.context(lastUser);
+      }
+    } catch (e) { lib = null; }
     try {
       while (round < 20) {
         round++;
-        var view = newAssistantMsg(round === 1);
+        var view = newAssistantMsg(round === 1, S.cfg.provider === 'local');
         activeView = view;
         if (view.activity) activityView = view;
         if (activityView && round > 1) {
@@ -672,11 +733,12 @@
         var receivedText = false;
         var providerName = C.modelName(S.cfg);
         var res = await runWithFallback({
-          system: systemPrompt(),
+          system: lib && lib.text ? systemPrompt() + '\n\n' + lib.text : systemPrompt(),
           turns: S.turns,
           tools: enabledTools(),
           signal: controller.signal,
           onStatus: function (stage, detail) {
+            setOrb(stage === 'receiving' ? 'receiving' : 'connecting');
             var title = stage === 'connecting' ? 'Connecting to model'
               : stage === 'receiving' ? 'Connected · waiting for response'
               : stage === 'retrying' ? 'Adjusting request'
@@ -687,14 +749,23 @@
             text = t;
             if (!receivedText) {
               receivedText = true;
+              view.md.classList.add('streaming');
               updateActivity(activityView && activityView.activity, 'Generating response', 'Receiving live output from ' + providerName + '…', 'streaming');
             }
             paint(view.md, t);
           }
         }, activityView && activityView.activity);
 
+        var usage = res.usage || null;
+        var cost = usage && C.Cost ? C.Cost.calc(S.cfg.provider, S.cfg.model, usage) : null;
+        if (cost && C.Cost) C.Cost.addTurn(S.cfg.provider, S.cfg.model, usage, cost);
+
         var turn = {
           role: 'assistant',
+          provider: S.cfg.provider || '',
+          usage: usage,
+          cost: cost,
+          sources: lib ? lib.sources : null,
           text: res.text || '',
           calls: (res.calls || []).map(function (c) {
             var savedCall = { id: c.id, name: c.name, input: c.input };
@@ -709,9 +780,12 @@
         };
         S.turns.push(turn);
 
+        view.md.classList.remove('streaming');
         view.md.textContent = '';
         if (turn.text) view.md.appendChild(C.md(turn.text));
         else if (!turn.calls.length) view.md.appendChild(C.el('p', null, '(no reply)'));
+        if (cost && C.Cost && C.Cost.line(cost)) view.extra.appendChild(C.el('div', 'cost-line', C.Cost.line(cost)));
+        if (lib && lib.sources && lib.sources.length) view.extra.appendChild(sourcesLine(lib.sources));
         scrollBottom();
 
         if (!turn.calls.length) {
@@ -769,6 +843,7 @@
       // Reuse the current assistant message: don't leave a second empty typing bubble.
       var m = activeView || newAssistantMsg();
       if (m.md._q) { cancelAnimationFrame(m.md._q); m.md._q = 0; }
+      m.md.classList.remove('streaming');
       m.md.textContent = '';
       if (e && e.name === 'AbortError') {
         finishActivity(activityView && activityView.activity, 'Stopped', 'Request stopped by you.', 'stopped');
@@ -783,6 +858,9 @@
           if (act.root && act.root.parentNode) act.root.parentNode.removeChild(act.root);
         }
         var message = friendlyError(e);
+        setOrb('error');
+        C.Sound.play('error');
+        C.Haptics.tap([12, 40, 12]);
         S.turns.push({ role: 'assistant', text: '', calls: [], ts: C.now(), error: message });
         m.md.appendChild(errorCard(message));
         scrollBottom(true);
@@ -813,17 +891,37 @@
     return msg;
   }
 
+  var orbTimer = null;
+  function setOrb(state) {
+    var orb = $('#orb');
+    if (!orb) return;
+    if (orbTimer) { clearTimeout(orbTimer); orbTimer = null; }
+    orb.dataset.state = state || 'idle';
+    orb.classList.toggle('think', state === 'connecting' || state === 'receiving' || state === 'tools');
+    if (state === 'complete' || state === 'error') {
+      orbTimer = setTimeout(function () { setOrb('idle'); }, 2600);
+    }
+  }
+
   function setBusy(on) {
     var b = $('#send');
     if (!b) return;
     b.classList.toggle('stop', on);
     b.innerHTML = '<span class="ic">' + C.iconHTML(on ? 'stop' : 'up') + '</span>';
     b.title = on ? 'Stop' : 'Send';
-    $('#orb').classList.toggle('think', on);
+    if (on) setOrb('connecting');
+    else {
+      var orb = $('#orb');
+      var state = orb && orb.dataset.state;
+      if (state !== 'complete' && state !== 'error') setOrb('idle');
+    }
     $('#hint').textContent = on ? 'classic is working — tap stop to interrupt' : 'enter for a new line · use the send button to send';
   }
 
+  var turnFilesStart = 0;
+
   async function send() {
+    turnFilesStart = Object.keys(S.files || {}).length;
     if (!selectedProviderReady()) {
       showModelSetup(true);
       C.toast('Connect an AI model before sending your first message.');
@@ -856,11 +954,14 @@
     newUserMsg(shown, imgs);
     C.persist();
     if (C.Shell) C.Shell.saveActive();
+    C.Sound.play('send');
+    C.Haptics.tap(8);
     await agent();
     if (C.Shell) C.Shell.saveActive();
   }
 
   function stop() {
+    if (C.Voice && C.Voice.stop) C.Voice.stop();
     if (controller) controller.abort();
   }
 
@@ -879,6 +980,21 @@
       host.appendChild(b);
     });
   }
+
+  C.Composer = {
+    attachImage: function (url) {
+      att.push({ name: 'photo.jpg', url: url });
+      paintAttach();
+    },
+    setText: function (value) {
+      var input = $('#in');
+      if (!input) return;
+      input.value = String(value || '');
+      input.focus();
+    },
+    addFiles: function (list) { return addFiles(list); },
+    send: function () { return send(); }
+  };
 
   async function addFiles(fileList) {
     for (var i = 0; i < fileList.length; i++) {
@@ -919,6 +1035,7 @@
   /* ---------- voice ---------- */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   function speak(text) {
+    if (C.Voice && C.Voice.say) { C.Voice.say(text); return; }
     if (!window.speechSynthesis) return;
     var plain = '';
     String(text).split('```').forEach(function (p, i) { if (i % 2 === 0) plain += p; });
@@ -954,7 +1071,7 @@
     var providerKey = S.cfg.provider;
     var provider = C.PROVIDERS[providerKey] || {};
     var items = (provider.models || []).map(function (m) {
-      return { k: providerKey, m: m, free: !!m.free || !!provider.keyless };
+      return { k: providerKey, m: m, free: !!m.free || !!provider.keyless, tools: !!m.tools };
     });
     var liveIds = ((S.cfg.lists || {})[providerKey]) || [];
     var liveDetails = ((S.cfg.modelDetails || {})[providerKey]) || {};
@@ -964,7 +1081,8 @@
       items.push({
         k: providerKey,
         m: { id: id, name: detail.name || id, note: detail.note || 'from provider catalogue' },
-        free: false
+        free: !!detail.free,
+        tools: !!detail.tools
       });
     });
     items.sort(function (a, b) { return (a.free ? 0 : 1) - (b.free ? 0 : 1); });
@@ -975,7 +1093,14 @@
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
       button.appendChild(C.el('span', 'dot2'));
       button.appendChild(C.el('span', null, it.m.name));
-      button.title = (provider.label || providerKey) + ' · ' + (it.m.note || '') + (it.free ? ' · free' : ' · check provider pricing');
+      if (it.tools) {
+        var toolsTag = C.el('span', 'mtag', 'tools');
+        toolsTag.title = 'Supports tool calling';
+        button.appendChild(toolsTag);
+      }
+      button.title = (provider.label || providerKey) + ' · ' + (it.m.note || '') +
+        (it.tools ? ' · tool calling' : ' · tool support not listed') +
+        (it.free ? ' · free' : ' · check provider pricing');
       if (on) button.setAttribute('aria-current', 'true');
       button.onclick = function () { switchModel(it.k, it.m.id); };
       host.appendChild(button);
@@ -1025,7 +1150,7 @@
       b.appendChild(C.el('b', null, t.name));
       b.appendChild(C.el('span', 'tnote', t.note));
       b.onclick = function () {
-        C.setTheme(t.id);
+        C.setTheme(t.id, true);
         grid.querySelectorAll('.theme').forEach(function (x) { x.classList.remove('on'); });
         b.classList.add('on');
         C.toast(t.name + ' theme');
@@ -1040,6 +1165,29 @@
     sheet.appendChild(row);
   }
 
+  function focusMode(on, quiet) {
+    var root = document.documentElement;
+    var next = typeof on === 'boolean' ? on : !root.classList.contains('focus-mode');
+    root.classList.toggle('focus-mode', next);
+    C.save('focusMode', next);
+    var btn = $('#focusExit');
+    if (next && !btn) {
+      btn = C.el('button', 'btn ghost sm focus-exit', 'Exit focus · Esc');
+      btn.id = 'focusExit';
+      btn.type = 'button';
+      btn.onclick = function () { focusMode(false); };
+      document.body.appendChild(btn);
+    } else if (!next && btn) {
+      btn.parentNode.removeChild(btn);
+    }
+    if (!quiet) C.toast(next ? 'Focus mode on · press Esc to exit' : 'Focus mode off');
+    if (next && !quiet) showView('chat');
+    if (next) {
+      var input = $('#in');
+      if (input) { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }
+    }
+  }
+
   function showView(name) {
     ['menu', 'chat', 'build', 'conn', 'mem', 'guide', 'workflows', 'projects', 'shortcuts', 'settings'].forEach(function (v) {
       var view = $('#v-' + v);
@@ -1051,6 +1199,7 @@
       else b.removeAttribute('aria-current');
     });
     document.body.classList.toggle('on-home', name === 'menu');
+    if (name !== 'menu' && C.Hero) C.Hero.destroy();
     if (name === 'menu' && C.Shell) C.Shell.renderHome($('#homeDashboard'));
     if (name === 'build') renderFiles();
     if (name === 'conn') renderConnectors();
@@ -1116,6 +1265,30 @@
     if (u) u.textContent = 'preview · ' + (C.Workspace.entry() || 'index.html');
   }
 
+  function openProjectMap() {
+    var sheet = openSheet();
+    sheet.appendChild(C.el('h3', null, 'Project map'));
+    sheet.appendChild(C.el('p', 'sd', 'A flat map of the files in this workspace. Drag the ring to turn it. Select a file to open it.'));
+    var host = C.el('div', 'st4-map');
+    sheet.appendChild(host);
+    var paths = C.Workspace.paths();
+    if (!paths.length) {
+      host.appendChild(C.el('p', 'studio-empty', 'This workspace has no files yet. Build something first.'));
+    } else if (C.Orbit) {
+      C.Orbit.render(host, {
+        files: paths,
+        project: S.proj || 'Current workspace',
+        onOpen: function (path) { closeSheet(); editFile(path); }
+      });
+    }
+    var row = C.el('div', 'sact');
+    var close = C.el('button', 'btn ghost', 'Close');
+    close.type = 'button';
+    close.onclick = closeSheet;
+    row.appendChild(close);
+    sheet.appendChild(row);
+  }
+
   function editFile(path) {
     var sheet = openSheet();
     sheet.appendChild(C.el('h3', null, path));
@@ -1144,6 +1317,7 @@
   }
 
   function newProject() {
+    if (C.Templates) { C.Templates.open(); return; }
     var sheet = openSheet();
     sheet.appendChild(C.el('h3', null, 'Start something'));
     sheet.appendChild(C.el('p', 'sd', 'Classic will scaffold it, then build it out when you ask.'));
@@ -1314,6 +1488,98 @@
   /* ============================================================
      memory view
      ============================================================ */
+  var memEditing = '';
+
+  function editMemoryRow(list, i, value) {
+    var row = C.el('div', 'row mem-edit-row');
+    var input = C.el('input');
+    input.value = value;
+    input.className = 'mem-edit';
+    var save = C.el('button', 'btn sm', 'Save');
+    save.type = 'button';
+    save.onclick = function () {
+      var v = input.value.trim();
+      if (!v) return;
+      C.state[list][i] = v;
+      memEditing = '';
+      C.persist();
+      renderMemory();
+      C.toast('Saved');
+    };
+    var cancel = C.el('button', 'btn ghost sm', 'Cancel');
+    cancel.type = 'button';
+    cancel.onclick = function () { memEditing = ''; renderMemory(); };
+    row.appendChild(input);
+    row.appendChild(save);
+    row.appendChild(cancel);
+    return row;
+  }
+
+  function memoryRowActions(list, i) {
+    var wrap = C.el('div', 'mem-acts');
+    var edit = C.el('button', 'btn ghost sm', 'Edit');
+    edit.type = 'button';
+    edit.onclick = function () { memEditing = list + ':' + i; renderMemory(); };
+    var del = C.el('button', 'iconbtn xs');
+    del.innerHTML = C.iconHTML('x');
+    del.title = 'Delete';
+    del.setAttribute('aria-label', 'Delete this line');
+    del.onclick = function () { C.state[list].splice(i, 1); memEditing = ''; C.persist(); renderMemory(); };
+    wrap.appendChild(edit);
+    wrap.appendChild(del);
+    return wrap;
+  }
+
+  function exportMemory() {
+    try {
+      var payload = {
+        app: 'Classic',
+        kind: 'memory',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        mem: (S.mem || []).slice(),
+        lessons: (S.lessons || []).slice(),
+        instr: String(S.instr || '')
+      };
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'classic-memory-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      C.toast('Memory exported.');
+    } catch (e) { C.toast('Could not export memory.'); }
+  }
+
+  function importMemory(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(String(reader.result || ''));
+        var strings = function (v) {
+          if (v == null) return [];
+          if (!Array.isArray(v)) return null;
+          return v.filter(function (x) { return typeof x === 'string'; }).map(function (x) { return x.trim(); }).filter(Boolean);
+        };
+        var mem = strings(data.mem !== undefined ? data.mem : data.memories);
+        var lessons = strings(data.lessons);
+        if (mem === null || lessons === null) throw new Error('This is not a Classic memory file.');
+        if (!window.confirm('Replace this browser\'s memory with the file? ' + mem.length + ' memories and ' + lessons.length + ' lessons.')) return;
+        S.mem = mem;
+        S.lessons = lessons;
+        S.instr = typeof data.instr === 'string' ? data.instr : '';
+        memEditing = '';
+        C.persist();
+        renderMemory();
+        C.toast('Memory imported.');
+      } catch (e) {
+        C.toast('Import failed: ' + ((e && e.message) || 'bad file'));
+      }
+    };
+    reader.readAsText(file);
+  }
+
   function renderMemory() {
     var host = $('#memBody');
     host.textContent = '';
@@ -1325,15 +1591,36 @@
       'SHARED BRAIN ACTIVE · The selected model, your configured specialists and the multi-model council use the same saved memory, feedback rules, standing instructions and relevant conversation context. Models remain separate engines; Classic shares context, not neural weights. Provider API keys stored in Setup are not read into this context; recognizable common key formats in recent conversation text are redacted.');
     brainStatus.style.marginBottom = '12px';
     host.appendChild(brainStatus);
+
+    var memFile = document.createElement('input');
+    memFile.type = 'file';
+    memFile.accept = '.json,application/json';
+    memFile.className = 'hide';
+    memFile.onchange = function () {
+      var f = memFile.files && memFile.files[0];
+      memFile.value = '';
+      if (f) importMemory(f);
+    };
+    var memTools = C.el('div', 'mem-tools');
+    var memExport = C.el('button', 'btn sm', 'Export memory');
+    memExport.type = 'button';
+    memExport.onclick = exportMemory;
+    var memImport = C.el('button', 'btn ghost sm', 'Import memory');
+    memImport.type = 'button';
+    memImport.onclick = function () { memFile.click(); };
+    memTools.appendChild(memExport);
+    memTools.appendChild(memImport);
+    host.appendChild(memTools);
+    host.appendChild(memFile);
+    host.appendChild(C.el('p', 'lm-foot', 'Memory stays in this browser. It reaches a model only inside the prompt you send. Export writes a JSON file; import replaces this browser\'s memory with that file.'));
+
     host.appendChild(C.el('div', 'sectlabel mono', 'WHAT CLASSIC KNOWS ABOUT YOU'));
     if (!S.mem.length) host.appendChild(C.el('div', 'note', 'Nothing yet. Say something worth keeping and Classic will remember it.'));
     S.mem.forEach(function (m, i) {
-      var row = C.el('div', 'row');
+      if (memEditing === 'mem:' + i) { host.appendChild(editMemoryRow('mem', i, m)); return; }
+      var row = C.el('div', 'row mem-row');
       row.appendChild(C.el('span', 'rt', m));
-      var x = C.el('button', 'iconbtn xs');
-      x.innerHTML = C.iconHTML('x');
-      x.onclick = function () { S.mem.splice(i, 1); C.persist(); renderMemory(); };
-      row.appendChild(x);
+      row.appendChild(memoryRowActions('mem', i));
       host.appendChild(row);
     });
 
@@ -1358,14 +1645,32 @@
     host.appendChild(C.el('div', 'sectlabel mono', 'LESSONS LEARNED'));
     if (!S.lessons.length) host.appendChild(C.el('div', 'note', 'Thumbs-up and thumbs-down on a reply teach Classic a rule. So do tools that fail.'));
     S.lessons.forEach(function (m, i) {
-      var row = C.el('div', 'row');
+      if (memEditing === 'lessons:' + i) { host.appendChild(editMemoryRow('lessons', i, m)); return; }
+      var row = C.el('div', 'row mem-row');
       row.appendChild(C.el('span', 'rt', m));
-      var x = C.el('button', 'iconbtn xs');
-      x.innerHTML = C.iconHTML('x');
-      x.onclick = function () { S.lessons.splice(i, 1); C.persist(); renderMemory(); };
-      row.appendChild(x);
+      row.appendChild(memoryRowActions('lessons', i));
       host.appendChild(row);
     });
+
+    var addLessonRow = C.el('div');
+    addLessonRow.style.display = 'flex';
+    addLessonRow.style.gap = '6px';
+    addLessonRow.style.margin = '10px 0 0';
+    var lessonInp = C.el('input');
+    lessonInp.placeholder = 'Add a rule Classic should follow';
+    lessonInp.style.fontSize = '14px';
+    var addLesson = C.el('button', 'btn sm', 'Add');
+    addLesson.type = 'button';
+    addLesson.onclick = function () {
+      var v = lessonInp.value.trim();
+      if (!v) return;
+      S.lessons.push(v);
+      S.lessons = S.lessons.slice(-40);
+      C.persist(); renderMemory();
+    };
+    addLessonRow.appendChild(lessonInp);
+    addLessonRow.appendChild(addLesson);
+    host.appendChild(addLessonRow);
 
     host.appendChild(C.el('div', 'sectlabel mono', 'STANDING INSTRUCTIONS'));
     var ta = C.el('textarea');
@@ -1441,16 +1746,31 @@
   function closeSheet() { $('#modal').classList.add('hide'); }
 
   var ACTIONS = [
-    { id: 'build', ic: 'code', label: 'Go to workspace', run: function () { showView('build'); } },
-    { id: 'conn', ic: 'plug', label: 'Connectors', run: function () { showView('conn'); } },
-    { id: 'mem', ic: 'brain', label: 'Mind & memory', run: function () { showView('mem'); } },
-    { id: 'settings', ic: 'gear', label: 'Settings', run: function () { if (C.Settings) C.Settings.open('general'); else showView('settings'); } },
-    { id: 'new', ic: 'plus', label: 'New project', run: function () { showView('build'); newProject(); } },
-    { id: 'zip', ic: 'download', label: 'Export workspace as zip', run: function () { C.Workspace.download(); } },
-    { id: 'clear', ic: 'trash', label: 'Clear this thread', run: function () { S.turns = []; C.persist(); renderThread(); showView('chat'); } },
-    { id: 'key', ic: 'key', label: 'Change API key', run: function () { if (C.Settings) C.Settings.open('ai'); else settings(); } },
-    { id: 'theme', ic: 'palette', label: 'Change theme', run: function () { if (C.Settings) C.Settings.open('appearance'); else themePicker(); } },
-    { id: 'automations', ic: 'bolt', label: 'Automations & reminders', run: function () { if (C.Automations) C.Automations.open(); } }
+    { id: 'build', group: 'Workspace', ic: 'code', label: 'Go to workspace', run: function () { showView('build'); } },
+    { id: 'conn', group: 'Workspace', ic: 'plug', label: 'Connectors', run: function () { showView('conn'); } },
+    { id: 'mem', group: 'Workspace', ic: 'brain', label: 'Mind & memory', run: function () { showView('mem'); } },
+    { id: 'settings', group: 'Go', ic: 'gear', label: 'Settings', run: function () { if (C.Settings) C.Settings.open('general'); else showView('settings'); } },
+    { id: 'new', group: 'Workspace', ic: 'plus', label: 'New project', run: function () { showView('build'); newProject(); } },
+    { id: 'zip', group: 'Workspace', ic: 'download', label: 'Export workspace as zip', run: function () { C.Workspace.download(); } },
+    { id: 'clear', group: 'Chat', ic: 'trash', label: 'Clear this thread', run: function () { S.turns = []; C.persist(); renderThread(); showView('chat'); } },
+    { id: 'key', group: 'Go', ic: 'key', label: 'Change API key', run: function () { if (C.Settings) C.Settings.open('ai'); else settings(); } },
+    { id: 'theme', group: 'Appearance', ic: 'palette', label: 'Change theme', run: function () { if (C.Settings) C.Settings.open('appearance'); else themePicker(); } },
+    { id: 'lightdark', group: 'Appearance', ic: 'palette', label: 'Switch light or dark', run: function () { C.toggleLightDark(); } },
+    { id: 'focus', group: 'Chat', ic: 'grid', label: 'Focus mode', run: function () { focusMode(); } },
+    { id: 'sound', group: 'Appearance', ic: 'volume', label: 'Sound on or off', hint: 'toggle', run: function () { var on = C.Sound.toggle(); C.toast(on ? 'Sound on' : 'Sound off'); } },
+    { id: 'newchat', group: 'Chat', ic: 'plus', label: 'New chat', run: function () { if (C.Shell) C.Shell.newThread(''); } },
+    { id: 'automations', group: 'Workspace', ic: 'bolt', label: 'Automations & reminders', run: function () { if (C.Automations) C.Automations.open(); } },
+    { id: 'arena', group: 'AI', ic: 'brain', label: 'Model arena', run: function () { if (C.Arena) C.Arena.open(); else C.toast('The arena did not load.'); } },
+    { id: 'schedules', group: 'Workspace', ic: 'refresh', label: 'Schedules', run: function () { if (C.Schedules) C.Schedules.open(); else C.toast('Schedules did not load.'); } },
+    { id: 'remind', group: 'Chat', ic: 'bolt', label: 'Remind me…', run: function () { if (C.Reminders) C.Reminders.open({ focus: true }); else C.toast('Reminders did not load.'); } },
+    { id: 'reminders', group: 'Workspace', ic: 'bell', label: 'Reminders', run: function () { if (C.Reminders) C.Reminders.open(); else C.toast('Reminders did not load.'); } },
+    { id: 'demo', group: 'Chat', ic: 'spark', label: 'Try the capped demo', run: function () { if (C.Demo) C.Demo.open(); else C.toast('The demo did not load.'); } },
+    { id: 'skills', group: 'Workspace', ic: 'grid', label: 'Skill gallery', run: function () { if (C.Skills) C.Skills.open(); else C.toast('Skills did not load.'); } },
+    { id: 'rooms', group: 'Workspace', ic: 'globe', label: 'Rooms', run: function () { if (C.Rooms) C.Rooms.open(); else C.toast('Rooms did not load.'); } },
+    { id: 'recap', group: 'Workspace', ic: 'file', label: 'Weekly recap', run: function () { if (C.Recap) C.Recap.open(); else C.toast('Recap did not load.'); } },
+    { id: 'charts', group: 'Workspace', ic: 'grid', label: 'Usage charts', run: function () { if (C.Charts) C.Charts.open(); else C.toast('The charts did not load.'); } },
+    { id: 'resetPanels', group: 'Workspace', ic: 'refresh', label: 'Reset panel layout', run: function () { if (C.Panels) C.Panels.reset(); else C.toast('The panel layout did not load.'); } },
+    { id: 'tour', group: 'Help', ic: 'spark', label: 'Show the first-run tour', run: function () { if (C.Tour) C.Tour.start(); else C.toast('The tour did not load.'); } }
   ];
 
   function openCategories() {
@@ -1498,30 +1818,115 @@
     paint('');
   }
 
+  var palState = { items: [], index: 0 };
+
+  function palRecent() {
+    var ids = C.load('palRecent', []);
+    return Array.isArray(ids) ? ids : [];
+  }
+  function rememberPal(id) {
+    var ids = palRecent().filter(function (x) { return x !== id; });
+    ids.unshift(id);
+    C.save('palRecent', ids.slice(0, 5));
+  }
+  function fuzzyScore(text, q) {
+    text = String(text || '').toLowerCase();
+    q = String(q || '').toLowerCase();
+    if (!q) return 1;
+    var ti = 0, score = 0, streak = 0;
+    for (var qi = 0; qi < q.length; qi++) {
+      var found = text.indexOf(q.charAt(qi), ti);
+      if (found < 0) return -1;
+      if (found === ti) { streak++; score += 3 + streak; }
+      else { streak = 0; score += 1; }
+      ti = found + 1;
+    }
+    return score - text.length * 0.01;
+  }
+  function palGroups(q) {
+    var groups = [];
+    function push(title, items) { if (items.length) groups.push({ title: title, items: items }); }
+    if (!q) {
+      var recent = palRecent().map(function (id) {
+        return ACTIONS.filter(function (a) { return a.id === id; })[0];
+      }).filter(Boolean);
+      push('Recent', recent);
+    }
+    ['Go', 'Workspace', 'Chat', 'Appearance'].forEach(function (group) {
+      var items = ACTIONS.filter(function (a) { return (a.group || 'Go') === group; })
+        .map(function (a) { return { a: a, score: fuzzyScore(a.label, q) }; })
+        .filter(function (x) { return x.score >= 0; })
+        .sort(function (x, y) { return y.score - x.score; })
+        .map(function (x) { return x.a; });
+      push(group, items);
+    });
+    return groups;
+  }
+  function selectPal(i) {
+    if (!palState.items.length) return;
+    palState.index = Math.max(0, Math.min(palState.items.length - 1, i));
+    var rows = $$('#palList .palitem[data-idx]');
+    rows.forEach(function (row) {
+      var on = Number(row.dataset.idx) === palState.index;
+      row.classList.toggle('sel', on);
+      row.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var active = rows[palState.index];
+    if (active) {
+      $('#palIn').setAttribute('aria-activedescendant', active.id);
+      try { active.scrollIntoView({ block: 'nearest' }); } catch (e) { }
+    }
+  }
+  function runPal(i) {
+    var a = palState.items[typeof i === 'number' ? i : palState.index];
+    if (!a) return;
+    rememberPal(a.id);
+    closePal();
+    a.run();
+  }
   function openPal() {
     $('#pal').classList.remove('hide');
     var inp = $('#palIn');
     inp.value = '';
+    inp.setAttribute('role', 'combobox');
+    inp.setAttribute('aria-expanded', 'true');
+    inp.setAttribute('aria-controls', 'palList');
     paintPal('');
     setTimeout(function () { inp.focus(); }, 30);
   }
-  function closePal() { $('#pal').classList.add('hide'); }
+  function closePal() {
+    $('#pal').classList.add('hide');
+    var inp = $('#palIn');
+    if (inp) inp.setAttribute('aria-expanded', 'false');
+  }
 
   function paintPal(q) {
     var host = $('#palList');
     host.textContent = '';
-    q = q.toLowerCase();
-    var list = ACTIONS.filter(function (a) { return a.label.toLowerCase().indexOf(q) >= 0; });
-    list.forEach(function (a, i) {
-      var row = C.el('div', 'palitem' + (i === 0 ? ' sel' : ''));
-      var ic = C.icon(a.ic);
-      row.appendChild(ic);
-      row.appendChild(document.createTextNode(a.label));
-      row.appendChild(C.el('span', 'k', '↵'));
-      row.onclick = function () { closePal(); a.run(); };
-      host.appendChild(row);
+    host.setAttribute('role', 'listbox');
+    palState.items = [];
+    palState.index = 0;
+    palGroups(String(q || '').trim()).forEach(function (group) {
+      host.appendChild(C.el('div', 'palgroup', group.title));
+      group.items.forEach(function (a) {
+        var idx = palState.items.length;
+        var row = C.el('div', 'palitem');
+        row.id = 'palitem-' + idx;
+        row.dataset.idx = String(idx);
+        row.setAttribute('role', 'option');
+        row.appendChild(C.icon(a.ic));
+        row.appendChild(document.createTextNode(a.label));
+        row.appendChild(C.el('span', 'k', a.hint || '↵'));
+        row.onmouseenter = function () { selectPal(idx); };
+        row.onclick = function () { runPal(idx); };
+        host.appendChild(row);
+        palState.items.push(a);
+      });
     });
-    if (!list.length) host.appendChild(C.el('div', 'palitem', 'nothing matches'));
+    if (!palState.items.length) {
+      host.appendChild(C.el('div', 'palitem', 'Nothing matches. Try “theme”, “focus” or “settings”.'));
+    }
+    selectPal(0);
   }
 
   /* ============================================================
@@ -1585,7 +1990,7 @@
     var modelSeen = {};
     (p.models || []).forEach(function (m) {
       modelSeen[m.id] = true;
-      var option = C.el('option', null, m.name + (m.free ? ' · Free tier' : ''));
+      var option = C.el('option', null, m.name + (m.free ? ' · Free tier' : ' · Paid key') + (m.tools ? ' · tools' : ''));
       option.value = m.id;
       if (m.id === S.cfg.model) option.selected = true;
       model.appendChild(option);
@@ -1593,7 +1998,7 @@
     (((S.cfg.lists || {})[S.cfg.provider]) || []).forEach(function (id) {
       if (modelSeen[id]) return;
       var details = (((S.cfg.modelDetails || {})[S.cfg.provider]) || {})[id] || {};
-      var option = C.el('option', null, details.name || id);
+      var option = C.el('option', null, (details.name || id) + (details.free ? ' · Free' : '') + (details.tools ? ' · tools' : ''));
       option.value = id;
       if (id === S.cfg.model) option.selected = true;
       model.appendChild(option);
@@ -2037,6 +2442,7 @@
 
     try {
       C.setTheme(C.getTheme());
+      if (C.load('focusMode', false)) focusMode(true, true);
       C.paintIcons();
       if (S.cfg.provider && C.PROVIDERS[S.cfg.provider]) onProvider = S.cfg.provider;
       paintOnboard();
@@ -2071,6 +2477,8 @@
         }).catch(function () {});
       });
       if (C.Shell) C.Shell.init();
+      if (C.Schedules && C.Schedules.boot) C.Schedules.boot();
+      if (C.Tour) setTimeout(function () { C.Tour.maybe(); }, 1100);
     } catch (error) {
       console.error('Classic startup failed:', error);
       var panel = $('#onboard');
@@ -2150,11 +2558,12 @@
     };
     $('#palIn').oninput = function (e) { paintPal(e.target.value); };
     $('#palIn').onkeydown = function (e) {
-      if (e.key === 'Escape') closePal();
-      if (e.key === 'Enter') {
-        var first = $('#palList .palitem');
-        if (first) first.click();
-      }
+      if (e.key === 'Escape') { closePal(); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); selectPal(palState.index + 1); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); selectPal(palState.index - 1); return; }
+      if (e.key === 'Home') { e.preventDefault(); selectPal(0); return; }
+      if (e.key === 'End') { e.preventDefault(); selectPal(palState.items.length - 1); return; }
+      if (e.key === 'Enter') { e.preventDefault(); runPal(); }
     };
     $('#pal').onclick = function (e) { if (e.target.id === 'pal') closePal(); };
 
@@ -2187,6 +2596,10 @@
       e.target.value = '';
     };
     $('#mic').onclick = function () {
+      if (C.Voice) {
+        C.Voice.listen({ onDone: function (text) { input.value = text; send(); } });
+        return;
+      }
       if (!SR) return;
       try {
         var r = new SR();
@@ -2199,6 +2612,8 @@
         C.toast('Listening…');
       } catch (e) { C.toast('Mic not available'); }
     };
+    var cam = $('#cam');
+    if (cam) cam.onclick = function () { if (C.Camera) C.Camera.open(); };
 
     $$('.chip.act[data-seed]').forEach(function (b) {
       b.onclick = function () {
@@ -2224,6 +2639,8 @@
     }
     $('#btnRefresh').onclick = function () { refreshPreview(); C.toast('Preview reloaded'); };
     $('#btnZip').onclick = function () { C.Workspace.download(); };
+    var mapBtn = $('#btnProjectMap');
+    if (mapBtn) mapBtn.onclick = openProjectMap;
     $('#btnOpenPage').onclick = function () {
       var html = C.Workspace.assemble();
       if (!html) { C.toast('Nothing to open'); return; }
@@ -2240,7 +2657,15 @@
         e.preventDefault();
         openPal();
       }
-      if (e.key === 'Escape') { closePal(); closeSheet(); }
+      if (e.key === 'Escape') {
+        var modalOpen = $('#modal') && !$('#modal').classList.contains('hide');
+        var palOpen = $('#pal') && !$('#pal').classList.contains('hide');
+        if (!modalOpen && !palOpen && document.documentElement.classList.contains('focus-mode')) {
+          focusMode(false);
+          return;
+        }
+        closePal(); closeSheet();
+      }
     });
 
     addEventListener('error', function (e) {
@@ -2269,9 +2694,11 @@
     renderModelBar: renderModelBar,
     updateChip: updateChip,
     openSheet: openSheet,
+    refreshPreview: refreshPreview,
     closeSheet: closeSheet,
     settings: settings,
-    themePicker: themePicker
+    themePicker: themePicker,
+    focusMode: focusMode
   };
 
   /* go */

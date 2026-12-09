@@ -578,6 +578,7 @@
 
   async function publishProject(project) {
     if (!project || !project.files) return;
+    if (C.Publish) { C.Publish.open('pr', project); return; }
     if (!window.GH) { C.toast('GitHub integration is unavailable.'); return; }
     if (location.hostname === 'sleepy-classic.github.io') {
       C.toast('Opening the secure GitHub publishing session on Render.');
@@ -622,6 +623,12 @@
     }
   }
 
+  function openProjectFrom(control, project) {
+    var card = control && control.closest ? control.closest('.studio-project-tile') : null;
+    if (C.Morph) C.Morph.open(card, function () { openProject(project); }, '#v-build .stage');
+    else openProject(project);
+  }
+
   function projectTile(project, compact) {
     var tile = el('article', 'studio-project-tile');
     var thumb = el('div', 'studio-project-thumb ' + (project.kind || 'app'));
@@ -632,11 +639,15 @@
     tile.appendChild(title);
     tile.appendChild(el('small', 'studio-project-meta', 'Updated ' + formatDate(project.updated)));
     var actions = el('div', 'studio-project-actions');
-    actions.appendChild(button(compact ? 'Open' : 'Open in Studio', function () { openProject(project); }, 'btn ghost sm'));
-    if (project.kind === 'game') actions.appendChild(button('Play', function () { openProject(project); }, 'btn sm'));
+    actions.appendChild(button(compact ? 'Open' : 'Open in Studio', function () { openProjectFrom(this, project); }, 'btn ghost sm'));
+    if (project.kind === 'game') actions.appendChild(button('Play', function () { openProjectFrom(this, project); }, 'btn sm'));
     if (project.kind !== 'bot') actions.appendChild(button('Export HTML', function () { openProject(project); C.Workspace.downloadStandalone(); }, 'studio-text-button'));
     actions.appendChild(button('History', function () { showHistory(project.name); }, 'studio-text-button'));
     actions.appendChild(button('Publish PR', function () { publishProject(project); }, 'studio-text-button'));
+    actions.appendChild(button('Pages', function () {
+      if (C.Publish) C.Publish.open('pages', project);
+      else C.toast('GitHub publishing needs the Classic GitHub App connection.');
+    }, 'studio-text-button'));
     tile.appendChild(actions);
     return tile;
   }

@@ -8,11 +8,14 @@
   var registrationPromise = null;
 
   function save() { C.save(PREF_KEY, prefs); }
+  function workerSupported() {
+    return !!(navigator.serviceWorker && window.isSecureContext);
+  }
   function systemSupported() {
-    return !!(window.Notification && navigator.serviceWorker && window.isSecureContext);
+    return !!(window.Notification && workerSupported());
   }
   function registerWorker() {
-    if (!systemSupported()) return Promise.resolve(null);
+    if (!workerSupported()) return Promise.resolve(null);
     if (!registrationPromise) {
       var scope = new URL('./', location.href).pathname;
       var script = new URL('notify-sw.js', location.href).toString();

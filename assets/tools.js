@@ -24,6 +24,266 @@
     return s.replace(/[^A-Za-z0-9._\-\/ ]+/g, '-').slice(0, 120);
   }
 
+  /* ---------------- local helpers: no API key, no server ---------------- */
+  function fmtNum(v) {
+    if (!Number.isFinite(v)) return String(v);
+    var a = Math.abs(v);
+    if (a !== 0 && (a < 1e-7 || a >= 1e15)) return v.toExponential(6);
+    var p = Math.pow(10, 10);
+    var r = Math.round(v * p) / p;
+    return String(Object.is(r, -0) ? 0 : r);
+  }
+
+  /* Arithmetic parsed here, never with eval, so a model cannot run code. */
+  function evalMath(input) {
+    var src = String(input == null ? '' : input).replace(/\s+/g, '').toLowerCase();
+    if (!src) throw new Error('Enter an arithmetic expression.');
+    if (src.length > 500) throw new Error('The expression is longer than 500 characters.');
+    if (!/^[0-9a-z+\-*/%^().,]+$/.test(src)) {
+      throw new Error('Use numbers, + - * / % ^, parentheses and the functions sqrt, cbrt, abs, round, floor, ceil, min, max, pow, log, ln, exp, sin, cos, tan.');
+    }
+    var FUNCS = {
+      sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, round: Math.round,
+      floor: Math.floor, ceil: Math.ceil, min: Math.min, max: Math.max,
+      pow: Math.pow, log: Math.log10, ln: Math.log, exp: Math.exp,
+      sin: Math.sin, cos: Math.cos, tan: Math.tan
+    };
+    var CONSTS = { pi: Math.PI, e: Math.E, tau: Math.PI * 2 };
+    var i = 0;
+    function fail(msg) { throw new Error(msg + ' (at position ' + (i + 1) + ').'); }
+    function expr() {
+      var v = term();
+      for (;;) {
+        if (src.charAt(i) === '+') { i++; v += term(); }
+        else if (src.charAt(i) === '-') { i++; v -= term(); }
+        else return v;
+      }
+    }
+    function term() {
+      var v = unary();
+      for (;;) {
+        var c = src.charAt(i);
+        if (c === '*') { i++; v *= unary(); }
+        else if (c === '/') { i++; v /= unary(); }
+        else if (c === '%') { i++; v = v % unary(); }
+        else return v;
+      }
+    }
+    function unary() {
+      if (src.charAt(i) === '+') { i++; return unary(); }
+      if (src.charAt(i) === '-') { i++; return -unary(); }
+      return power();
+    }
+    function power() {
+      var base = atom();
+      if (src.charAt(i) === '^') { i++; return Math.pow(base, unary()); }
+      return base;
+    }
+    function atom() {
+      var c = src.charAt(i);
+      if (c === '(') {
+        i++;
+        var v = expr();
+        if (src.charAt(i) !== ')') fail('Expected a closing parenthesis');
+        i++;
+        return v;
+      }
+      var n = /^[0-9]*\.?[0-9]+/.exec(src.slice(i));
+      if (n) { i += n[0].length; return Number(n[0]); }
+      var name = /^[a-z]+/.exec(src.slice(i));
+      if (!name) fail('The expression is incomplete');
+      name = name[0];
+      i += name.length;
+      if (Object.prototype.hasOwnProperty.call(CONSTS, name)) return CONSTS[name];
+      if (!Object.prototype.hasOwnProperty.call(FUNCS, name)) fail('Unknown name "' + name + '"');
+      if (src.charAt(i) !== '(') fail('Expected "(" after ' + name);
+      i++;
+      var args = [];
+      if (src.charAt(i) !== ')') {
+        args.push(expr());
+        while (src.charAt(i) === ',') { i++; args.push(expr()); }
+      }
+      if (src.charAt(i) !== ')') fail('Expected a closing parenthesis');
+      i++;
+      if (!args.length) fail(name + '() needs at least one number');
+      return FUNCS[name].apply(null, args);
+    }
+    var out = expr();
+    if (i < src.length) fail('Unexpected "' + src.charAt(i) + '"');
+    if (!Number.isFinite(out)) throw new Error('The result is not a finite number (check for division by zero or a huge power).');
+    return out;
+  }
+
+  var UNITS = {
+    length: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, yd: 0.9144, ft: 0.3048, in: 0.0254, nmi: 1852 },
+    mass: { kg: 1, g: 0.001, mg: 0.000001, t: 1000, lb: 0.45359237, oz: 0.028349523125, st: 6.35029318 },
+    volume: { l: 1, ml: 0.001, m3: 1000, gal: 3.785411784, qt: 0.946352946, pt: 0.473176473, cup: 0.2365882365, floz: 0.0295735295625, tbsp: 0.01478676478125, tsp: 0.00492892159375 },
+    area: { m2: 1, km2: 1000000, ha: 10000, acre: 4046.8564224, ft2: 0.09290304, mi2: 2589988.110336 },
+    data: { byte: 1, kb: 1000, mb: 1000000, gb: 1000000000, tb: 1000000000000, kib: 1024, mib: 1048576, gib: 1073741824, tib: 1099511627776 },
+    speed: { 'm/s': 1, 'km/h': 1 / 3.6, mph: 0.44704, knot: 0.514444 },
+    time: { ms: 0.001, s: 1, min: 60, h: 3600, day: 86400, week: 604800, year: 31557600 }
+  };
+  var UNIT_ALIASES = {
+    meter: 'm', metre: 'm', meters: 'm', metres: 'm', m: 'm',
+    kilometer: 'km', kilometre: 'km', kilometers: 'km', kilometres: 'km', km: 'km',
+    centimeter: 'cm', centimetre: 'cm', centimeters: 'cm', centimetres: 'cm', cm: 'cm',
+    millimeter: 'mm', millimetre: 'mm', millimeters: 'mm', millimetres: 'mm', mm: 'mm',
+    mile: 'mi', miles: 'mi', mi: 'mi', yard: 'yd', yards: 'yd', yd: 'yd',
+    foot: 'ft', feet: 'ft', ft: 'ft', inch: 'in', inches: 'in', in: 'in',
+    'nautical mile': 'nmi', 'nautical miles': 'nmi', nmi: 'nmi',
+    kilogram: 'kg', kilograms: 'kg', kg: 'kg', gram: 'g', grams: 'g', g: 'g',
+    milligram: 'mg', milligrams: 'mg', mg: 'mg', tonne: 't', tonnes: 't', ton: 't', tons: 't', t: 't',
+    pound: 'lb', pounds: 'lb', lb: 'lb', lbs: 'lb', ounce: 'oz', ounces: 'oz', oz: 'oz',
+    stone: 'st', stones: 'st', st: 'st',
+    liter: 'l', litre: 'l', liters: 'l', litres: 'l', l: 'l',
+    milliliter: 'ml', millilitre: 'ml', milliliters: 'ml', millilitres: 'ml', ml: 'ml',
+    'cubic meter': 'm3', 'cubic metre': 'm3', m3: 'm3',
+    gallon: 'gal', gallons: 'gal', gal: 'gal', quart: 'qt', quarts: 'qt', qt: 'qt',
+    pint: 'pt', pints: 'pt', pt: 'pt', cup: 'cup', cups: 'cup',
+    'fluid ounce': 'floz', 'fluid ounces': 'floz', floz: 'floz',
+    tablespoon: 'tbsp', tablespoons: 'tbsp', tbsp: 'tbsp', teaspoon: 'tsp', teaspoons: 'tsp', tsp: 'tsp',
+    'square meter': 'm2', 'square metre': 'm2', m2: 'm2',
+    'square kilometer': 'km2', 'square kilometre': 'km2', km2: 'km2',
+    hectare: 'ha', hectares: 'ha', ha: 'ha', acre: 'acre', acres: 'acre',
+    'square foot': 'ft2', 'square feet': 'ft2', ft2: 'ft2',
+    'square mile': 'mi2', 'square miles': 'mi2', mi2: 'mi2',
+    byte: 'byte', bytes: 'byte', b: 'byte', kb: 'kb', kilobyte: 'kb', kilobytes: 'kb',
+    mb: 'mb', megabyte: 'mb', megabytes: 'mb', gb: 'gb', gigabyte: 'gb', gigabytes: 'gb',
+    tb: 'tb', terabyte: 'tb', terabytes: 'tb', kib: 'kib', mib: 'mib', gib: 'gib', tib: 'tib',
+    'm/s': 'm/s', mps: 'm/s', 'km/h': 'km/h', kph: 'km/h', mph: 'mph', knot: 'knot', knots: 'knot',
+    millisecond: 'ms', milliseconds: 'ms', ms: 'ms', second: 's', seconds: 's', s: 's',
+    minute: 'min', minutes: 'min', min: 'min', hour: 'h', hours: 'h', hr: 'h', hrs: 'h', h: 'h',
+    day: 'day', days: 'day', week: 'week', weeks: 'week', year: 'year', years: 'year'
+  };
+  var TEMP = { c: 'c', celsius: 'c', '°c': 'c', degc: 'c', f: 'f', fahrenheit: 'f', '°f': 'f', degf: 'f', k: 'k', kelvin: 'k' };
+
+  function unitOf(raw) {
+    var s = String(raw || '').trim().toLowerCase().replace(/\.$/, '').replace(/\s+/g, ' ');
+    return s ? (UNIT_ALIASES[s] || s) : '';
+  }
+  function convertTemp(v, from, to) {
+    var c = from === 'c' ? v : from === 'f' ? (v - 32) * 5 / 9 : v - 273.15;
+    if (to === 'c') return c;
+    if (to === 'f') return c * 9 / 5 + 32;
+    return c + 273.15;
+  }
+
+  function parseCsv(text, delimiter) {
+    var d = delimiter || ',';
+    var rows = [], row = [], field = '', quoted = false, i = 0;
+    text = String(text || '').replace(/\r\n?/g, '\n');
+    while (i < text.length) {
+      var ch = text.charAt(i);
+      if (quoted) {
+        if (ch === '"') {
+          if (text.charAt(i + 1) === '"') { field += '"'; i += 2; continue; }
+          quoted = false; i++; continue;
+        }
+        field += ch; i++; continue;
+      }
+      if (ch === '"') { quoted = true; i++; continue; }
+      if (ch === d) { row.push(field); field = ''; i++; continue; }
+      if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
+      field += ch; i++;
+    }
+    row.push(field);
+    rows.push(row);
+    if (rows.length && rows[rows.length - 1].every(function (c) { return c === ''; })) rows.pop();
+    return rows;
+  }
+  function csvCell(v) {
+    var s = v == null ? '' : String(v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function jsonToCsv(value) {
+    var rows = Array.isArray(value) ? value : [value];
+    if (!rows.length) return '';
+    if (rows.some(function (r) { return !r || typeof r !== 'object' || Array.isArray(r); })) {
+      throw new Error('JSON to CSV needs an array of objects, or one object.');
+    }
+    var keys = [];
+    rows.forEach(function (r) {
+      Object.keys(r).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+    });
+    var lines = [keys.map(csvCell).join(',')];
+    rows.forEach(function (r) {
+      lines.push(keys.map(function (k) {
+        var v = r[k];
+        if (v != null && typeof v === 'object') v = JSON.stringify(v);
+        return csvCell(v);
+      }).join(','));
+    });
+    return lines.join('\n');
+  }
+  function jsonSummary(v) {
+    var t = Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v;
+    var n = Array.isArray(v) ? v.length : t === 'object' ? Object.keys(v).length : 0;
+    var extra = Array.isArray(v) ? n + (n === 1 ? ' item' : ' items') : t === 'object' ? n + (n === 1 ? ' key' : ' keys') : '';
+    return t + (extra ? ' · ' + extra : '');
+  }
+
+  function parseColor(raw) {
+    var s = String(raw || '').trim().toLowerCase();
+    var m = /^#?([0-9a-f]{3})$/.exec(s);
+    if (m) return [0, 1, 2].map(function (i) { return parseInt(m[1].charAt(i) + m[1].charAt(i), 16); });
+    m = /^#?([0-9a-f]{6})$/.exec(s);
+    if (m) return [0, 2, 4].map(function (i) { return parseInt(m[1].slice(i, i + 2), 16); });
+    m = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/.exec(s);
+    if (m) {
+      var rgb = [Number(m[1]), Number(m[2]), Number(m[3])];
+      if (rgb.every(function (n) { return n >= 0 && n <= 255; })) return rgb;
+    }
+    var named = { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0], green: [0, 128, 0], blue: [0, 0, 255], grey: [128, 128, 128], gray: [128, 128, 128], orange: [255, 165, 0], yellow: [255, 255, 0], purple: [128, 0, 128], pink: [255, 192, 203] };
+    return named[s] || null;
+  }
+  function rgbToHex(rgb) {
+    return '#' + rgb.map(function (n) {
+      var v = Math.max(0, Math.min(255, Math.round(n)));
+      return (v < 16 ? '0' : '') + v.toString(16);
+    }).join('');
+  }
+  function rgbToHsl(rgb) {
+    var r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b);
+    var h = 0, s = 0, l = (max + min) / 2, d = max - min;
+    if (d) {
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return [Math.round(h), Math.round(s * 100), Math.round(l * 100)];
+  }
+  function hslToRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+    var c = (1 - Math.abs(2 * l - 1)) * s;
+    var x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    var m = l - c / 2;
+    var p = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return p.map(function (n) { return Math.round((n + m) * 255); });
+  }
+  function relLum(rgb) {
+    var c = rgb.map(function (n) {
+      var s = n / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrastRatio(a, b) {
+    var l1 = relLum(a), l2 = relLum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function wcag(ratio) {
+    if (ratio >= 7) return 'AAA';
+    if (ratio >= 4.5) return 'AA';
+    if (ratio >= 3) return 'AA large text only';
+    return 'fails WCAG AA';
+  }
+  function mix(rgb, target, amount) {
+    return rgb.map(function (n, i) { return n + (target[i] - n) * amount; });
+  }
+
   /* ---------------- built-ins ---------------- */
   T.builtins = [
     {
@@ -247,6 +507,211 @@
       run: function (a) {
         var r = C.Workspace.scaffold(a.kind, a.name);
         return r.error ? bad(r.error) : ok(r.message);
+      }
+    },
+    {
+      name: 'date_time',
+      icon: 'refresh',
+      label: 'Date and time',
+      desc: 'Get the current date and time in any IANA time zone, with ISO 8601, weekday, UTC offset and Unix time. Add or subtract whole days for deadlines and schedules. Uses the device clock; no API key.',
+      schema: {
+        type: 'object',
+        properties: {
+          timeZone: { type: 'string', description: 'IANA time zone, e.g. Europe/Berlin or America/New_York. Default UTC.' },
+          offsetDays: { type: 'number', description: 'Optional whole days to add (7) or subtract (-3).' }
+        }
+      },
+      run: function (a) {
+        var zone = String(a.timeZone || 'UTC').trim() || 'UTC';
+        var offset = Number(a.offsetDays || 0);
+        if (!Number.isFinite(offset)) return bad('offsetDays must be a number.');
+        if (Math.abs(offset) > 3650) return bad('offsetDays must be between -3650 and 3650.');
+        offset = Math.round(offset);
+        var t = Date.now() + offset * 86400000;
+        var date = new Date(t);
+        var dateFmt, timeFmt, offsetFmt;
+        try {
+          dateFmt = new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+          timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+          offsetFmt = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' });
+        } catch (e) {
+          return bad('Unknown time zone "' + zone + '". Use an IANA name such as Europe/London.');
+        }
+        var zoneLabel = '';
+        offsetFmt.formatToParts(date).forEach(function (p) { if (p.type === 'timeZoneName') zoneLabel = p.value; });
+        return ok([
+          'Time zone: ' + zone + (offset ? ' · ' + offset + ' day(s) from now' : ''),
+          'ISO 8601 (UTC): ' + date.toISOString(),
+          'Local date: ' + dateFmt.format(date),
+          'Local time: ' + timeFmt.format(date),
+          'UTC offset: ' + (zoneLabel || 'unknown'),
+          'Unix seconds: ' + Math.floor(t / 1000)
+        ].join('\n'));
+      }
+    },
+    {
+      name: 'calculate',
+      icon: 'code',
+      label: 'Calculator',
+      desc: 'Evaluate an arithmetic expression exactly. Supports + - * / % ^, parentheses, pi, e, tau and the functions sqrt, cbrt, abs, round, floor, ceil, min, max, pow, log, ln, exp, sin, cos, tan. It parses the input and never runs JavaScript.',
+      schema: {
+        type: 'object',
+        properties: { expression: { type: 'string', description: 'Expression such as (1200 * 1.19) / 3 or sqrt(2) * 10^3' } },
+        required: ['expression']
+      },
+      run: function (a) {
+        var src = String(a.expression || '').trim();
+        if (!src) return bad('Enter an expression.');
+        try { return ok(src + ' = ' + fmtNum(evalMath(src))); }
+        catch (e) { return bad(e.message); }
+      }
+    },
+    {
+      name: 'convert_units',
+      icon: 'arrow',
+      label: 'Unit converter',
+      desc: 'Convert a value between units of length, mass, volume, area, data size, speed, time or temperature. Example: 10 km to mi, 2 lb to kg, 72 f to c, 500 mb to gib.',
+      schema: {
+        type: 'object',
+        properties: {
+          value: { type: 'number', description: 'The number to convert.' },
+          from: { type: 'string', description: 'Unit to convert from, e.g. km, lb, f, gib' },
+          to: { type: 'string', description: 'Unit to convert to, e.g. mi, kg, c, mb' }
+        },
+        required: ['value', 'from', 'to']
+      },
+      run: function (a) {
+        var v = Number(a.value);
+        if (a.value == null || a.value === '' || !Number.isFinite(v)) return bad('Enter a numeric value to convert.');
+        var fromRaw = String(a.from || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        var toRaw = String(a.to || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        if (!fromRaw || !toRaw) return bad('Give both a from unit and a to unit, for example km and mi.');
+        var fromTemp = TEMP[fromRaw], toTemp = TEMP[toRaw];
+        var out, label;
+        if (fromTemp || toTemp) {
+          if (!fromTemp || !toTemp) return bad('Temperature units are c, f and k. Use the same kind of unit on both sides.');
+          out = convertTemp(v, fromTemp, toTemp);
+          label = 'temperature';
+        } else {
+          var from = unitOf(fromRaw), to = unitOf(toRaw);
+          var category = '', factor = 0;
+          Object.keys(UNITS).some(function (k) {
+            if (UNITS[k][from] != null && UNITS[k][to] != null) {
+              category = k; factor = UNITS[k][from] / UNITS[k][to]; return true;
+            }
+            return false;
+          });
+          if (!category) {
+            return bad('I cannot convert "' + a.from + '" to "' + a.to + '". Use length, mass, volume, area, data, speed, time or temperature units.');
+          }
+          out = v * factor;
+          label = category;
+        }
+        return ok(fmtNum(v) + ' ' + fromRaw + ' = ' + fmtNum(out) + ' ' + toRaw + '\nCategory: ' + label);
+      }
+    },
+    {
+      name: 'format_data',
+      icon: 'file',
+      label: 'JSON and CSV',
+      desc: 'Validate, pretty-print or minify JSON, convert a JSON array of objects to CSV, or convert CSV to JSON. CSV parsing handles quoted fields, escaped quotes and comma, semicolon or tab separators. Values stay as text so leading zeros survive.',
+      schema: {
+        type: 'object',
+        properties: {
+          mode: { type: 'string', enum: ['validate', 'pretty', 'minify', 'json_to_csv', 'csv_to_json'], description: 'What to do with the text.' },
+          text: { type: 'string', description: 'The JSON or CSV content.' }
+        },
+        required: ['mode', 'text']
+      },
+      run: function (a) {
+        var mode = String(a.mode || 'validate');
+        var text = String(a.text == null ? '' : a.text);
+        if (!text.trim()) return bad('Paste some JSON or CSV first.');
+        if (text.length > 200000) return bad('Keep the input under 200,000 characters.');
+        try {
+          if (mode === 'json_to_csv') {
+            var value = JSON.parse(text);
+            var csv = jsonToCsv(value);
+            return ok(cut(csv || '(empty result)', 30000));
+          }
+          if (mode === 'csv_to_json') {
+            var firstLine = text.replace(/\r\n?/g, '\n').split('\n')[0];
+            function countOutside(line, d) {
+              var n = 0, q = false;
+              for (var i = 0; i < line.length; i++) {
+                var ch = line.charAt(i);
+                if (ch === '"') {
+                  if (q && line.charAt(i + 1) === '"') { i++; continue; }
+                  q = !q; continue;
+                }
+                if (!q && ch === d) n++;
+              }
+              return n;
+            }
+            var counts = [',', ';', '\t'].map(function (d) { return { d: d, n: countOutside(firstLine, d) }; });
+            counts.sort(function (x, y) { return y.n - x.n; });
+            var rows = parseCsv(text, counts[0].d);
+            if (rows.length < 2) return bad('CSV needs a header row and at least one data row.');
+            if (rows.length > 5001) return bad('Keep the CSV under 5,000 data rows.');
+            var header = rows[0].map(function (h, i) { return h.trim() || ('column_' + (i + 1)); });
+            var objs = rows.slice(1).map(function (r) {
+              var o = {};
+              header.forEach(function (h, i) { o[h] = r[i] == null ? '' : r[i]; });
+              return o;
+            });
+            return ok(cut(JSON.stringify(objs, null, 2), 30000));
+          }
+          var parsed = JSON.parse(text);
+          if (mode === 'pretty') return ok(cut(JSON.stringify(parsed, null, 2), 30000));
+          if (mode === 'minify') return ok(cut(JSON.stringify(parsed), 30000));
+          return ok('Valid JSON · ' + jsonSummary(parsed) + ' · ' + text.length + ' characters.');
+        } catch (e) {
+          return bad('Could not parse the ' + (mode === 'csv_to_json' ? 'CSV' : 'JSON') + ': ' + e.message);
+        }
+      }
+    },
+    {
+      name: 'color_helper',
+      icon: 'palette',
+      label: 'Colour helper',
+      desc: 'Read a colour as hex, RGB and HSL, check WCAG contrast against black and white, compare two colours, or build a palette of tints, shades and the complementary colour. Accepts #rgb, #rrggbb, rgb(...) and common colour names.',
+      schema: {
+        type: 'object',
+        properties: {
+          color: { type: 'string', description: 'Base colour, e.g. #3b82f6 or rgb(59,130,246)' },
+          mode: { type: 'string', enum: ['info', 'palette', 'contrast'], description: 'info (default), palette, or contrast with color2.' },
+          color2: { type: 'string', description: 'Second colour for contrast mode.' }
+        },
+        required: ['color']
+      },
+      run: function (a) {
+        var rgb = parseColor(a.color);
+        if (!rgb) return bad('Enter a colour as #rgb, #rrggbb, rgb(r,g,b) or a common name.');
+        var mode = String(a.mode || 'info');
+        var hex = rgbToHex(rgb);
+        var hsl = rgbToHsl(rgb);
+        var base = 'Base ' + hex + ' · rgb(' + rgb.join(', ') + ') · hsl(' + hsl[0] + ', ' + hsl[1] + '%, ' + hsl[2] + '%)';
+        if (mode === 'contrast') {
+          var other = parseColor(a.color2);
+          if (!other) return bad('Contrast mode needs a second colour in color2.');
+          var ratio = contrastRatio(rgb, other);
+          return ok(base + '\nAgainst ' + rgbToHex(other) + ': ' + fmtNum(Math.round(ratio * 100) / 100) + ':1 · ' + wcag(ratio));
+        }
+        if (mode === 'palette') {
+          var white = [255, 255, 255], black = [0, 0, 0];
+          var rows = [];
+          [0.2, 0.4, 0.6, 0.8].forEach(function (n) { rows.push('tint ' + Math.round(n * 100) + '%  ' + rgbToHex(mix(rgb, white, n))); });
+          [0.2, 0.4, 0.6, 0.8].forEach(function (n) { rows.push('shade ' + Math.round(n * 100) + '% ' + rgbToHex(mix(rgb, black, n))); });
+          rows.push('complement  ' + rgbToHex(hslToRgb(hsl[0] + 180, hsl[1], hsl[2])));
+          rows.push('complement tint 20% ' + rgbToHex(mix(hslToRgb(hsl[0] + 180, hsl[1], hsl[2]), white, 0.2)));
+          return ok(base + '\n\n' + rows.join('\n') + '\n\nCSS:\n--color-base: ' + hex + ';\n--color-tint-40: ' + rgbToHex(mix(rgb, white, 0.4)) + ';\n--color-shade-40: ' + rgbToHex(mix(rgb, black, 0.4)) + ';\n--color-complement: ' + rgbToHex(hslToRgb(hsl[0] + 180, hsl[1], hsl[2])) + ';');
+        }
+        var blackRatio = contrastRatio(rgb, [0, 0, 0]);
+        var whiteRatio = contrastRatio(rgb, [255, 255, 255]);
+        return ok(base + '\n' +
+          'Relative luminance: ' + fmtNum(Math.round(relLum(rgb) * 1000) / 1000) + '\n' +
+          'Contrast with black: ' + fmtNum(Math.round(blackRatio * 100) / 100) + ':1 · ' + wcag(blackRatio) + '\n' +
+          'Contrast with white: ' + fmtNum(Math.round(whiteRatio * 100) / 100) + ':1 · ' + wcag(whiteRatio));
       }
     },
     {

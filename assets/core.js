@@ -66,7 +66,10 @@ window.C = window.C || {};
     game: '<path d="M7 8h10a5 5 0 0 1 4.5 7.2l-.8 1.8A3 3 0 0 1 16 17l-1-1h-6l-1 1a3 3 0 0 1-4.7 0l-.8-1.8A5 5 0 0 1 7 8z"/><path d="M7.5 12h2M8.5 11v2M15 12h.5M16.5 13.5h.5"/>',
     volume: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
     stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
-    palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="8" r="1.2"/>'
+    palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="8" r="1.2"/>',
+    expand: '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/>',
+    bell: '<path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+    collapse: '<path d="M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M21 16h-3a2 2 0 0 0-2 2v3M3 16h3a2 2 0 0 1 2 2v3"/>'
   };
   C.iconHTML = function (n) {
     var d = P[n] || P.spark;
@@ -99,17 +102,61 @@ window.C = window.C || {};
     { id: 'sakura', name: 'Sakura', note: 'pink', swatch: ['#070306', '#ec4899'] },
     { id: 'pearl', name: 'Pearl', note: 'white, light mode', swatch: ['#e8eaee', '#18181b'] }
   ];
-  C.setTheme = function (id) {
+  /* ---------- motion preference: phone setting plus an in-app override ---------- */
+  C.Motion = (function () {
+    var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    function pref() {
+      var s = C.load('uiSettings', {}) || {};
+      return !!s.reduceMotion;
+    }
+    function reduced() { return pref() || !!(mq && mq.matches); }
+    function apply() {
+      var root = document.documentElement;
+      if (!root) return;
+      root.setAttribute('data-motion', reduced() ? 'reduced' : 'full');
+      root.classList.toggle('reduce-motion', reduced());
+    }
+    if (mq) {
+      if (mq.addEventListener) mq.addEventListener('change', apply);
+      else if (mq.addListener) mq.addListener(apply);
+    }
+    apply();
+    return { reduced: reduced, apply: apply, system: function () { return !!(mq && mq.matches); } };
+  })();
+
+  C.setTheme = function (id, animate) {
     var ok = C.THEMES.some(function (t) { return t.id === id; });
     id = ok ? id : 'graphite';
-    document.documentElement.setAttribute('data-theme', id);
     var meta = document.querySelector('meta[name="theme-color"]');
     var t = C.THEMES.filter(function (x) { return x.id === id; })[0];
-    if (meta && t) meta.setAttribute('content', t.swatch[0]);
-    C.state && (C.state.theme = id);
-    C.save('theme', id);
+    var apply = function () {
+      document.documentElement.setAttribute('data-theme', id);
+      if (meta && t) meta.setAttribute('content', t.swatch[0]);
+      C.state && (C.state.theme = id);
+      C.save('theme', id);
+    };
+    if (!animate || C.Motion.reduced()) { apply(); return; }
+    if (document.startViewTransition) {
+      document.startViewTransition(apply);
+      return;
+    }
+    var root = document.documentElement;
+    root.classList.add('theme-fade');
+    void root.offsetWidth;
+    apply();
+    setTimeout(function () { root.classList.remove('theme-fade'); }, 420);
   };
   C.getTheme = function () { return C.load('theme', 'graphite'); };
+  C.toggleLightDark = function () {
+    var current = C.getTheme();
+    if (current === 'pearl') {
+      C.setTheme(C.load('themeDark', 'graphite'), true);
+    } else {
+      C.save('themeDark', current);
+      C.setTheme('pearl', true);
+    }
+    return C.getTheme();
+  };
 
   /* ---------- model catalog ---------- */
   C.PROVIDERS = {
@@ -119,10 +166,10 @@ window.C = window.C || {};
       keys: 'https://console.anthropic.com/settings/keys',
       hint: 'Claude key, sk-ant-…',
       models: [
-        { id: 'claude-fable-5-2', name: 'Fable 5.2', note: 'the frontier — hardest reasoning · $8/$40 per Mtok' },
-        { id: 'claude-opus-5-5', name: 'Opus 5.5', note: 'long-running agentic coding · $4/$20' },
-        { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5', note: 'best speed-to-smarts · $2/$10' },
-        { id: 'claude-haiku-5-5', name: 'Haiku 5.5', note: 'fast and cheap' }
+        { id: 'claude-fable-5-2', name: 'Fable 5.2', note: 'paid key · frontier reasoning · $8/$40 per Mtok', tools: true },
+        { id: 'claude-opus-5-5', name: 'Opus 5.5', note: 'paid key · agentic coding · $4/$20', tools: true },
+        { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5', note: 'paid key · best speed-to-smarts · $2/$10', tools: true },
+        { id: 'claude-haiku-5-5', name: 'Haiku 5.5', note: 'paid key · fast and cheap · $0.10/$0.50', tools: true }
       ]
     },
     openai: {
@@ -131,10 +178,10 @@ window.C = window.C || {};
       keys: 'https://platform.openai.com/api-keys',
       hint: 'OpenAI key, sk-…',
       models: [
-        { id: 'gpt-6.2-astra', name: 'GPT-6.2 Astra', note: 'flagship reasoning and coding · $8/$40' },
-        { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', note: 'everyday workhorse · $2/$10' },
-        { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra', note: 'fast visual reasoning · $1/$5' },
-        { id: 'gpt-6-luna', name: 'GPT-6 Luna', note: 'cheapest · $0.10/$0.50' }
+        { id: 'gpt-6.2-astra', name: 'GPT-6.2 Astra', note: 'paid key · flagship reasoning and coding · $8/$40', tools: true },
+        { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', note: 'paid key · everyday workhorse · $2/$10', tools: true },
+        { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra', note: 'paid key · fast visual reasoning · $1/$5', tools: true },
+        { id: 'gpt-6-luna', name: 'GPT-6 Luna', note: 'paid key · cheapest · $0.10/$0.50', tools: true }
       ]
     },
     google: {
@@ -143,11 +190,14 @@ window.C = window.C || {};
       keys: 'https://aistudio.google.com/api-keys',
       hint: 'free Gemini key, AIza…',
       models: [
-        { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', note: 'free tier · lighter fallback for busy periods', free: true },
-        { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', note: 'free tier · general-purpose model', free: true },
-        { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', note: 'free tier · expanded context', free: true },
-        { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', note: 'paid · advanced reasoning' },
-        { id: 'gemini-4-neon', name: 'Gemini 4 Neon', note: 'paid · advanced model' }
+        { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', note: 'free tier · 1M context · best free Gemini', free: true, tools: true },
+        { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', note: 'free tier · strong agentic Flash', free: true, tools: true },
+        { id: 'gemini-3.6-flash', name: 'Gemini 3.6 Flash', note: 'free tier · balanced all-round model', free: true, tools: true },
+        { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', note: 'free tier · high daily limit · default', free: true, tools: true },
+        { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash-Lite', note: 'free tier · light and fast', free: true, tools: true },
+        { id: 'gemini-4-argon', name: 'Gemini 4 Argon', note: 'paid key · $4/$20 per Mtok', tools: true },
+        { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', note: 'paid key · advanced reasoning', tools: true },
+        { id: 'gemini-4-neon', name: 'Gemini 4 Neon', note: 'paid key · advanced model', tools: true }
       ]
     },
     instant: {
@@ -160,15 +210,27 @@ window.C = window.C || {};
         { id: 'openai/gpt-5.4-nano', name: 'GPT-5.4 Nano', note: 'fast general-purpose model' }
       ]
     },
+    local: {
+      label: 'On this device',
+      base: '',
+      keys: '',
+      hint: 'Runs in your browser. No key.',
+      keyless: true,
+      local: true,
+      models: [
+        { id: 'smollm2-135m', name: 'SmolLM2 135M', note: 'on-device · 120 MB · for slow phones', free: true },
+        { id: 'qwen2.5-0.5b', name: 'Qwen2.5 0.5B', note: 'on-device · 490 MB · better writing', free: true }
+      ]
+    },
     groq: {
       label: 'Groq',
       base: 'https://api.groq.com/openai/v1',
       keys: 'https://console.groq.com/keys',
       hint: 'Groq key, gsk_…',
       models: [
-        { id: 'openai/gpt-oss-120b', name: 'GPT-OSS 120B', note: 'cheap and very fast · $0.33/$0.71 · ~500 tok/s' },
-        { id: 'openai/gpt-oss-20b', name: 'GPT-OSS 20B', note: 'cheapest fast model · $0.17/$0.36' },
-        { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8 27B', note: 'strong coder · $0.80/$4.00' }
+        { id: 'openai/gpt-oss-120b', name: 'GPT-OSS 120B', note: 'free plan, then $0.15/$0.71 · very fast', tools: true },
+        { id: 'openai/gpt-oss-20b', name: 'GPT-OSS 20B', note: 'free plan, then $0.075/$0.36 · cheapest', tools: true },
+        { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8 27B', note: 'free plan, then $0.80/$4.00 · strong coder', tools: true }
       ]
     },
     deepseek: {
@@ -177,8 +239,8 @@ window.C = window.C || {};
       keys: 'https://platform.deepseek.com/api_keys',
       hint: 'DeepSeek key, sk-…',
       models: [
-        { id: 'deepseek-flash', name: 'DeepSeek V4.1 Flash', note: 'very cheap · $0.15/$0.60 off-peak · tools + vision' },
-        { id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', note: 'strong coder · $0.66/$1.98 off-peak' }
+        { id: 'deepseek-flash', name: 'DeepSeek V4.1 Flash', note: 'paid key · $0.15/$0.60 off-peak · vision', tools: true },
+        { id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', note: 'paid key · strong coder · $0.66/$1.98 off-peak', tools: true }
       ]
     },
     openrouter: {
@@ -188,13 +250,22 @@ window.C = window.C || {};
       base: 'https://openrouter.ai/api/v1',
       keys: 'https://openrouter.ai/keys',
       hint: 'OpenRouter key, sk-or-v1-…',
+      // Verified against the live OpenRouter /models catalog. The discover_free_models
+      // tool refreshes this set again from OpenRouter for each visitor.
       models: [
-        { id: 'openrouter/free', name: 'OpenRouter Free Router', note: 'free · automatically routes to an eligible free model', free: true },
-        { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', name: 'Nemotron 3 Ultra', note: 'free · reasoning, research and agent workflows · tool calling', free: true },
-        { id: 'nvidia/nemotron-3.5-super-vl:free', name: 'Nemotron 3.5 Super VL', note: 'free · text, image and document understanding · tool use', free: true },
-        { id: 'recursive/flint-v1.1:free', name: 'Flint 1.1', note: 'free · coding agent and multi-step tool use', free: true },
-        { id: 'particle-ai/particle-1:free', name: 'Particle-1', note: 'free · agentic coding and software engineering', free: true },
-        { id: 'liquid/lfm3-1.7b:free', name: 'LFM3 1.7B', note: 'free · lightweight agent and structured-output tasks', free: true }
+        { id: 'openrouter/free', name: 'OpenRouter Free Router', note: 'free · routes to an eligible free model; tool support varies', free: true },
+        { id: 'meta/muse-ember-1.1:free', name: 'Muse Ember 1.1', note: 'free · 1M context · text, image and audio input', free: true, tools: true },
+        { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', name: 'Nemotron 3 Ultra', note: 'free · reasoning and agent workflows', free: true, tools: true },
+        { id: 'nvidia/nemotron-3.5-super-vl:free', name: 'Nemotron 3.5 Super VL', note: 'free · text, image and video input', free: true, tools: true },
+        { id: 'nvidia/nemotron-3.5-lightning:free', name: 'Nemotron 3.5 Lightning', note: 'free · fast general model', free: true, tools: true },
+        { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', name: 'Nemotron 3 Nano Omni', note: 'free · small omni-modal reasoner', free: true, tools: true },
+        { id: 'google/gemma-4-31b-it:free', name: 'Gemma 4 31B', note: 'free · open weights · 262K context', free: true, tools: true },
+        { id: 'google/gemma-4-26b-a4b-it:free', name: 'Gemma 4 26B A4B', note: 'free · lighter Gemma 4 · 262K context', free: true, tools: true },
+        { id: 'recursive/flint-v1.1:free', name: 'Flint 1.1', note: 'free · coding agent with multi-step tool use', free: true, tools: true },
+        { id: '~recursive/flint-latest:free', name: 'Flint Latest', note: 'free · newest Flint coding agent', free: true, tools: true },
+        { id: 'particle-ai/particle-1:free', name: 'Particle-1', note: 'free · agentic coding · 1M context', free: true, tools: true },
+        { id: 'scaledown/toolcall:free', name: 'ScaleDown Toolcall', note: 'free · tool-call focused model', free: true, tools: true },
+        { id: 'liquid/lfm-3-1.7b:free', name: 'LFM3 1.7B', note: 'free · small and fast · 262K context', free: true, tools: true }
       ]
     },
     custom: {
@@ -252,6 +323,97 @@ window.C = window.C || {};
     var p = C.PROVIDERS[provider] || C.PROVIDERS.anthropic;
     return p.models[0].id;
   };
+
+  /* ---------- sound: tiny Web Audio cues, off by default ---------- */
+  C.Sound = (function () {
+    var ctx = null;
+    function on() {
+      var s = C.load('uiSettings', {}) || {};
+      return !!s.sound;
+    }
+    function ensure() {
+      if (!on()) return null;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) { try { ctx = new AC(); } catch (e) { return null; } }
+      if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { } }
+      return ctx;
+    }
+    function tone(freq, dur, gain, type) {
+      var c = ensure();
+      if (!c) return;
+      try {
+        var o = c.createOscillator();
+        var g = c.createGain();
+        o.type = type || 'sine';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(gain || 0.03, c.currentTime + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+        o.connect(g); g.connect(c.destination);
+        o.start(); o.stop(c.currentTime + dur + 0.02);
+      } catch (e) { }
+    }
+    function play(name) {
+      if (!on()) return;
+      if (name === 'send') tone(520, 0.07, 0.022);
+      else if (name === 'done') { tone(660, 0.08, 0.026); setTimeout(function () { tone(880, 0.1, 0.022); }, 70); }
+      else if (name === 'error') tone(220, 0.14, 0.028, 'triangle');
+    }
+    function set(value) {
+      var s = C.load('uiSettings', {}) || {};
+      s.sound = !!value;
+      C.save('uiSettings', s);
+      if (value) play('done');
+      return !!value;
+    }
+    return { on: on, set: set, toggle: function () { return set(!on()); }, play: play };
+  })();
+
+  /* ---------- haptics: only where the browser exposes vibration ---------- */
+  C.Haptics = (function () {
+    function allowed() {
+      var s = C.load('uiSettings', {}) || {};
+      return !!s.haptics;
+    }
+    function supported() { return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'; }
+    function tap(pattern) {
+      if (!allowed() || !supported()) return false;
+      try { return navigator.vibrate(pattern || 8); } catch (e) { return false; }
+    }
+    return { tap: tap, supported: supported, allowed: allowed };
+  })();
+
+  /* ---------- background tint that follows the local hour ---------- */
+  C.Daylight = (function () {
+    var STOPS = {
+      dawn: { a: '#f59e0b', b: '#7c3aed', o: 0.16 },
+      day: { a: '#38bdf8', b: '#22d3ee', o: 0.10 },
+      dusk: { a: '#fb7185', b: '#f97316', o: 0.16 },
+      night: { a: '#6366f1', b: '#0ea5e9', o: 0.10 }
+    };
+    function phase(hour) {
+      if (hour >= 5 && hour < 8) return 'dawn';
+      if (hour >= 8 && hour < 17) return 'day';
+      if (hour >= 17 && hour < 20) return 'dusk';
+      return 'night';
+    }
+    function apply() {
+      var p = phase(new Date().getHours());
+      var s = STOPS[p];
+      var root = document.documentElement;
+      if (!root) return p;
+      root.setAttribute('data-daypart', p);
+      root.style.setProperty('--day-a', s.a);
+      root.style.setProperty('--day-b', s.b);
+      root.style.setProperty('--day-o', String(s.o));
+      return p;
+    }
+    apply();
+    setInterval(apply, 300000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) apply(); });
+    return { apply: apply, phase: function () { return phase(new Date().getHours()); } };
+  })();
 
   /* ---------- state ---------- */
   C.state = {
@@ -347,9 +509,11 @@ window.C = window.C || {};
   var INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(~~[^~\n]+~~)|(\[[^\]\n]+\]\([^)\s]+\))|\b(https?:\/\/[^\s<>"')]+)/g;
 
   function inline(parent, str) {
+    // A fresh regex for every call: this function recurses for bold, italic and
+    // code spans. One shared global regex would rewind the outer loop and hang.
+    var re = new RegExp(INLINE.source, 'g');
     var last = 0, m;
-    INLINE.lastIndex = 0;
-    while ((m = INLINE.exec(str))) {
+    while ((m = re.exec(str))) {
       if (m.index > last) parent.appendChild(document.createTextNode(str.slice(last, m.index)));
       var tok = m[0];
       if (tok.charAt(0) === '`') {

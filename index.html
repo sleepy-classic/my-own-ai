@@ -15,8 +15,8 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261208-account-login-1">
-<link rel="stylesheet" href="assets/widgets.css?v=20261208-widgets-5">
+<link rel="stylesheet" href="assets/classic.css?v=20261212-stage13-3">
+<link rel="stylesheet" href="assets/widgets.css?v=20261209-design-hero-9">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -168,6 +168,9 @@
             <button type="button" class="iconbtn" id="pin" title="Attach files or photos" aria-label="Attach files or photos">
               <span class="ic" data-ic="clip"></span>
             </button>
+            <button type="button" class="iconbtn" id="cam" title="Photo or sketch" aria-label="Photo or sketch">
+              <span class="ic" data-ic="image"></span>
+            </button>
             <button type="button" class="iconbtn" id="mic" title="Speak" aria-label="Speak">
               <span class="ic" data-ic="mic"></span>
             </button>
@@ -190,6 +193,7 @@
         <div class="hact">
           <button class="btn ghost sm" id="btnNewProj"><span class="ic" data-ic="plus"></span>New</button>
           <button class="btn ghost sm" id="btnVisualEdit" type="button">Visual edit</button>
+          <button class="btn ghost sm" id="btnProjectMap" type="button">Map</button>
           <button class="btn ghost sm" id="btnRefresh"><span class="ic" data-ic="refresh"></span>Run</button>
           <button class="btn ghost sm" id="btnZip"><span class="ic" data-ic="download"></span>Export</button>
         </div>
@@ -352,6 +356,7 @@
   <div class="palbox">
     <input id="palIn" placeholder="Jump to…" autocomplete="off">
     <div id="palList"></div>
+    <div class="palfoot">↑↓ move · ↵ run · esc close</div>
   </div>
 </div>
 
@@ -390,27 +395,52 @@
 <input type="file" id="file" multiple hidden
   accept="image/*,.txt,.md,.js,.mjs,.ts,.tsx,.jsx,.json,.html,.css,.py,.rb,.go,.rs,.java,.c,.cpp,.h,.cs,.php,.sh,.sql,.xml,.yml,.yaml,.toml,.env,.csv">
 
-<script src="assets/core.js?v=20261209-openrouter-free-2"></script>
+<script src="assets/core.js?v=20261211-stage13-1"></script>
+<script src="assets/trust.js?v=20261209-stage7-1"></script>
 <script src="assets/notify.js?v=20261208-notify-1"></script>
+<script src="assets/offline.js?v=20261209-stage5-1"></script>
 <script src="assets/brain.js?v=20261209-shared-brain-1"></script>
-<script src="assets/providers.js?v=20261206-gemini-signatures-1"></script>
-<script src="github-connect.js?v=20261206-github-tools-1"></script>
+<script src="assets/providers.js?v=20261209-stage7-1"></script>
+<script src="assets/local-model.js?v=20261209-stage7-2"></script>
+<script src="assets/health.js?v=20261209-stage7-2"></script>
+<script src="assets/cost.js?v=20261212-stage13-1"></script>
+<script src="assets/repair.js?v=20261209-stage7-1"></script>
+<script src="assets/voice.js?v=20261209-stage8-1"></script>
+<script src="assets/camera.js?v=20261209-stage8-1"></script>
+<script src="assets/library.js?v=20261209-stage8-3"></script>
+<script src="assets/templates.js?v=20261209-stage9-2"></script>
+<script src="github-connect.js?v=20261210-publish-1"></script>
+<script src="assets/share.js?v=20261210-share-1"></script>
+<script src="assets/fullscreen.js?v=20261211-fullscreen-1"></script>
+<script src="assets/github-publish.js?v=20261210-publish-1"></script>
 <script src="assets/tools.js?v=20261209-shared-brain-1"></script>
 <script src="assets/workspace.js?v=20261206-studio-vault-3"></script>
 <script src="assets/home.js?v=20261206-command-center-1"></script>
-<script src="assets/app.js?v=20261208-completion-notify-2"></script>
+<script src="assets/hero.js?v=20261209-design-hero-6"></script>
+<script src="assets/stage4.js?v=20261209-stage4-4"></script>
+<script src="assets/app.js?v=20261212-stage13-1"></script>
 <script src="assets/shell.js?v=20261208-automations-1"></script>
-<script src="assets/studio.js?v=20261206-classic-full-features-1"></script>
+<script src="assets/studio.js?v=20261210-stage10-1"></script>
 <script src="assets/plus.js?v=20261209-votes-1"></script>
-<script src="assets/widgets.js?v=20261208-widgets-2"></script>
+<script src="assets/widgets.js?v=20261209-design-hero-2"></script>
 <script src="assets/tiers.js?v=20261210-tiers-1"></script>
 <script src="assets/votes.js?v=20261209-council-1"></script>
 <script src="assets/council.js?v=20261209-shared-brain-1"></script>
+<script src="assets/arena.js?v=20261211-arena-1"></script>
+<script src="assets/schedules.js?v=20261212-hosted-1"></script>
+<script src="assets/reminders.js?v=20261211-reminders-3"></script>
+<script src="assets/demo.js?v=20261212-hosted-2"></script>
+<script src="assets/skills.js?v=20261212-stage12b-2"></script>
+<script src="assets/rooms.js?v=20261212-stage12b-1"></script>
+<script src="assets/recap.js?v=20261212-stage12b-2"></script>
+<script src="assets/panels.js?v=20261212-stage13-1"></script>
+<script src="assets/charts.js?v=20261212-stage13-3"></script>
+<script src="assets/tour.js?v=20261212-stage13-5"></script>
 <script src="assets/automations.js?v=20261208-automations-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="assets/auth.js?v=20261210-background-1"></script>
 <script src="assets/background.js?v=20261208-completion-notify-2"></script>
-<script src="assets/settings.js?v=20261208-settings-fix-2"></script>
+<script src="assets/settings.js?v=20261212-stage13-1"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');

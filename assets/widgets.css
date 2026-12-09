@@ -55,7 +55,7 @@
 @keyframes wdTile{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 
 .wd-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.wd-title{font:600 9px/1 var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--dimmer)}
+.wd-title{font:600 9px/1 var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
 .wd-x{
   width:22px;height:22px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;
   background:transparent;color:var(--dimmer);font:600 14px/1 var(--sans);cursor:pointer;
@@ -79,7 +79,7 @@
 .wd .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
 .wd .stat{padding:8px 10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
 .wd .stat b{display:block;font:700 16px/1 var(--sans);font-variant-numeric:tabular-nums}
-.wd .stat span{display:block;margin-top:4px;font:600 8.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dimmer)}
+.wd .stat span{display:block;margin-top:4px;font:600 10px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .wd .live{display:inline-flex;align-items:center;gap:6px}
 .wd .live i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 9px var(--ok);animation:wdPulse 2.4s ease-in-out infinite}
 .wd .pill{padding:5px 9px;border-radius:999px;font:600 9px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line-2);color:var(--dimmer)}
@@ -148,7 +148,7 @@
 
 
 .wd.wd-wide{grid-column:span 2}
-.wd.wd-clock{grid-column:span 2;flex-direction:column;align-items:stretch;gap:10px}
+.wd.wd-clock{grid-column:span 2;flex-direction:column;align-items:stretch;gap:8px}
 .wd .wd-clock{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;flex:1;min-height:0}
 .wd .wd-head{width:100%}
 .wd .wd-time{font:750 clamp(20px,5.6vw,26px)/1 var(--sans);letter-spacing:-.03em;white-space:nowrap}
@@ -187,3 +187,91 @@
 .aurora .orb-bg.b2{opacity:.55}
 .aurora .orb-bg.b3{opacity:.4}
 .gridlines{opacity:.75}
+
+/* ============================================================
+   Stage 3: landing hero, scroll depth, 8px rhythm
+   ============================================================ */
+/* The brief bans full-viewport moving layers. The hero carries the motion. */
+.aurora,.gridlines,.stars{display:none!important}
+.wd-home{max-width:960px;padding:var(--s5,24px) var(--s4,16px) calc(96px + env(safe-area-inset-bottom,0px));gap:var(--s5,24px)}
+.wd-greet{gap:var(--s2,8px)}
+.wd-grid{gap:var(--s4,16px)}
+.wd{padding:var(--s4,16px);gap:var(--s2,8px);border-radius:var(--r-lg,18px);min-height:112px}
+.wd-hello{font-size:clamp(32px,5.2vw,40px);line-height:1.05;letter-spacing:-.02em}
+.wd-hello-sub{font-size:14px;line-height:1.55}
+.wd-title{font-size:10px;line-height:1.2;letter-spacing:.12em}
+.wd .wd-sub{font-size:12px;line-height:1.5}
+
+.wd-hero{
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(260px,.88fr);
+  gap:var(--s6,32px);align-items:center;min-height:280px;padding:var(--s2,8px) 0;
+}
+.wd-hero-copy{display:flex;flex-direction:column;gap:var(--s4,16px);min-width:0;transform:translate3d(0,calc(var(--p,0) * -12px),0)}
+.wd-hero-kicker{margin:0;font:600 10px/1.2 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.wd-hero .wd-hello{font-size:clamp(32px,5.2vw,40px);line-height:1.05;letter-spacing:-.02em}
+.wd-hero .wd-hello-sub{max-width:46ch;margin:0;font-size:14px;line-height:1.55;color:var(--dim)}
+.wd-hero-actions{display:flex;flex-wrap:wrap;gap:var(--s2,8px);margin-top:var(--s1,4px)}
+.wd-hero-start,.wd-hero-studio{min-height:44px}
+.wd-hero-visual{
+  position:relative;height:260px;min-width:0;
+  transform:translate3d(0,calc(var(--p,0) * -36px),0);
+}
+.wd-hero-visual::before{
+  content:"";position:absolute;inset:6%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--a1) 26%,transparent),transparent 68%);
+}
+.wd-hero-canvas{position:relative;z-index:1;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.wd-hero-canvas:active{cursor:grabbing}
+.wd-hero-fallback{position:absolute;z-index:1}
+.wd-hero-fallback{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  height:min(200px,78%);aspect-ratio:1;width:auto;
+  background:
+    radial-gradient(circle at 38% 26%,rgba(255,255,255,.5),transparent 46%),
+    conic-gradient(from 200deg at 50% 50%,
+      color-mix(in srgb,var(--a2) 92%,transparent) 0 18%,
+      color-mix(in srgb,var(--a1) 82%,transparent) 18% 38%,
+      color-mix(in srgb,var(--a3) 46%,transparent) 38% 56%,
+      color-mix(in srgb,var(--a1) 82%,transparent) 56% 78%,
+      color-mix(in srgb,var(--a2) 92%,transparent) 78% 100%);
+  clip-path:polygon(50% 2%,94% 26%,94% 74%,50% 98%,6% 74%,6% 26%);
+  opacity:.72;
+}
+
+body.on-home .wd{
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 7%,transparent),
+    0 calc(var(--p,0) * 20px) calc(var(--p,0) * 40px) calc(var(--p,0) * -36px) rgba(0,0,0,.8);
+}
+body.on-home .wd:hover{
+  box-shadow:0 20px 42px -26px color-mix(in srgb,var(--a1) 70%,transparent);
+}
+
+body.on-home.home-scrolled .topbar{
+  background:color-mix(in srgb,var(--bg-2) 84%,transparent);
+  backdrop-filter:blur(18px) saturate(170%);
+  -webkit-backdrop-filter:blur(18px) saturate(170%);
+  border-bottom-color:var(--line);
+}
+html[data-theme="pearl"] body.on-home.home-scrolled .topbar{background:rgba(247,248,250,.92)}
+
+@media (max-width:760px){
+  .wd-home{padding:var(--s4,16px) var(--s3,12px) calc(84px + env(safe-area-inset-bottom,0px));gap:var(--s4,16px)}
+  .wd-grid{gap:var(--s2,8px)}
+  .wd{padding:var(--s3,12px);border-radius:var(--r-md,14px)}
+  .wd-hero{grid-template-columns:minmax(0,1fr);gap:var(--s4,16px);min-height:0;padding:0}
+  .wd-hero-visual{order:-1;height:190px}
+}
+@media (max-width:520px){
+  .wd-hero-visual{height:160px}
+  .wd-hero .wd-hello{font-size:clamp(28px,8.4vw,34px)}
+}
+
+html[data-motion="reduced"] .wd-hero-copy,
+html[data-motion="reduced"] .wd-hero-visual{transform:none!important}
+
+@media (prefers-reduced-transparency:reduce){
+  body.on-home.home-scrolled .topbar{background:var(--bg-2)}
+}
+@media (prefers-contrast:more){
+  .wd,.wd-hero-visual{border-color:var(--line-2)}
+}

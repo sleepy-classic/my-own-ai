@@ -478,10 +478,37 @@
     document.body.classList.add('on-home');
     var state = layout();
     var wrap = el('div', 'wd-home');
-    var head = el('header', 'wd-greet');
-    head.appendChild(el('h1', 'wd-hello', greetingLine()));
-    head.appendChild(el('p', 'wd-hello-sub', 'Your home. Arrange it, hide what you do not use, add what helps.'));
-    wrap.appendChild(head);
+
+    var hero = el('section', 'wd-hero');
+    var copy = el('div', 'wd-hero-copy');
+    copy.appendChild(el('p', 'wd-hero-kicker', 'YOUR WORKSPACE'));
+    copy.appendChild(el('h1', 'wd-hello', greetingLine()));
+    copy.appendChild(el('p', 'wd-hello-sub', 'Turn an idea into something real. Classic writes the files, runs them and keeps the work here.'));
+    var acts = el('div', 'wd-hero-actions');
+    var start = el('button', 'btn wd-hero-start', 'Start a chat');
+    start.type = 'button';
+    start.onclick = function () {
+      if (!C.UI) return;
+      C.UI.showView('chat');
+      setTimeout(function () { var i = C.$('#in'); if (i) i.focus(); }, 120);
+    };
+    var studio = el('button', 'btn ghost wd-hero-studio', 'Open Studio');
+    studio.type = 'button';
+    studio.onclick = function () { if (C.UI) C.UI.showView('build'); };
+    acts.appendChild(start);
+    acts.appendChild(studio);
+    copy.appendChild(acts);
+
+    var visual = el('div', 'wd-hero-visual');
+    var canvas = el('canvas', 'wd-hero-canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    var fallback = el('div', 'wd-hero-fallback hide');
+    fallback.setAttribute('aria-hidden', 'true');
+    visual.appendChild(canvas);
+    visual.appendChild(fallback);
+    hero.appendChild(copy);
+    hero.appendChild(visual);
+    wrap.appendChild(hero);
 
     var grid = el('div', 'wd-grid');
     state.order.forEach(function (id) {
@@ -504,6 +531,7 @@
     wrap.appendChild(bar);
 
     host.appendChild(wrap);
+    if (C.Hero) C.Hero.mount(host, wrap.querySelector('.wd-hero-canvas'), wrap.querySelector('.wd-hero-fallback'));
     if (clockTick) clockTick(new Date());
     startTimer(host);
   }

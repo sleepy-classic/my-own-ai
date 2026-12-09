@@ -237,6 +237,7 @@
 
     var text = '';
     var blocks = [];
+    var usage = { input: 0, output: 0 };
 
     var onData = function (payload) {
       if (payload === '[DONE]') return;
@@ -244,6 +245,10 @@
       try { ev = JSON.parse(payload); } catch (e) { return; }
       if (ev.type === 'error') {
         throw new Error(ev.error && ev.error.message ? ev.error.message : 'The model returned an error.');
+      }
+      if (ev.type === 'message_start' && ev.message && ev.message.usage) {
+        usage.input = Number(ev.message.usage.input_tokens) || 0;
+        usage.output = Number(ev.message.usage.output_tokens) || 0;
       }
       if (ev.type === 'content_block_start') {
         var cb = ev.content_block || {};
@@ -263,6 +268,10 @@
         }
       } else if (ev.type === 'message_delta') {
         if (ev.delta && ev.delta.stop_reason) o.stopReason = ev.delta.stop_reason;
+        if (ev.usage) {
+          if (ev.usage.input_tokens) usage.input = Number(ev.usage.input_tokens) || usage.input;
+          if (ev.usage.output_tokens) usage.output = Number(ev.usage.output_tokens) || usage.output;
+        }
       }
     };
 
@@ -285,7 +294,7 @@
       try { input = b.json ? JSON.parse(b.json) : {}; } catch (e) { input = { _raw: b.json }; }
       calls.push({ id: b.id, name: b.name, input: input });
     });
-    return { text: text, calls: calls };
+    return { text: text, calls: calls, usage: usage };
   }
 
 
@@ -413,11 +422,18 @@
     var text = '';
     var calls = [];
     var googleParts = [];
+    var usage = null;
     var onData = function (payload) {
       if (payload === '[DONE]') return;
       var ev;
       try { ev = JSON.parse(payload); } catch (e) { return; }
       if (ev.error) throw new Error(ev.error.message || 'Google Gemini returned an error.');
+      if (ev.usageMetadata) {
+        usage = {
+          input: Number(ev.usageMetadata.promptTokenCount) || 0,
+          output: Number(ev.usageMetadata.candidatesTokenCount) || 0
+        };
+      }
       var parts = ev.candidates && ev.candidates[0] && ev.candidates[0].content && ev.candidates[0].content.parts || [];
       parts.forEach(function (part) {
         if (typeof part.text === 'string') {
@@ -470,7 +486,7 @@
       body: JSON.stringify(body),
       signal: o.signal
     }, onData, o.onStatus);
-    return { text: text, calls: calls, googleParts: googleParts };
+    return { text: text, calls: calls, googleParts: googleParts, usage: usage };
   }
 
   function waitForRetry(ms, signal) {
@@ -547,6 +563,11 @@
       messages: toOpenAI(turns, system),
       stream: true
     };
+    // Ask for the real token counts on the final chunk. Not every compatible
+    // endpoint supports this field, so it is limited to the known providers.
+    if (['openai', 'deepseek', 'groq', 'openrouter'].indexOf(cfg.provider) >= 0) {
+      body.stream_options = { include_usage: true };
+    }
     if (o.tools && o.tools.length && !keyless) {
       body.tools = o.tools.map(function (t) {
         return { type: 'function', function: { name: t.name, description: t.desc, parameters: t.schema } };
@@ -556,12 +577,16 @@
 
     var text = '';
     var acc = {};
+    var usage = null;
 
     var onData = function (payload) {
       if (payload === '[DONE]') return;
       var ev;
       try { ev = JSON.parse(payload); } catch (e) { return; }
       if (ev.error) throw new Error(ev.error.message || 'The model returned an error.');
+      if (ev.usage) {
+        usage = { input: Number(ev.usage.prompt_tokens) || 0, output: Number(ev.usage.completion_tokens) || 0 };
+      }
       var ch = ev.choices && ev.choices[0];
       if (!ch) return;
       var d = ch.delta || {};
@@ -626,7 +651,7 @@
       try { input = a.args ? JSON.parse(a.args) : {}; } catch (e) { input = { _raw: a.args }; }
       calls.push({ id: a.id || ('call_' + k), name: a.name, input: input });
     });
-    return { text: text, calls: calls };
+    return { text: text, calls: calls, usage: usage };
   }
 
   /* Pollinations Pay: OAuth + PKCE. The short-lived user key stays in sessionStorage,
@@ -768,12 +793,25 @@
     return { connected: connected, disconnect: disconnect, authorize: authorize, handleRedirect: handleRedirect };
   })();
 
+  /* ---------- On this device ---------- */
+  async function runLocal(o) {
+    if (!C.Local) throw new Error('The local model is not loaded. Reopen Classic and try again.');
+    return C.Local.generate({
+      system: o.system,
+      turns: o.turns,
+      signal: o.signal,
+      onText: o.onText,
+      onStatus: o.onStatus
+    });
+  }
+
   C.Providers = {
     run: function (o) {
       var p = (o.cfg || C.state.cfg).provider;
       if (p === 'instant' && !C.Pollinations.connected()) {
         return Promise.reject(new Error('Connect Pollinations in Setup before sending a request. Review its spending limit before approving access.'));
       }
+      if (p === 'local') return runLocal(o);
       return p === 'anthropic' ? runAnthropic(o) : (p === 'google' ? runGoogle(o) : runOpenAI(o));
     }
   };

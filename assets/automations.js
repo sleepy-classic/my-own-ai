@@ -217,6 +217,15 @@
     x.onclick = C.UI.closeSheet;
     head.appendChild(x);
     sheet.appendChild(head);
+    var plain = el('div', 'sact');
+    var toReminders = el('button', 'btn ghost sm', 'Plain-word reminders');
+    toReminders.type = 'button';
+    toReminders.onclick = function () {
+      C.UI.closeSheet();
+      if (C.Reminders) C.Reminders.open({ focus: true });
+    };
+    plain.appendChild(toReminders);
+    sheet.appendChild(plain);
     var body = el('div');
     body.id = 'automationBody';
     sheet.appendChild(body);
