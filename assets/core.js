@@ -91,16 +91,16 @@ window.C = window.C || {};
 
   /* ---------- themes: black and grey first, then colour ---------- */
   C.THEMES = [
-    { id: 'graphite', name: 'Obsidian', note: 'black and grey · default', swatch: ['#050506', '#a1a1aa'] },
-    { id: 'midnight', name: 'Midnight', note: 'deep blue', swatch: ['#030713', '#3b82f6'] },
-    { id: 'crimson', name: 'Crimson', note: 'red', swatch: ['#070203', '#ef4444'] },
-    { id: 'ember', name: 'Ember', note: 'orange', swatch: ['#080402', '#f97316'] },
-    { id: 'solar', name: 'Solar', note: 'yellow', swatch: ['#070600', '#facc15'] },
-    { id: 'emerald', name: 'Emerald', note: 'green', swatch: ['#020705', '#10b981'] },
-    { id: 'glacier', name: 'Glacier', note: 'cyan ice', swatch: ['#020608', '#22d3ee'] },
-    { id: 'amethyst', name: 'Amethyst', note: 'purple', swatch: ['#060309', '#a855f7'] },
-    { id: 'sakura', name: 'Sakura', note: 'pink', swatch: ['#070306', '#ec4899'] },
-    { id: 'pearl', name: 'Pearl', note: 'white, light mode', swatch: ['#e8eaee', '#18181b'] }
+    { id: 'graphite', name: 'Obsidian', note: 'deep ink and mint · default', swatch: ['#05070b', '#5ff4cf'] },
+    { id: 'midnight', name: 'Midnight', note: 'deep blue', swatch: ['#05070b', '#7aa2ff'] },
+    { id: 'crimson', name: 'Crimson', note: 'red', swatch: ['#05070b', '#ff8095'] },
+    { id: 'ember', name: 'Ember', note: 'orange', swatch: ['#05070b', '#ffa66b'] },
+    { id: 'solar', name: 'Solar', note: 'yellow', swatch: ['#05070b', '#ffd76a'] },
+    { id: 'emerald', name: 'Emerald', note: 'green', swatch: ['#05070b', '#5fe39a'] },
+    { id: 'glacier', name: 'Glacier', note: 'cyan ice', swatch: ['#05070b', '#6be8ff'] },
+    { id: 'amethyst', name: 'Amethyst', note: 'purple', swatch: ['#05070b', '#b79cff'] },
+    { id: 'sakura', name: 'Sakura', note: 'pink', swatch: ['#05070b', '#ff9ecb'] },
+    { id: 'pearl', name: 'Pearl', note: 'white, light mode', swatch: ['#eef1f5', '#0f7c66'] }
   ];
   /* ---------- motion preference: phone setting plus an in-app override ---------- */
   C.Motion = (function () {

@@ -470,77 +470,54 @@
 
   var clockTick = null;
 
-  function renderHome(host) {
+  function mountGrid(host) {
     if (!host) return;
     host.textContent = '';
     zoneTimers = [];
     clockTick = null;
-    document.body.classList.add('on-home');
     var state = layout();
-    var wrap = el('div', 'wd-home');
-
-    var hero = el('section', 'wd-hero');
-    var copy = el('div', 'wd-hero-copy');
-    copy.appendChild(el('p', 'wd-hero-kicker', 'YOUR WORKSPACE'));
-    copy.appendChild(el('h1', 'wd-hello', greetingLine()));
-    copy.appendChild(el('p', 'wd-hello-sub', 'Turn an idea into something real. Classic writes the files, runs them and keeps the work here.'));
-    var acts = el('div', 'wd-hero-actions');
-    var start = el('button', 'btn wd-hero-start', 'Start a chat');
-    start.type = 'button';
-    start.onclick = function () {
-      if (!C.UI) return;
-      C.UI.showView('chat');
-      setTimeout(function () { var i = C.$('#in'); if (i) i.focus(); }, 120);
-    };
-    var studio = el('button', 'btn ghost wd-hero-studio', 'Open Studio');
-    studio.type = 'button';
-    studio.onclick = function () { if (C.UI) C.UI.showView('build'); };
-    acts.appendChild(start);
-    acts.appendChild(studio);
-    copy.appendChild(acts);
-
-    var visual = el('div', 'wd-hero-visual');
-    var canvas = el('canvas', 'wd-hero-canvas');
-    canvas.setAttribute('aria-hidden', 'true');
-    var fallback = el('div', 'wd-hero-fallback hide');
-    fallback.setAttribute('aria-hidden', 'true');
-    visual.appendChild(canvas);
-    visual.appendChild(fallback);
-    hero.appendChild(copy);
-    hero.appendChild(visual);
-    wrap.appendChild(hero);
-
     var grid = el('div', 'wd-grid');
     state.order.forEach(function (id) {
+      if (!BODIES[id]) return;
       var made = BODIES[id]();
-      if (made && made.tick) clockTick = made.tick;
-      var body = made && made.node ? made.node : made;
+      if (!made) return;
+      if (made.tick) clockTick = made.tick;
+      var body = made.node ? made.node : made;
       grid.appendChild(tile(id, state, body));
     });
-    wrap.appendChild(grid);
-
+    if (!grid.children.length) {
+      host.appendChild(el('p', 'home-empty', 'No widgets yet. Add one to see it here.'));
+    } else {
+      host.appendChild(grid);
+    }
     var bar = el('div', 'wd-bar');
     var add = el('button', 'chip wd-add', 'Add widget');
     add.type = 'button';
     add.onclick = function () { openPicker(state); };
     var reset = el('button', 'chip', 'Reset layout');
     reset.type = 'button';
-    reset.onclick = function () { C.save(KEY, null); renderHome(host); };
+    reset.onclick = function () { C.save(KEY, null); mountGrid(host); };
     bar.appendChild(add);
     bar.appendChild(reset);
-    wrap.appendChild(bar);
-
-    host.appendChild(wrap);
-    if (C.Hero) C.Hero.mount(host, wrap.querySelector('.wd-hero-canvas'), wrap.querySelector('.wd-hero-fallback'));
-    if (clockTick) clockTick(new Date());
+    host.appendChild(bar);
     startTimer(host);
+  }
+
+  /* The home composition lives in shell.js. This keeps the widget grid and its
+     picker as the live "Today" band on that screen. */
+  function renderHome(host) {
+    if (C.Shell && C.Shell.renderHome && C.Shell.renderHome !== renderHome) {
+      C.Shell.renderHome(host);
+      return;
+    }
+    mountGrid(host);
   }
 
   var timer = null;
   function startTimer(host) {
     if (timer) clearInterval(timer);
     timer = setInterval(function () {
-      if (!host.isConnected || !document.querySelector('.wd-home')) { clearInterval(timer); timer = null; return; }
+      if (!host.isConnected) { clearInterval(timer); timer = null; return; }
       var n = new Date();
       if (clockTick) clockTick(n);
       zoneTimers.forEach(function (f) { f(); });
@@ -569,14 +546,12 @@
           else state.order.push(id);
           saveLayout(state);
           C.UI.closeSheet();
-          renderHome(C.$('#homeDashboard'));
+          if (C.Shell) C.Shell.renderHome(C.$('#homeDashboard')); else mountGrid(C.$('#homeDashboard'));
         };
         sheet.appendChild(row);
       });
     });
   }
 
-  C.Widgets = { renderHome: renderHome, catalog: CATALOG };
-  C.Shell = C.Shell || {};
-  C.Shell.renderHome = renderHome;
+  C.Widgets = { renderHome: renderHome, mount: mountGrid, openPicker: function (state) { return openPicker(state || layout()); }, catalog: CATALOG };
 })(window.C);

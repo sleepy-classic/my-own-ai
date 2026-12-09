@@ -2,7 +2,7 @@
    Bump CACHE_VERSION whenever a shell file changes. An installed app keeps the
    old shell until the version changes. */
 var CACHE_PREFIX = 'classic-shell-';
-var CACHE_VERSION = '2026-12-12-11';
+var CACHE_VERSION = '2026-12-09-lumen-2';
 var RUNTIME_CACHE = 'classic-runtime-v1';
 var RUNTIME_ORIGIN = 'https://cdn.jsdelivr.net';
 var CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
@@ -16,7 +16,9 @@ var SHELL = [
   'apple-touch-icon.png',
   'assets/icon.svg',
   'assets/classic.css',
-  'assets/widgets.css',
+  'assets/views.css',
+  'assets/sheets.css',
+  'assets/lumen.js',
   'assets/core.js',
   'assets/notify.js',
   'assets/offline.js',
@@ -48,7 +50,6 @@ var SHELL = [
   'assets/tools.js',
   'assets/workspace.js',
   'assets/home.js',
-  'assets/hero.js',
   'assets/stage4.js',
   'assets/app.js',
   'assets/shell.js',

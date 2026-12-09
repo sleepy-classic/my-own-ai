@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Classic — one AI that builds</title>
 <meta name="description" content="Classic is one AI that builds websites, games, Discord bots and anything else. It writes real files, runs them in a live preview, and connects to real tools.">
-<meta name="theme-color" content="#050506">
+<meta name="theme-color" content="#05070b">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,8 +15,9 @@
 <meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261212-stage13-3">
-<link rel="stylesheet" href="assets/widgets.css?v=20261209-design-hero-9">
+<link rel="stylesheet" href="assets/classic.css?v=20261209-lumen-1">
+<link rel="stylesheet" href="assets/views.css?v=20261209-lumen-1">
+<link rel="stylesheet" href="assets/sheets.css?v=20261209-lumen-1">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -37,77 +38,37 @@
   </div>
 </div>
 
-<div class="stars" aria-hidden="true">
-  <span class="st st1"></span><span class="st st2"></span><span class="st st3"></span>
-  <span class="glow g1"></span><span class="glow g2"></span>
-</div>
-<div class="aurora" aria-hidden="true">
-  <span class="orb-bg b1"></span>
-  <span class="orb-bg b2"></span>
-  <span class="orb-bg b3"></span>
-</div>
-<div class="gridlines" aria-hidden="true"></div>
+<div class="ambient" aria-hidden="true"><span class="ambient-grain"></span></div>
 
 <div class="app" id="app">
 
-  <aside class="rail">
-    <div class="logo" title="Classic" aria-hidden="true"><i></i></div>
-    <nav class="nav" id="nav">
-      <button class="railbtn on" data-view="menu" title="Command Centre" aria-label="Command Centre">
-        <span class="ic" data-ic="grid"></span><span class="rl">Home</span>
+  <header class="bar" id="appBar">
+    <button class="bar-brand" id="orb" title="Home" aria-label="Classic home">
+      <span class="brand-mark"><img src="favicon.png" alt=""></span>
+      <span class="brand-word">Classic</span>
+      <span class="bar-sub mono" id="tbSub">local session</span>
+    </button>
+    <button class="bar-jump" id="palBtn" type="button" title="Search, jump or ask (Ctrl K)" aria-label="Search, jump or ask">
+      <span class="ic" data-ic="search"></span>
+      <span>Search or jump…</span>
+      <kbd>⌘K</kbd>
+    </button>
+    <div class="bar-right">
+      <button class="chip mono" id="modelChip" title="Model">model</button>
+      <button class="iconbtn" id="previewBtn" title="Preview the build" aria-label="Preview the build">
+        <span class="ic" data-ic="play"></span>
       </button>
-      <button class="railbtn" data-view="chat" title="Chat">
-        <span class="ic" data-ic="chat"></span><span class="rl">Chat</span>
+      <button class="iconbtn" id="threadsBtn" title="Chats" aria-label="Chats">
+        <span class="ic" data-ic="list"></span>
       </button>
-      <button class="railbtn" data-view="shortcuts" title="Personal shortcuts">
-        <span class="ic" data-ic="spark"></span><span class="rl">Shortcuts</span>
+      <button class="iconbtn" id="newChatBtn" title="New chat" aria-label="New chat">
+        <span class="ic" data-ic="plus"></span>
       </button>
-      <button class="railbtn" data-view="workflows" title="Workflow Library">
-        <span class="ic" data-ic="search"></span><span class="rl">Workflows</span>
-      </button>
-      <button class="railbtn" data-view="projects" title="Project Library">
-        <span class="ic" data-ic="box"></span><span class="rl">Projects</span>
-      </button>
-      <button class="railbtn" data-view="build" title="Studio">
-        <span class="ic" data-ic="code"></span><span class="rl">Studio</span>
-        <b class="dot hide" id="buildDot"></b>
-      </button>
-      <button class="railbtn" data-view="settings" title="Settings" aria-label="Settings">
-        <span class="ic" data-ic="gear"></span><span class="rl">Settings</span>
-      </button>
-    </nav>
-  </aside>
+      <button class="chip account-chip" id="accountBtn" type="button">Sign in</button>
+    </div>
+  </header>
 
-  <main>
-
-    <header class="topbar">
-      <div class="tb-l">
-        <button class="appmark" id="orb" title="Home" aria-label="Home">
-          <img src="favicon.png" alt="">
-        </button>
-        <div class="tb-txt">
-          <div class="tk mono">CLASSIC</div>
-          <div class="ts mono" id="tbSub">private · adaptive workspace</div>
-        </div>
-      </div>
-      <div class="tb-r">
-        <div class="session-mark mono" aria-label="Private browser workspace"><span></span> LOCAL SESSION</div>
-        <button class="chip mono" id="modelChip" title="Model">model</button>
-        <button class="chip mono account-chip" id="accountBtn" type="button">Sign in</button>
-        <button class="iconbtn" id="newChatBtn" title="New chat">
-          <span class="ic" data-ic="plus"></span>
-        </button>
-        <button class="iconbtn" id="threadsBtn" title="Chats">
-          <span class="ic" data-ic="list"></span>
-        </button>
-        <button class="iconbtn" id="previewBtn" title="Preview the build">
-          <span class="ic" data-ic="play"></span>
-        </button>
-        <button class="iconbtn" id="palBtn" title="Command palette (Ctrl K)">
-          <span class="ic" data-ic="search"></span>
-        </button>
-      </div>
-    </header>
+  <main class="stagewrap">
 
     <!-- MENU / COMMAND CENTRE -->
     <section class="view" id="v-menu" aria-label="Menu">
@@ -317,6 +278,146 @@
     </section>
 
   </main>
+
+  <nav class="dock" id="dock" aria-label="Main navigation">
+    <span class="dock-lens" id="dockLens" aria-hidden="true"></span>
+    <button class="railbtn dockbtn on" data-view="menu" title="Home" aria-label="Home">
+      <span class="ic" data-ic="grid"></span><span class="dl">Home</span>
+    </button>
+    <button class="railbtn dockbtn" data-view="chat" title="Chat" aria-label="Chat">
+      <span class="ic" data-ic="chat"></span><span class="dl">Chat</span>
+    </button>
+    <button class="railbtn dockbtn" data-view="build" title="Studio" aria-label="Studio">
+      <span class="ic" data-ic="code"></span><span class="dl">Studio</span><b class="dot hide" id="buildDot"></b>
+    </button>
+    <button class="railbtn dockbtn" data-view="workflows" title="Library" aria-label="Library">
+      <span class="ic" data-ic="box"></span><span class="dl">Library</span>
+    </button>
+    <button class="dockbtn" id="moreBtn" type="button" aria-haspopup="dialog" aria-expanded="false" title="More" aria-label="More">
+      <span class="ic" data-ic="list"></span><span class="dl">More</span>
+    </button>
+  </nav>
+</div>
+
+<div class="modal menu-modal hide" id="menuSheet" role="dialog" aria-modal="true" aria-labelledby="menuSheetTitle">
+  <div class="menu-panel">
+    <header class="menu-head">
+      <p class="home-kicker">Classic</p>
+      <h2 id="menuSheetTitle">Everything, one tap away.</h2>
+      <button class="iconbtn" id="menuClose" type="button" aria-label="Close menu">
+        <span class="ic" data-ic="x"></span>
+      </button>
+    </header>
+    <div class="menu-groups">
+      <div class="menu-group">
+        <p class="menu-group-title">Workspace</p>
+        <button class="menu-link" type="button" data-view="chat">
+          <span class="ml-ic" data-ic="chat"></span>
+          <span class="ml-copy"><b>Chat</b><small>Talk, build and run tools</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-view="build">
+          <span class="ml-ic" data-ic="code"></span>
+          <span class="ml-copy"><b>Studio</b><small>Files and the live preview</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-view="workflows">
+          <span class="ml-ic" data-ic="search"></span>
+          <span class="ml-copy"><b>Workflow library</b><small>100 ready-to-launch actions</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-view="projects">
+          <span class="ml-ic" data-ic="box"></span>
+          <span class="ml-copy"><b>Projects</b><small>Chats and files kept together</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-view="shortcuts">
+          <span class="ml-ic" data-ic="spark"></span>
+          <span class="ml-copy"><b>Shortcuts</b><small>Your own saved launchers</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-view="conn">
+          <span class="ml-ic" data-ic="plug"></span>
+          <span class="ml-copy"><b>Connectors</b><small>Tools and MCP servers</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-view="mem">
+          <span class="ml-ic" data-ic="brain"></span>
+          <span class="ml-copy"><b>Mind &amp; memory</b><small>What Classic remembers</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-view="guide">
+          <span class="ml-ic" data-ic="file"></span>
+          <span class="ml-copy"><b>Guides</b><small>Connect a model in three steps</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-view="settings">
+          <span class="ml-ic" data-ic="gear"></span>
+          <span class="ml-copy"><b>Settings</b><small>Look, motion, models and privacy</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+      </div>
+      <div class="menu-group">
+        <p class="menu-group-title">Tools</p>
+        <button class="menu-link" type="button" data-open="arena">
+          <span class="ml-ic" data-ic="grid"></span>
+          <span class="ml-copy"><b>Model arena</b><small>Two models answer one prompt</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-open="skills">
+          <span class="ml-ic" data-ic="spark"></span>
+          <span class="ml-copy"><b>Skills</b><small>Ready-made expert prompts</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-open="rooms">
+          <span class="ml-ic" data-ic="chat"></span>
+          <span class="ml-copy"><b>Rooms</b><small>Private groups of five</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-open="schedules">
+          <span class="ml-ic" data-ic="refresh"></span>
+          <span class="ml-copy"><b>Schedules</b><small>Recurring tasks in plain words</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-open="reminders">
+          <span class="ml-ic" data-ic="bell"></span>
+          <span class="ml-copy"><b>Reminders</b><small>One task, one time</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-open="recap">
+          <span class="ml-ic" data-ic="list"></span>
+          <span class="ml-copy"><b>Weekly recap</b><small>Your last seven days</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-open="library">
+          <span class="ml-ic" data-ic="file"></span>
+          <span class="ml-copy"><b>Document library</b><small>PDFs, links and notes</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-open="templates">
+          <span class="ml-ic" data-ic="box"></span>
+          <span class="ml-copy"><b>Starter templates</b><small>Six small working projects</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-open="charts">
+          <span class="ml-ic" data-ic="grid"></span>
+          <span class="ml-copy"><b>Usage</b><small>Messages, tools and cost</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-open="trust">
+          <span class="ml-ic" data-ic="key"></span>
+          <span class="ml-copy"><b>Trust log</b><small>Every request that left the browser</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+        <button class="menu-link" type="button" data-open="demo">
+          <span class="ml-ic" data-ic="play"></span>
+          <span class="ml-copy"><b>Capped demo</b><small>Try one prompt on a hosted model</small></span>
+          <span class="ml-arrow">›</span>
+        </button>
+      </div>
+    </div>
+    <footer class="menu-foot"><span>Classic</span><span>Saved on this device</span></footer>
+  </div>
 </div>
 
 <div class="auth-gate checking" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
@@ -416,7 +517,6 @@
 <script src="assets/tools.js?v=20261209-shared-brain-1"></script>
 <script src="assets/workspace.js?v=20261206-studio-vault-3"></script>
 <script src="assets/home.js?v=20261206-command-center-1"></script>
-<script src="assets/hero.js?v=20261209-design-hero-6"></script>
 <script src="assets/stage4.js?v=20261209-stage4-4"></script>
 <script src="assets/app.js?v=20261212-stage13-1"></script>
 <script src="assets/shell.js?v=20261208-automations-1"></script>
@@ -437,6 +537,7 @@
 <script src="assets/charts.js?v=20261212-stage13-3"></script>
 <script src="assets/tour.js?v=20261212-stage13-5"></script>
 <script src="assets/automations.js?v=20261208-automations-1"></script>
+<script src="assets/lumen.js?v=20261209-lumen-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
 <script src="assets/auth.js?v=20261210-background-1"></script>
 <script src="assets/background.js?v=20261208-completion-notify-2"></script>

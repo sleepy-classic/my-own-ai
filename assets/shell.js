@@ -621,186 +621,285 @@
     host.appendChild(section);
   }
 
+  /* ---------- the home screen ---------- */
+  function homeTile(icon, title, note, onClick) {
+    var b = el('button', 'launch');
+    b.type = 'button';
+    var ic = el('span', 'launch-ic');
+    ic.innerHTML = C.iconHTML(icon);
+    b.appendChild(ic);
+    b.appendChild(el('b', null, title));
+    b.appendChild(el('small', null, note));
+    var arrow = el('span', 'lk-arrow');
+    arrow.innerHTML = C.iconHTML('arrow');
+    b.appendChild(arrow);
+    b.onclick = onClick;
+    return b;
+  }
+
+  function homeRow(t, isProject) {
+    var row = el('div', 'home-row');
+    var open = el('button', 'home-row-open');
+    open.type = 'button';
+    open.appendChild(el('span', 'hr-mark', isProject ? 'P' : 'C'));
+    var body = el('span', 'hr-body');
+    body.appendChild(el('span', 'hr-title', isProject ? t.name : (t.title || 'New chat')));
+    body.appendChild(el('span', 'hr-sub',
+      isProject
+        ? t.threads + (t.threads === 1 ? ' chat' : ' chats') + ' · ' + t.lastTitle
+        : (t.project || 'Personal') + ' · ' + ago(t.updated || Date.now())));
+    open.appendChild(body);
+    open.onclick = function () {
+      if (isProject) { if (t.lastId) switchTo(t.lastId); }
+      else switchTo(t.id);
+    };
+    row.appendChild(open);
+    if (!isProject) {
+      var acts = el('div', 'home-row-acts');
+      var rename = el('button', 'iconbtn xs');
+      rename.type = 'button';
+      rename.innerHTML = C.iconHTML('save');
+      rename.title = 'Rename chat';
+      rename.setAttribute('aria-label', 'Rename chat');
+      rename.onclick = function (e) {
+        e.stopPropagation();
+        var name = prompt('Rename this chat', t.title);
+        if (name && name.trim()) renameThread(t.id, name.trim());
+      };
+      acts.appendChild(rename);
+      var del = el('button', 'iconbtn xs');
+      del.type = 'button';
+      del.innerHTML = C.iconHTML('trash');
+      del.title = 'Delete chat';
+      del.setAttribute('aria-label', 'Delete chat');
+      del.onclick = function (e) {
+        e.stopPropagation();
+        if (confirm('Delete "' + t.title + '"?')) removeThread(t.id);
+      };
+      acts.appendChild(del);
+      row.appendChild(acts);
+    }
+    return row;
+  }
+
+  function openWorkflowLibrary() {
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(el('h3', null, 'Workflow library'));
+    sheet.appendChild(el('p', 'sd', '100 practical launchers for creating, researching, building and learning. Tap one to start.'));
+    renderMenuCommands(sheet);
+  }
+
   function renderHome(host) {
     atHome = true;
     document.body.classList.add('on-home');
     host.textContent = '';
-    var ambient = el('div', 'menu-ambient');
-    ambient.setAttribute('aria-hidden', 'true');
-    for (var sparkle = 0; sparkle < 14; sparkle++) {
-      var star = el('i', 'menu-star');
-      star.style.setProperty('--star-x', ((sparkle * 37 + 11) % 97) + '%');
-      star.style.setProperty('--star-y', ((sparkle * 53 + 7) % 91) + '%');
-      star.style.setProperty('--star-delay', ((sparkle % 7) * -0.8) + 's');
-      ambient.appendChild(star);
-    }
-    host.appendChild(ambient);
-    var g = greeting();
-    var wrap = el('div', 'hx-home menu-home-content');
 
-    var hero = el('div', 'hx-hero menu-hero');
-    hero.appendChild(greetingNode(g.a));
-    hero.appendChild(el('p', 'hx-sub-line', g.b));
-    var heroOrb = el('div', 'menu-hero-orb');
-    heroOrb.setAttribute('aria-hidden', 'true');
-    heroOrb.appendChild(el('div', 'menu-orb-ring menu-orb-ring-outer'));
-    heroOrb.appendChild(el('div', 'menu-orb-ring menu-orb-ring-inner'));
-    heroOrb.appendChild(el('div', 'menu-orb-core'));
-    hero.appendChild(heroOrb);
+    var g = greeting();
+    var wrap = el('div', 'home');
+    wrap.setAttribute('data-home', '1');
+
+    /* hero */
+    var hero = el('section', 'home-hero');
+    hero.appendChild(el('p', 'home-kicker', 'YOUR WORKSPACE'));
+
+    var h1 = el('h1', 'home-title');
+    h1.setAttribute('data-reveal', 'words');
+    var words = String(g.a || 'Hello').trim().split(/\s+/);
+    words.forEach(function (word, i) {
+      var s = el('span', 'word', word);
+      s.style.setProperty('--i', i);
+      h1.appendChild(s);
+      if (i < words.length - 1) h1.appendChild(document.createTextNode(' '));
+    });
+    hero.appendChild(h1);
+
+    var lede = el('p', 'home-lede', 'One workspace for building, research and writing. Ask for a website, a game or a bot — Classic writes the files and runs them here.');
+    lede.setAttribute('data-reveal', 'blur');
+    hero.appendChild(lede);
+
+    var actions = el('div', 'home-actions');
+    var startChat = el('button', 'btn primary magnet', 'Start a chat');
+    startChat.type = 'button';
+    startChat.onclick = function () { newThread(S.proj || ''); };
+    actions.appendChild(startChat);
+    var studio = el('button', 'btn ghost', 'Open studio');
+    studio.type = 'button';
+    studio.onclick = function () { C.UI.showView('build'); };
+    actions.appendChild(studio);
+    var workflows = el('button', 'btn ghost', 'Workflows');
+    workflows.type = 'button';
+    workflows.onclick = function () { C.UI.showView('workflows'); };
+    actions.appendChild(workflows);
+    hero.appendChild(actions);
+
+    var visual = el('div', 'hero-visual');
+    visual.setAttribute('aria-hidden', 'true');
+    visual.appendChild(el('span', 'hv-ring b'));
+    visual.appendChild(el('span', 'hv-ring a'));
+    visual.appendChild(el('span', 'hv-core'));
+    hero.appendChild(visual);
+
+    var provider = C.PROVIDERS[S.cfg.provider] || {};
+    var status = el('div', 'home-status');
+    var modelLine = el('span');
+    modelLine.appendChild(el('i', 'dot pulse'));
+    modelLine.appendChild(el('b', null, C.modelName(S.cfg)));
+    status.appendChild(modelLine);
+    status.appendChild(el('span', null, provider.label || 'Local workspace'));
+    status.appendChild(el('span', null, C.load('seen_at', 0) ? 'saved on this device' : 'private session'));
+    hero.appendChild(status);
     wrap.appendChild(hero);
 
-    var continuation = continueCard();
-    if (continuation) wrap.appendChild(continuation);
+    /* continue */
+    var latest = list().slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); })
+      .filter(function (t) { return (t.turns || []).length; })[0];
+    if (latest) {
+      var card = el('button', 'home-continue');
+      card.type = 'button';
+      var copy = el('span');
+      copy.appendChild(el('span', 'hc-kicker', latest.project ? 'WORK ON YOUR PROJECT' : 'PICK UP WHERE YOU LEFT OFF'));
+      copy.appendChild(el('span', 'hc-title', latest.project || latest.title));
+      copy.appendChild(el('span', 'hc-sub', latest.title + ' · ' + ago(latest.updated)));
+      card.appendChild(copy);
+      var arrow = el('span', 'hc-arrow');
+      arrow.innerHTML = C.iconHTML('arrow');
+      card.appendChild(arrow);
+      card.onclick = function () { switchTo(latest.id); };
+      wrap.appendChild(card);
+    }
 
-    var homeActions = el('div', 'hx-home-actions');
-    var newChat = el('button', 'btn', 'New chat');
-    newChat.type = 'button';
-    newChat.onclick = function () { newThread(''); };
-    var newProject = el('button', 'btn ghost', 'New project');
-    newProject.type = 'button';
-    newProject.onclick = function () {
-      var name = prompt('Name your project');
-      if (name && name.trim()) newThread(name.trim());
+    /* launch */
+    var launch = el('section', 'home-section');
+    var launchHead = el('div', 'home-head');
+    launchHead.appendChild(el('h2', null, 'LAUNCH'));
+    var allWorkflows = el('button', 'linky', 'All 100 workflows');
+    allWorkflows.type = 'button';
+    allWorkflows.onclick = openWorkflowLibrary;
+    launchHead.appendChild(allWorkflows);
+    launch.appendChild(launchHead);
+    var grid = el('div', 'launch-grid');
+    grid.appendChild(homeTile('globe', 'Website', 'A real page, ready to open', function () {
+      launchPrompt('Build a complete, polished, responsive website. Start by understanding the audience and purpose, then create the actual files and a working preview.');
+    }));
+    grid.appendChild(homeTile('game', 'Game', 'Play it right in the preview', function () {
+      launchPrompt('Create a playable browser game with clear controls, a satisfying gameplay loop, scoring, restart and polished feedback.');
+    }));
+    grid.appendChild(homeTile('bot', 'Discord bot', 'Commands, checks and setup', function () {
+      launchPrompt('Build a Discord bot with useful slash commands, safe permission checks, clear setup instructions and a complete project structure.');
+    }));
+    grid.appendChild(homeTile('search', 'Research', 'Compare sources, keep the links', function () {
+      launchPrompt('Research this topic carefully, compare trustworthy sources, separate facts from assumptions and provide useful source links: ');
+    }));
+    grid.appendChild(homeTile('file', 'Write', 'Draft, edit and improve', function () {
+      launchPrompt('Help me write and improve this. Keep the wording natural and clear: ');
+    }));
+    grid.appendChild(homeTile('grid', 'Model arena', 'Two models, one prompt', function () {
+      if (C.Arena) C.Arena.open();
+    }));
+    grid.appendChild(homeTile('refresh', 'Schedules', 'Recurring tasks in plain words', function () {
+      if (C.Schedules) C.Schedules.open();
+    }));
+    grid.appendChild(homeTile('spark', 'Skills', 'Ready-made expert prompts', function () {
+      if (C.Skills) C.Skills.open();
+    }));
+    launch.appendChild(grid);
+    wrap.appendChild(launch);
+
+    /* today: the live widget band, same widgets and picker as before */
+    var today = el('section', 'home-section');
+    var todayHead = el('div', 'home-head');
+    todayHead.appendChild(el('h2', null, 'TODAY'));
+    var custom = el('button', 'linky', 'Customise');
+    custom.type = 'button';
+    custom.onclick = function () {
+      if (C.Widgets && C.Widgets.openPicker) C.Widgets.openPicker();
     };
-    homeActions.appendChild(newChat);
-    homeActions.appendChild(newProject);
-    wrap.appendChild(homeActions);
+    todayHead.appendChild(custom);
+    today.appendChild(todayHead);
+    var widgetHost = el('div', 'home-widgets');
+    today.appendChild(widgetHost);
+    wrap.appendChild(today);
 
-    var live = el('div', 'hx-live');
-    var clockCard = el('div', 'hx-clock');
-    var ring = el('div', 'hx-ring');
-    ring.innerHTML = '<svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="44"/><circle class="prg" cx="50" cy="50" r="44"/></svg>';
-    clockCard.appendChild(ring);
-    var ctext = el('div', 'hx-clock-txt');
-    var hhmm = el('div', 'hx-time', '--:--');
-    var secs = el('span', 'hx-secs', ':--');
-    hhmm.appendChild(secs);
-    ctext.appendChild(el('span', 'hx-kicker', 'LOCAL TIME'));
-    ctext.appendChild(hhmm);
-    var dateLine = el('span', 'hx-sub', '');
-    ctext.appendChild(dateLine);
-    clockCard.appendChild(ctext);
-    live.appendChild(clockCard);
-
-    var dayCard = el('div', 'hx-tile hx-date');
-    dayCard.appendChild(el('span', 'hx-kicker', 'TODAY'));
-    var dayBig = el('b', 'hx-val', '');
-    dayCard.appendChild(dayBig);
-    var daySub = el('span', 'hx-sub', '');
-    dayCard.appendChild(daySub);
-    live.appendChild(dayCard);
-
-    var batteryCard = el('div', 'hx-tile hx-bat');
-    batteryCard.appendChild(el('span', 'hx-kicker', 'THIS DEVICE'));
-    var batVal = el('b', 'hx-val', 'online');
-    batteryCard.appendChild(batVal);
-    var batSub = el('span', 'hx-sub', '');
-    batteryCard.appendChild(batSub);
-    live.appendChild(batteryCard);
-    wrap.appendChild(live);
-
-    function paintClock() {
-      var menuView = C.$('#v-menu');
-      if (!clockCard.isConnected || document.hidden || !menuView || menuView.classList.contains('hide')) { clearInterval(timer); return; }
-      var n = new Date();
-      var pad = function (v) { return v < 10 ? '0' + v : String(v); };
-      hhmm.firstChild.nodeValue = pad(n.getHours()) + ':' + pad(n.getMinutes());
-      secs.textContent = ':' + pad(n.getSeconds());
-      dateLine.textContent = n.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
-      dayBig.textContent = n.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-      daySub.textContent = n.toLocaleDateString(undefined, { weekday: 'long' });
-      var prg = ring.querySelector('.prg');
-      if (prg) prg.style.strokeDashoffset = (276.46 * (1 - n.getSeconds() / 60)).toFixed(2);
-    }
-    var timer = setInterval(paintClock, 1000);
-    setTimeout(paintClock, 30);
-
-    var a = list();
-    var files = Object.keys(S.files || {}).length;
-    var msgs = a.reduce(function (n, t) { return n + (t.turns || []).filter(function (x) { return x.role === 'user'; }).length; }, 0);
-    var grid = el('div', 'hx-grid');
-    grid.appendChild(statTile('MODEL', C.modelName(S.cfg), C.isFree(S.cfg) ? 'free' : 'paid'));
-    grid.appendChild(statTile('CHATS', String(a.length), a.length === 1 ? 'conversation' : 'conversations'));
-    grid.appendChild(statTile('FILES', String(files), files ? 'in your workspace' : 'workspace empty'));
-    grid.appendChild(statTile('MESSAGES', String(msgs), 'all chats'));
-    wrap.appendChild(grid);
-
-    renderMenuCommands(wrap);
-
-    var start = el('div', 'hx-start');
-    [
-      { t: 'Website', p: 'Build me a landing page for a small coffee roastery called Ember. Warm, editorial, no clutter.' },
-      { t: 'Game', p: 'Make me a fast arcade game I can play with one thumb on my phone. Add a combo meter.' },
-      { t: 'Discord bot', p: 'Build a Discord bot for a small gaming server: welcome messages, /roll and /poll.' },
-      { t: 'Research', p: 'Research the best free tools for a solo developer in 2026, with sources.' }
-    ].forEach(function (o) {
-      var b = el('button', 'hx-startbtn', o.t);
-      b.type = 'button';
-      b.onclick = function () {
-        newThread(S.proj || '');
-        var inp = C.$('#in');
-        if (!inp) return;
-        inp.value = o.p;
-        inp.dispatchEvent(new Event('input'));
-        inp.focus();
-      };
-      start.appendChild(b);
-    });
-    wrap.appendChild(start);
-
-    var projectItems = projects();
-    var projectSection = el('div', 'hx-section');
-    projectSection.id = 'menuProjects';
-    var projectHead = el('div', 'hx-sec-head');
-    projectHead.appendChild(el('div', 'hx-kicker', 'YOUR PROJECTS'));
-    var allProjects = el('button', 'hx-more', 'View all');
-    allProjects.type = 'button';
-    allProjects.onclick = openProjects;
-    projectHead.appendChild(allProjects);
-    projectSection.appendChild(projectHead);
-    if (!projectItems.length) {
-      var emptyProject = el('div', 'hx-project-empty');
-      emptyProject.appendChild(el('b', null, 'No projects yet'));
-      emptyProject.appendChild(el('span', null, 'Create a project to keep its chats and files together.'));
-      var startProject = el('button', 'chip', 'Create project');
-      startProject.type = 'button';
-      startProject.onclick = function () {
-        var name = prompt('Name your project');
-        if (name && name.trim()) newThread(name.trim());
-      };
-      emptyProject.appendChild(startProject);
-      projectSection.appendChild(emptyProject);
-    } else {
-      projectItems.slice(0, 3).forEach(function (project) {
-        var row = el('button', 'hx-project-row');
-        row.type = 'button';
-        row.appendChild(el('span', 'hx-project-mark', 'P'));
-        var copy = el('span', 'hx-project-copy');
-        copy.appendChild(el('b', null, project.name));
-        copy.appendChild(el('small', null, project.threads + (project.threads === 1 ? ' chat' : ' chats') + ' · ' + project.lastTitle));
-        row.appendChild(copy);
-        row.appendChild(el('span', 'hx-c-arrow', '›'));
-        row.onclick = function () { if (project.lastId) switchTo(project.lastId); };
-        projectSection.appendChild(row);
-      });
-    }
-    wrap.appendChild(projectSection);
-
-    var recent = list().slice().sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); }).slice(0, 5);
+    /* recent */
+    var recent = list().slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); }).slice(0, 4);
     if (recent.length) {
-      var sec = el('div', 'hx-section');
-      var head = el('div', 'hx-sec-head');
-      head.appendChild(el('div', 'hx-kicker', 'KEEP GOING'));
-      var all = el('button', 'hx-more', 'See all');
+      var sec = el('section', 'home-section');
+      var head = el('div', 'home-head');
+      head.appendChild(el('h2', null, 'RECENT'));
+      var all = el('button', 'linky', 'See all');
       all.type = 'button';
       all.onclick = openThreads;
       head.appendChild(all);
       sec.appendChild(head);
-      recent.forEach(function (t) { sec.appendChild(threadRow(t)); });
+      var rows = el('div', 'home-list');
+      recent.forEach(function (t) { rows.appendChild(homeRow(t, false)); });
+      sec.appendChild(rows);
       wrap.appendChild(sec);
     }
 
+    /* projects */
+    var projectItems = projects().slice(0, 3);
+    var projSec = el('section', 'home-section');
+    projSec.id = 'menuProjects';
+    var projHead = el('div', 'home-head');
+    projHead.appendChild(el('h2', null, 'PROJECTS'));
+    var allProjects = el('button', 'linky', 'View all');
+    allProjects.type = 'button';
+    allProjects.onclick = openProjects;
+    projHead.appendChild(allProjects);
+    projSec.appendChild(projHead);
+    if (!projectItems.length) {
+      var empty = el('div', 'home-empty');
+      empty.appendChild(el('span', null, 'No projects yet. A project keeps its chats and files together.'));
+      var makeProject = el('button', 'chip', 'New project');
+      makeProject.type = 'button';
+      makeProject.onclick = function () {
+        var name = prompt('Name your project');
+        if (name && name.trim()) newThread(name.trim());
+      };
+      empty.appendChild(makeProject);
+      projSec.appendChild(empty);
+    } else {
+      var projRows = el('div', 'home-list');
+      projectItems.forEach(function (p) { projRows.appendChild(homeRow(p, true)); });
+      projSec.appendChild(projRows);
+    }
+    wrap.appendChild(projSec);
+
+    /* footer */
+    var foot = el('footer', 'home-foot');
+    foot.appendChild(el('span', null, 'Classic · every chat stays in this browser'));
+    var footActions = el('div', 'home-foot-actions');
+    var fx = el('button', 'linky', 'Motion: ' + (C.Lumen && C.Lumen.lite() ? 'lite' : 'full'));
+    fx.id = 'fxToggle';
+    fx.type = 'button';
+    fx.title = 'Turn heavy motion off on a slower device';
+    footActions.appendChild(fx);
+    var lib = el('button', 'linky', 'Workflow library');
+    lib.type = 'button';
+    lib.onclick = openWorkflowLibrary;
+    footActions.appendChild(lib);
+    foot.appendChild(footActions);
+    wrap.appendChild(foot);
+
+    /* a quiet Home Screen note, only where it helps (iPhone Safari) */
+    var hint = el('div', 'home-hint hide');
+    hint.id = 'homeHint';
+    var hintText = el('span');
+    hintText.appendChild(el('b', null, 'On iPhone:'));
+    hintText.appendChild(document.createTextNode(' tap Share, then Add to Home Screen. Classic then opens without the browser bars.'));
+    hint.appendChild(hintText);
+    var hintClose = el('button', 'iconbtn xs');
+    hintClose.type = 'button';
+    hintClose.setAttribute('aria-label', 'Dismiss the Home Screen hint');
+    hintClose.innerHTML = C.iconHTML('x');
+    hintClose.onclick = function () { hint.classList.add('hide'); C.save('a2hsDismissed', 1); };
+    hint.appendChild(hintClose);
+    wrap.appendChild(hint);
+
     host.appendChild(wrap);
+    if (C.Widgets && C.Widgets.mount) C.Widgets.mount(widgetHost);
+    if (C.Lumen) C.Lumen.refresh();
   }
 
   if (navigator.getBattery) {
@@ -1028,6 +1127,7 @@
     workflows: function () { return MENU_COMMANDS.slice(); },
     runWorkflow: runMenuCommand,
     renderMenuLibrary: function (host) { if (!host) return; host.textContent = ''; renderMenuCommands(host); },
+    openWorkflows: openWorkflowLibrary,
     goHome: goHome,
     isHome: function () { return atHome; }
   };
