@@ -6,18 +6,26 @@
 //   GH.tools(note) -> AI tools [{name,description,inputSchema,execute}] for sample/tool-calling
 // Every write is shown to the person first and needs a tap on Confirm.
 (function () {
-  const ON_PAGES = location.hostname === 'sleepy-classic.github.io';
-  const API_ORIGIN = ON_PAGES ? 'https://classic-ai-wzjy.onrender.com' : '';
+  const FN = 'https://lwxtgbleoysggleccprd.supabase.co/functions/v1/classic-github';
+  const SKEY = 'classic-gh-session';
+  // The GitHub session lives in the Supabase function. The browser keeps a
+  // signed token, so the site works on plain GitHub Pages with no server.
+  const sess = () => { try { return localStorage.getItem(SKEY) || ''; } catch (e) { return ''; } };
   const post = async (action, data) => {
-    if (ON_PAGES) throw new Error('GitHub publishing opens on the Classic Render app so the secure GitHub session stays first-party.');
-    const r = await fetch(API_ORIGIN + '/api/github', {
+    const token = sess();
+    if (!token) { const e = new Error('not_connected'); e.status = 401; throw e; }
+    const r = await fetch(FN + '/api', {
       method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'myai' },
+      headers: { 'Content-Type': 'application/json', 'x-gh-session': token },
       body: JSON.stringify(Object.assign({ action }, data || {})),
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(j.error || 'GitHub error'); e.status = r.status; throw e; }
+    if (!r.ok) {
+      if (r.status === 401) { try { localStorage.removeItem(SKEY); } catch (e2) {} }
+      const e = new Error(j.error || 'GitHub error');
+      e.status = r.status;
+      throw e;
+    }
     return j;
   };
 
@@ -27,13 +35,9 @@
     try { GH.user = await post('me'); GH.on = true; } catch (e) { GH.user = null; GH.on = false; }
     return GH.user;
   };
-  GH.login = () => {
-    // GitHub Pages is static; begin OAuth on Render where the encrypted
-    // HttpOnly session cookie and GitHub API endpoint share the same origin.
-    location.href = API_ORIGIN + '/api/auth/login';
-  };
+  GH.login = () => { location.href = FN + '/start'; };
   GH.logout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'myai' } });
+    try { localStorage.removeItem(SKEY); } catch (e) {}
     GH.user = null; GH.on = false;
   };
   GH.repos = () => post('repos');
@@ -120,7 +124,14 @@
   ];
 
   window.GH = GH;
-  // Detect existing first-party GitHub sessions on Render. GitHub Pages routes
-  // publishing to Render rather than relying on third-party cookies in iOS.
-  if (!ON_PAGES) GH.status().catch(function () {});
+
+  // The function sends the person back with #gh=<token> after GitHub sign-in.
+  (function takeSession() {
+    const m = /(?:^#|&)gh=([^&]+)/.exec(location.hash || '');
+    if (m) {
+      try { localStorage.setItem(SKEY, decodeURIComponent(m[1])); } catch (e) {}
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  })();
+  if (sess()) GH.status().catch(function () {});
 })();
