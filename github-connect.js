@@ -37,6 +37,13 @@
     GH.user = null; GH.on = false;
   };
   GH.repos = () => post('repos');
+  // Reads used by the publishing screen. Nothing here writes to a repo.
+  GH.tree = (repo, ref) => post('tree', { repo, ref });
+  GH.file = (repo, path, ref) => post('file', { repo, path, ref });
+  // The only write: a new ai/... branch plus a pull request with full file contents.
+  GH.publish = (opts) => post('pr', opts || {});
+  // Live GitHub Pages address, when the repository already has Pages on.
+  GH.pages = (repo) => post('pages', { repo });
 
   // Confirmation card: resolves true only if the person taps Confirm.
   GH.confirm = (repo, title, files) => new Promise((resolve) => {

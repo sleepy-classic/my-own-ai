@@ -84,6 +84,22 @@ module.exports = async (req, res) => {
         if (f.size > 100000) throw bad('File too large (100 KB max)');
         return send(200, { path: f.path, content: Buffer.from(f.content, 'base64').toString('utf8') });
       }
+      case 'pages': {
+        // Read-only check: is GitHub Pages on for this repository?
+        chkRepo(b.repo);
+        try {
+          const p = await gh(s.t, `/repos/${b.repo}/pages`);
+          return send(200, {
+            enabled: true,
+            url: p.html_url,
+            branch: p.source && p.source.branch,
+            path: p.source && p.source.path,
+          });
+        } catch (e) {
+          if (e.status === 404) return send(200, { enabled: false });
+          throw e;
+        }
+      }
       case 'pr': {
         chkRepo(b.repo);
         if (typeof b.branch !== 'string' || !BRANCH.test(b.branch) || b.branch.includes('..')) throw bad('Branch must start with ai/');
