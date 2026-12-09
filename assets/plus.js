@@ -5,63 +5,49 @@
   var el = C.el;
 
   var PROMPTS = [
-    { c: 'Website', t: 'Landing page for a coffee roastery', p: 'Build a landing page for a small coffee roastery called Ember. Warm, editorial, one accent colour, real copy.' },
-    { c: 'Website', t: 'Portfolio for a photographer', p: 'Build a photographer portfolio: full-bleed images, minimal type, an about section and a contact form.' },
-    { c: 'Website', t: 'SaaS pricing page', p: 'Build a pricing page for a developer tool: three tiers, a comparison table and an FAQ.' },
-    { c: 'Website', t: 'Restaurant menu site', p: 'Build a restaurant site with a menu, opening hours and a reservation button. Dark, elegant, mobile-first.' },
-    { c: 'Website', t: 'Personal link page', p: 'Build a single-page link hub: avatar, short bio, and a list of links with hover states.' },
-    { c: 'Website', t: 'Product launch page', p: 'Build a launch page for a wireless earbud: hero, three feature blocks, specs and a preorder call to action.' },
-    { c: 'Website', t: 'Wedding invitation', p: 'Build a wedding invitation page with a date countdown, the schedule and a map link.' },
-    { c: 'Website', t: 'Docs landing page', p: 'Build a documentation landing page with a sidebar, search box and code samples.' },
-    { c: 'Website', t: 'Gym membership site', p: 'Build a gym site: class schedule, trainers, pricing and a free-trial form.' },
-    { c: 'Website', t: 'Real-estate listing', p: 'Build a property listing page with photo gallery, key facts and a viewing request form.' },
-    { c: 'Game', t: 'One-thumb arcade game', p: 'Make a fast arcade game playable with one thumb: score, combo meter, restart, and juice on every hit.' },
-    { c: 'Game', t: 'Endless runner', p: 'Make an endless runner on canvas: obstacles, coins, increasing speed, high score saved locally.' },
-    { c: 'Game', t: 'Breakout clone', p: 'Make a breakout game with paddle, bricks, levels and a lives system.' },
-    { c: 'Game', t: 'Memory match', p: 'Make a memory card game with emoji pairs, timer and a best score.' },
-    { c: 'Game', t: 'Snake', p: 'Make snake with smooth movement, wrap-around walls and a speed ramp.' },
-    { c: 'Game', t: 'Space shooter', p: 'Make a vertical space shooter with waves, power-ups and a boss every fifth wave.' },
-    { c: 'Game', t: 'Tower defence mini', p: 'Make a tiny tower defence on a grid: place towers, waves of enemies, upgrade one tower.' },
-    { c: 'Game', t: 'Rhythm tapper', p: 'Make a rhythm tapper with falling notes, timing windows and a score multiplier.' },
-    { c: 'Game', t: 'Puzzle 2048', p: 'Make a 2048 clone with swipe controls and smooth tile animation.' },
-    { c: 'Game', t: 'Flappy-style game', p: 'Make a flappy-style game with pipes, gravity, particles and a restart screen.' },
-    { c: 'Discord bot', t: 'Welcome + moderation bot', p: 'Build a Discord bot: welcome messages, /kick, /ban, /warn and a mod-log channel.' },
-    { c: 'Discord bot', t: 'Roll and poll bot', p: 'Build a Discord bot with /roll, /poll with reactions and /8ball.' },
-    { c: 'Discord bot', t: 'Music queue bot', p: 'Build a Discord bot with a slash-command music queue using yt-dlp and ffmpeg. Include setup steps.' },
-    { c: 'Discord bot', t: 'Ticket system', p: 'Build a Discord bot with button-based support tickets, private channels and transcripts.' },
-    { c: 'Discord bot', t: 'Level and XP bot', p: 'Build a Discord bot that tracks message XP, levels users up and shows a /rank card.' },
-    { c: 'Discord bot', t: 'Reminder bot', p: 'Build a Discord bot with /remind that schedules messages and survives a restart.' },
-    { c: 'Discord bot', t: 'Economy bot', p: 'Build a Discord bot with a simple economy: /balance, /daily, /shop, /buy.' },
-    { c: 'Discord bot', t: 'Modmail bot', p: 'Build a Discord bot that DMs a modmail thread into a channel and replies back.' },
-    { c: 'Discord bot', t: 'Stats bot', p: 'Build a Discord bot that shows server stats, member counts and a leaderboard.' },
-    { c: 'Discord bot', t: 'Giveaway bot', p: 'Build a Discord bot with /giveaway, entry reactions and an automatic winner.' },
-    { c: 'App', t: 'Todo with local storage', p: 'Build a todo app: add, complete, filter, and persist in localStorage. Keyboard friendly.' },
-    { c: 'App', t: 'Habit tracker', p: 'Build a habit tracker with a 30-day grid, streaks and localStorage.' },
-    { c: 'App', t: 'Pomodoro timer', p: 'Build a pomodoro timer with work and break cycles, sound and a session counter.' },
-    { c: 'App', t: 'Budget tracker', p: 'Build a budget tracker: add expenses, categories, a monthly chart and totals.' },
-    { c: 'App', t: 'Markdown notes', p: 'Build a notes app with a markdown editor and live preview side by side.' },
-    { c: 'App', t: 'Weather dashboard', p: 'Build a weather dashboard using the free Open-Meteo API with a city search.' },
-    { c: 'App', t: 'Recipe box', p: 'Build a recipe box: add recipes, scale servings and search by ingredient.' },
-    { c: 'App', t: 'Flashcards', p: 'Build a flashcard app with decks, flip animation and spaced repetition.' },
-    { c: 'App', t: 'Invoice generator', p: 'Build an invoice generator: line items, tax, totals, print stylesheet.' },
-    { c: 'App', t: 'QR generator', p: 'Build a QR code generator with size and colour options and a download button.' },
-    { c: 'Research', t: 'Compare free AI APIs', p: 'Research the free AI API tiers available in 2026 and compare limits, with sources.' },
-    { c: 'Research', t: 'Best free hosting', p: 'Research free static hosting options and compare limits, with sources.' },
-    { c: 'Research', t: 'Learn a topic fast', p: 'Explain how HTTP caching works, with a practical example I can try.' },
-    { c: 'Research', t: 'Audit an idea', p: 'Critique this idea and list the three biggest risks: ' },
-    { c: 'Research', t: 'Find the docs', p: 'Find the official docs for the Discord.js v14 command builder and summarise the API.' },
-    { c: 'Writing', t: 'Product description', p: 'Write a product description for a minimal leather wallet. 90 words, no cliches.' },
-    { c: 'Writing', t: 'Release notes', p: 'Write release notes for a version that adds dark mode and fixes upload bugs.' },
-    { c: 'Writing', t: 'Cold email', p: 'Write a short cold email to a local bakery offering a free website. Under 80 words.' },
-    { c: 'Writing', t: 'Rewrite for clarity', p: 'Rewrite this paragraph to be clearer and shorter: ' },
-    { c: 'Writing', t: 'Naming ideas', p: 'Give me 15 name ideas for a developer tool that builds websites, with a one-line reason each.' }
+    { c: 'Sites', t: 'One-page studio site', p: 'Build a one-page site for a two-person design studio. Give it a short intro, three recent projects, a services list and one contact button. Quiet layout, real copy.' },
+    { c: 'Sites', t: 'Bakery menu page', p: 'Build a bakery site with today’s menu, opening hours, allergen notes and a map link. Warm paper feel, works on a phone.' },
+    { c: 'Sites', t: 'Docs starter', p: 'Build a documentation site with a left index, a search field, three sample pages and code blocks. Calm type, no clutter.' },
+    { c: 'Sites', t: 'Single event page', p: 'Build one event page: date, place, schedule, speakers and a register button. Clear order, readable on a phone.' },
+    { c: 'Sites', t: 'Personal home page', p: 'Build a personal home page: one portrait area, two short paragraphs, a list of work and a contact line. No invented claims.' },
+    { c: 'Sites', t: 'Pricing page', p: 'Build a pricing page with three plans, a feature table and six common questions. Plain words, no fake discounts.' },
+    { c: 'Games', t: 'Tap to dodge', p: 'Make a small game where you dodge falling blocks with one thumb. Score, best score, restart and one line of help.' },
+    { c: 'Games', t: 'Merge tiles', p: 'Make a merge puzzle on a 4 by 4 grid with swipe and arrow keys, smooth tile motion and a restart.' },
+    { c: 'Games', t: 'Word chain', p: 'Make a word game where each answer starts with the last letter of the word before it. Add a timer and a score.' },
+    { c: 'Games', t: 'Side runner', p: 'Make a side-scrolling runner with jumps, coins, rising speed and a saved best score.' },
+    { c: 'Games', t: 'Memory pairs', p: 'Make a memory game with 8 pairs, a move counter and a simple win screen.' },
+    { c: 'Games', t: 'Small tower defence', p: 'Make a small tower defence on a grid: three tower types, five waves and one upgrade path.' },
+    { c: 'Bots', t: 'Welcome bot', p: 'Build a Discord bot that greets new members, posts a short rules message and logs joins to a channel. Include setup steps.' },
+    { c: 'Bots', t: 'Reminder bot', p: 'Build a Discord bot with /remind that keeps the times and posts each reminder in the same channel.' },
+    { c: 'Bots', t: 'Poll bot', p: 'Build a Discord bot with /poll that adds number reactions and closes with a count.' },
+    { c: 'Bots', t: 'Help tickets', p: 'Build a Discord bot with a button that opens a private thread for help, plus a close button that saves a transcript.' },
+    { c: 'Bots', t: 'Rank bot', p: 'Build a Discord bot that counts messages, gives levels and shows /rank with a simple bar.' },
+    { c: 'Bots', t: 'Cleanup command', p: 'Build a Discord bot with /clear that removes a set number of recent messages and checks the permission first.' },
+    { c: 'Utilities', t: 'Notes with search', p: 'Build a notes app: add, edit, delete, tag and search. Save to localStorage and keep every action on the keyboard.' },
+    { c: 'Utilities', t: 'Small budget', p: 'Build a budget tool: add an expense with a category and a date, show a monthly total and one simple chart.' },
+    { c: 'Utilities', t: 'Unit converter', p: 'Build a unit converter for length, weight and temperature with instant results and no page reload.' },
+    { c: 'Utilities', t: 'Focus timer', p: 'Build a timer with presets, a long break, a sound at the end and a session count.' },
+    { c: 'Utilities', t: 'Invoice form', p: 'Build an invoice form: line items, tax, total, a print view and a saved draft.' },
+    { c: 'Utilities', t: 'QR card', p: 'Build a QR tool: type text or a link, pick a size, download the image.' },
+    { c: 'Sources', t: 'Compare two sources', p: 'Find two reliable sources on this question, compare what each says and show where they disagree. Add links: ' },
+    { c: 'Sources', t: 'Check a claim', p: 'Check this claim against primary sources. Say what is confirmed, what is unclear and what would change the answer: ' },
+    { c: 'Sources', t: 'Explain a term', p: 'Explain this term in plain words, give one everyday example, then ask me one question to check I understood: ' },
+    { c: 'Sources', t: 'Short brief', p: 'Write a short brief on this topic: background, what changed recently, who it affects and three open questions. Use sources.' },
+    { c: 'Sources', t: 'Choose a tool', p: 'Compare these two tools for my use. Cover limits, how each one charges, lock-in and the case where each wins: ' },
+    { c: 'Sources', t: 'Find the quote', p: 'Find the original source of this quote. Give the exact sentence, the link and any difference in wording: ' },
+    { c: 'Writing', t: 'Tighten a paragraph', p: 'Rewrite this paragraph so it says the same in fewer words. Keep the tone plain: ' },
+    { c: 'Writing', t: 'Reply to a message', p: 'Write a reply to this message. Answer every question, stay calm and say what happens next: ' },
+    { c: 'Writing', t: 'Meeting notes', p: 'Turn these notes into three decisions, five actions with an owner each and one open question: ' },
+    { c: 'Writing', t: 'Release note', p: 'Write a short release note for these changes. One line for each change, no marketing: ' },
+    { c: 'Writing', t: 'Explain to a beginner', p: 'Explain this to someone new to the subject. Short sentences, one example, no jargon: ' },
+    { c: 'Writing', t: 'Name list', p: 'Give me 12 name ideas for this project. One line each, plain words, no invented claims: ' }
   ];
 
   var SUGGEST = [
-    'Build me a landing page',
-    'Make a game I can play with one thumb',
-    'Build a Discord bot with slash commands',
-    'Design a pricing page'
+    'Build a quiet one-page site',
+    'Make a small game for a phone',
+    'Draft a reply I can edit',
+    'Compare two sources for me'
   ];
 
   function fill(text) {
@@ -88,7 +74,7 @@
       b.onclick = function (t) { return function () { fill(t); }; }(text);
       host.appendChild(b);
     }
-    var more = el('button', 'sg-chip sg-more', 'All prompts');
+    var more = el('button', 'sg-chip sg-more', 'See all');
     more.type = 'button';
     more.onclick = openPrompts;
     host.appendChild(more);
@@ -96,10 +82,10 @@
 
   function openPrompts() {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(el('h3', null, 'Prompt library'));
-    sheet.appendChild(el('p', 'sd', PROMPTS.length + ' starting points. Tap one to put it in the composer, then edit it.'));
+    sheet.appendChild(el('h3', null, 'Starting points'));
+    sheet.appendChild(el('p', 'sd', PROMPTS.length + ' ready-made starts. Tap one to put it in the composer, then change it to fit.'));
     var search = el('input');
-    search.placeholder = 'Filter prompts…';
+    search.placeholder = 'Search starts…';
     sheet.appendChild(search);
     var list = el('div', 'pl-list');
     sheet.appendChild(list);
@@ -119,7 +105,7 @@
         row.onclick = function () { C.UI.closeSheet(); fill(item.p); };
         list.appendChild(row);
       });
-      if (!n) list.appendChild(el('div', 'hx-sub', 'Nothing matches.'));
+      if (!n) list.appendChild(el('div', 'hx-sub', 'No match.'));
     }
     paint('');
     search.oninput = function () { paint(search.value.trim().toLowerCase()); };
@@ -128,16 +114,16 @@
   function availability(k, p) {
     if (p.keyless) return { ok: true, why: 'no key needed' };
     if (p.oauth) return { ok: C.Pollinations && C.Pollinations.connected(), why: 'connect your account' };
-    if (C.keyFor({ provider: k, key: S.cfg.key, keys: S.cfg.keys })) return { ok: true, why: C.isFree({ provider: k, model: (p.models[0] || {}).id }) ? 'free' : 'key ready' };
+    if (C.keyFor({ provider: k, key: S.cfg.key, keys: S.cfg.keys })) return { ok: true, why: C.isFree({ provider: k, model: (p.models[0] || {}).id }) ? 'keyless' : 'key added' };
     var label = String(p.label || '');
     var article = /^[aeiou]/i.test(label) ? 'an ' : 'a ';
-    return { ok: false, why: 'needs ' + article + label + ' key' };
+    return { ok: false, why: 'add ' + article + label + ' key' };
   }
 
   function openModels() {
     var sheet = C.UI.openSheet();
     sheet.appendChild(el('h3', null, 'Models'));
-    sheet.appendChild(el('p', 'sd', 'Grouped by provider. A model you cannot use says why — tap it to fix that.'));
+    sheet.appendChild(el('p', 'sd', 'Sorted by provider. A model you cannot use yet says why; tap it to sort that out.'));
     Object.keys(C.PROVIDERS).forEach(function (k) {
       var p = C.PROVIDERS[k];
       if (k === 'custom') return;
@@ -184,19 +170,19 @@
       { g: 'ACCOUNT' },
       { t: 'Your name', s: String(S.cfg.name || '').trim() || 'not set', a: function () { C.UI.settings(); } },
       { t: 'Model', s: C.modelName(S.cfg), a: openModels },
-      { t: 'Connection', s: ready ? 'ready' : 'needs a key', a: openSettings },
+      { t: 'Connection', s: ready ? 'ready' : 'add a key', a: openSettings },
       { t: 'Email', s: C.Auth && C.Auth.current() ? C.Auth.current().email : 'not signed in', a: function () {
         C.UI.closeSheet();
         if (C.Auth && C.Auth.current()) C.Auth.showProfile();
         else if (C.Auth) C.Auth.showGate();
       } },
-      { t: 'Connect Home Screen app', s: 'Pair this iPhone app with your signed-in browser', a: function () {
+      { t: 'Home Screen app', s: 'Pair this iPhone app with the browser where you are signed in', a: function () {
         C.UI.closeSheet();
         if (C.Auth && C.Auth.current() && C.Auth.showHandoffCode) C.Auth.showHandoffCode();
         else if (C.Auth) C.Auth.showGate();
       } },
       { g: 'PLAN' },
-      { t: 'Your plan', s: C.Tiers ? C.Tiers.label() : 'Free', a: function () {
+      { t: 'Plan', s: C.Tiers ? C.Tiers.label() : 'Free', a: function () {
         C.UI.closeSheet();
         openPlans();
       } },
@@ -205,16 +191,16 @@
       { t: 'Chats', s: 'all conversations', a: function () { C.Shell.openThreads(); } },
       { t: 'Connectors', s: (S.mcp || []).length + ' MCP servers', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } },
       { t: 'Memory', s: (S.mem || []).length + ' facts', a: function () { C.UI.closeSheet(); C.UI.showView('mem'); } },
-      { t: 'Prompt library', s: PROMPTS.length + ' prompts', a: openPrompts },
+      { t: 'Starting points', s: PROMPTS.length + ' prompts', a: openPrompts },
       { t: 'Workspace', s: Object.keys(S.files || {}).length + ' files', a: function () { C.UI.closeSheet(); C.UI.showView('build'); } },
-      { t: 'Tools', s: C.Tools.count() + ' available', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } },
-      { t: 'Storage', s: storageUse(), a: function () { C.toast('Stored in this browser only'); } },
+      { t: 'Tools', s: C.Tools.count() + ' ready', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } },
+      { t: 'Storage', s: storageUse(), a: function () { C.toast('Saved in this browser only'); } },
       { g: 'ABOUT' },
       { t: 'Version', s: version(), a: checkUpdate },
-      { t: 'Update check', s: 'look for a newer build', a: checkUpdate },
+      { t: 'Check for updates', s: 'look for a newer build', a: checkUpdate },
       { t: 'Source', s: 'github.com/sleepy-classic/my-own-ai', a: function () { window.open('https://github.com/sleepy-classic/my-own-ai', '_blank'); } },
       { t: 'Licence', s: 'source-available, all rights reserved', a: function () { C.toast('Viewing only — no reuse'); } },
-      { t: 'Sign out', s: 'end your Classic account session', a: function () {
+      { t: 'Sign out', s: 'end this account session', a: function () {
         C.UI.closeSheet();
         if (C.Auth) C.Auth.signOut();
       } },
@@ -246,7 +232,7 @@
   }
 
   function clearChat() {
-    if (!confirm('Clear this conversation? Files stay.')) return;
+    if (!confirm('Clear this chat? Your files stay.')) return;
     S.turns = [];
     C.persist();
     if (C.Shell) C.Shell.saveActive();
@@ -282,7 +268,7 @@
     head.appendChild(av);
     var info = el('div', 'pf-info');
     info.appendChild(el('b', null, String(S.cfg.name || '').trim() || 'Your profile'));
-    info.appendChild(el('span', 'hx-sub', C.modelName(S.cfg) + ' · ' + (C.isFree(S.cfg) ? 'free' : 'paid')));
+    info.appendChild(el('span', 'hx-sub', C.modelName(S.cfg) + ' · ' + (C.isFree(S.cfg) ? 'no cost' : 'paid')));
     head.appendChild(info);
     sheet.appendChild(head);
     profileRows().forEach(function (r) {
@@ -307,33 +293,33 @@
   function openMenu() {
     var sheet = C.UI.openSheet();
     sheet.appendChild(el('h3', null, 'Menu'));
-    sheet.appendChild(el('p', 'sd', 'Every part of Classic in one place. Pick a category.'));
+    sheet.appendChild(el('p', 'sd', 'Everything in Classic, in one list. Choose a group.'));
     var a = C.load('threads', []);
     if (!Array.isArray(a)) a = [];
     var cats = [
       { g: 'START', rows: [
         { t: 'Home', s: 'greeting and widgets', a: function () { C.UI.closeSheet(); goHome(); } },
-        { t: 'New chat', s: 'start from a blank composer', a: function () { C.UI.closeSheet(); C.Shell.newThread(S.proj || ''); } },
+        { t: 'New chat', s: 'open an empty composer', a: function () { C.UI.closeSheet(); C.Shell.newThread(S.proj || ''); } },
         { t: 'Chats', s: a.length + ' saved conversations', a: function () { C.UI.closeSheet(); C.Shell.openThreads(); } }
       ] },
       { g: 'WORK', rows: [
-        { t: 'Workspace', s: Object.keys(S.files || {}).length + ' files, previewed live', a: function () { C.UI.closeSheet(); C.UI.showView('build'); } },
-        { t: 'Connectors', s: (S.mcp || []).length + ' MCP servers', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } },
-        { t: 'Prompt library', s: PROMPTS.length + ' starting points', a: function () { C.UI.closeSheet(); openPrompts(); } }
+        { t: 'Studio', s: Object.keys(S.files || {}).length + ' files with a live preview', a: function () { C.UI.closeSheet(); C.UI.showView('build'); } },
+        { t: 'Tool connections', s: (S.mcp || []).length + ' MCP servers', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } },
+        { t: 'Starting points', s: PROMPTS.length + ' ready-made prompts', a: function () { C.UI.closeSheet(); openPrompts(); } }
       ] },
       { g: 'MIND', rows: [
         { t: 'Memory', s: (S.mem || []).length + ' facts about you', a: function () { C.UI.closeSheet(); C.UI.showView('mem'); } },
-        { t: 'Guides', s: 'connect a model step by step', a: function () { C.UI.closeSheet(); C.UI.showView('guide'); } },
-        { t: 'Tools', s: C.Tools.count() + ' available to the model', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } }
+        { t: 'Guides', s: 'connect a model, step by step', a: function () { C.UI.closeSheet(); C.UI.showView('guide'); } },
+        { t: 'Tools', s: C.Tools.count() + ' the model can use', a: function () { C.UI.closeSheet(); C.UI.showView('conn'); } }
       ] },
       { g: 'AUTOMATIONS', rows: [
         { t: 'Reminders and checklist', s: 'runs while a Classic tab is open', a: function () { C.UI.closeSheet(); C.Automations.open(); } },
-        { t: 'Notifications', s: ('Notification' in window && Notification.permission === 'granted') ? 'on' : 'off — turn them on', a: function () { C.UI.closeSheet(); C.Automations.open(); } }
+        { t: 'Alerts', s: ('Notification' in window && Notification.permission === 'granted') ? 'on' : 'off — turn them on', a: function () { C.UI.closeSheet(); C.Automations.open(); } }
       ] },
       { g: 'THIS DEVICE', rows: [
         { t: 'Profile', s: 'name, account and sync', a: function () { C.UI.closeSheet(); openProfile(); } },
         { t: 'Theme', s: C.getTheme() + ' right now', a: function () { C.UI.closeSheet(); if (C.Settings) C.Settings.open('appearance'); else C.UI.themePicker(); } },
-        { t: 'Settings', s: 'models, appearance and workspace', a: function () { C.UI.closeSheet(); if (C.Settings) C.Settings.open('general'); else openSettings(); } }
+        { t: 'Settings', s: 'look, chat, models and data', a: function () { C.UI.closeSheet(); if (C.Settings) C.Settings.open('general'); else openSettings(); } }
       ] }
     ];
     cats.forEach(function (cat) {
@@ -367,15 +353,15 @@
 
   function openTeam() {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(el('h3', null, 'Model team'));
-    sheet.appendChild(el('p', 'sd', 'Classic leads every chat. It can hand a design, code or review sub-task to a specialist model you choose here. Only models with a saved key are listed.'));
+    sheet.appendChild(el('h3', null, 'Specialists'));
+    sheet.appendChild(el('p', 'sd', 'Classic runs every chat. It can pass a design, code or review task to a specialist model you pick here. Only providers with a saved key appear.'));
     S.cfg.team = S.cfg.team || {};
     var choices = specialistChoices();
-    [['design', 'Design', 'layout, look, copy'], ['code', 'Code', 'writing and fixing files'], ['review', 'Review', 'bugs, gaps, risks']].forEach(function (r) {
+    [['design', 'Design', 'layout, look and words'], ['code', 'Code', 'building and fixing files'], ['review', 'Review', 'bugs, gaps and risk']].forEach(function (r) {
       sheet.appendChild(el('div', 'st-cat', r[1].toUpperCase() + ' · ' + r[2]));
       var sel = el('select');
       sel.className = 'sel';
-      var none = el('option', null, 'Off — Classic does it itself');
+      var none = el('option', null, 'Off · Classic handles it');
       none.value = '';
       sel.appendChild(none);
       choices.forEach(function (c, i) {
@@ -393,27 +379,27 @@
         if (c) S.cfg.team[r[0]] = { provider: c.provider, model: c.model };
         else delete S.cfg.team[r[0]];
         C.persist();
-        C.toast(r[1] + ' specialist ' + (c ? 'set to ' + c.label : 'turned off'));
+        C.toast(r[1] + ': ' + (c ? c.label : 'Classic handles it'));
       };
       sheet.appendChild(sel);
     });
-    if (!choices.length) sheet.appendChild(el('p', 'mini', 'Save a key for a provider in Setup first, then come back here.'));
+    if (!choices.length) sheet.appendChild(el('p', 'mini', 'Add a provider key in Setup first, then return here.'));
   }
 
   function openPlans() {
     var sheet = C.UI.openSheet();
     var current = C.Tiers ? C.Tiers.current() : 'free';
     var enforced = C.Tiers && C.Tiers.source() === 'server';
-    sheet.appendChild(el('h3', null, 'Your plan'));
+    sheet.appendChild(el('h3', null, 'Plan'));
     sheet.appendChild(el('p', 'sd', enforced
-      ? 'Free covers everything you need to build. Pro adds the tools that save time every day.'
-      : 'This copy runs on its own, with no server, so every feature is unlocked and there is nothing to buy here.'));
+      ? 'Free covers the essentials. Pro adds the tools that save time each day.'
+      : 'This copy runs without a server, so every feature is open and there is nothing to buy.'));
     var tiers = [
-      { id: 'free', name: 'Free', note: 'Chat, workspace, verifier, 3 version snapshots, 1 project.' },
-      { id: 'pro', name: 'Pro', note: 'Per-file diff review, unlimited projects, publish, full history, auto routing, cost meter, prompt enhancer, project brief, team presets.' }
+      { id: 'free', name: 'Free', note: 'Chat, studio, checks, 3 saved versions, 1 project.' },
+      { id: 'pro', name: 'Pro', note: 'Review each file change, unlimited projects, publish, full history, automatic model choice, cost meter, prompt helper, project brief, model teams.' }
     ];
     if (!enforced) {
-      tiers = [{ id: 'owner', name: 'Owner of this copy', note: 'Every feature on. A self-hosted copy has no server to check a plan against, so nothing is locked.' }];
+      tiers = [{ id: 'owner', name: 'Owner of this copy', note: 'Every feature on. A self-hosted copy has no server to check a plan, so nothing is locked.' }];
     }
     tiers.forEach(function (t) {
       var row = el('div', 'st-row' + (t.id === current ? ' on' : ''));
@@ -425,8 +411,8 @@
     });
     var paid = C.Tiers && C.Tiers.isPaid && C.Tiers.isPaid();
     if (enforced && !paid) {
-      sheet.appendChild(el('div', 'st-cat', 'UNLOCK PRO'));
-      sheet.appendChild(el('p', 'mini', 'Paste the licence code you were sent after paying, or the Stripe checkout id (cs_…) once payment is complete. It is checked on the server and cannot be faked here.'));
+      sheet.appendChild(el('div', 'st-cat', 'PRO CODE'));
+      sheet.appendChild(el('p', 'mini', 'Paste the licence code you were sent, or the Stripe checkout id (cs_…) after payment. The server checks it, so it cannot be faked here.'));
       var codeIn = el('input');
       codeIn.placeholder = 'PRO-XXXXXX-… or cs_…';
       codeIn.autocomplete = 'off';
@@ -441,11 +427,11 @@
         unlock.textContent = 'Checking…';
         C.Tiers.redeem(v).then(function () {
           C.UI.closeSheet();
-          C.toast('Pro unlocked');
+          C.toast('Pro is on');
         }).catch(function (e) {
           unlock.disabled = false;
           unlock.textContent = 'Unlock Pro';
-          C.toast(e.message || 'That did not unlock Pro');
+          C.toast(e.message || 'That code did not unlock Pro');
         });
       };
       ur.appendChild(unlock);
@@ -454,32 +440,32 @@
     if (enforced && paid) {
       var lic = C.Tiers.licence && C.Tiers.licence();
       sheet.appendChild(el('p', 'mini', 'Pro is active on this account' +
-        (lic && lic.kind ? ' (' + lic.kind + ')' : '') + ', verified by the server.'));
+        (lic && lic.kind ? ' (' + lic.kind + ')' : '') + ', checked by the server.'));
     }
     sheet.appendChild(el('p', 'mini', enforced
-      ? 'Your plan comes from your account on the server, so it cannot be changed in this browser. Only the owner sets plans there.'
-      : 'This copy has no server, so the plan above is a local switch and is not enforced: anyone can open Pro here. Real plans need the app hosted with its server and the owner set in the server environment.'));
+      ? 'Your plan comes from your account on the server, so this browser cannot change it. Only the owner sets plans there.'
+      : 'This copy has no server. The plan above is a local switch and is not enforced: anyone can open Pro here. Real plans need the hosted app and the owner set in the server environment.'));
     if (C.Tiers && C.Tiers.isOwner()) {
       sheet.appendChild(el('div', 'st-cat', 'OWNER'));
-      sheet.appendChild(el('p', 'mini', 'You are the owner on this server. Pro comes from the PRO_LOGINS environment variable, owner from OWNER_LOGIN, and gift codes are signed by the server. Plans are changed where the server runs, never from this browser.'));
+      sheet.appendChild(el('p', 'mini', 'You are the owner of this server. Pro comes from PRO_LOGINS, owner from OWNER_LOGIN, and the server signs gift codes. Change plans where the server runs, not in this browser.'));
       var gr = el('div', 'sact');
-      var make = el('button', 'btn ghost sm', 'Create a gift code');
+      var make = el('button', 'btn ghost sm', 'Make a gift code');
       make.onclick = function () {
         make.disabled = true;
-        make.textContent = 'Creating…';
+        make.textContent = 'Making…';
         fetch('api/gift', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
           .then(function (r) { return r.json(); })
           .then(function (j) {
             make.disabled = false;
-            make.textContent = 'Create a gift code';
-            if (!j || !j.code) throw new Error((j && j.error) || 'No code returned');
+            make.textContent = 'Make a gift code';
+            if (!j || !j.code) throw new Error((j && j.error) || 'The server sent no code');
             C.copy(j.code);
             C.toast('Gift code copied: ' + j.code);
           })
           .catch(function (e) {
             make.disabled = false;
-            make.textContent = 'Create a gift code';
-            C.toast(e.message || 'Could not create a code');
+            make.textContent = 'Make a gift code';
+            C.toast(e.message || 'The code could not be made');
           });
       };
       gr.appendChild(make);
@@ -492,8 +478,8 @@
     var p = C.PROVIDERS[S.cfg.provider] || {};
     var key = C.keyFor(S.cfg) || '';
     var ready = !!key || !!p.keyless || (p.oauth && C.Pollinations && C.Pollinations.connected());
-    sheet.appendChild(el('h3', null, 'Setup'));
-    sheet.appendChild(el('p', 'sd', 'Everything here stays in this browser. Three things matter: a model, a key, and how it looks.'));
+    sheet.appendChild(el('h3', null, 'Connection'));
+    sheet.appendChild(el('p', 'sd', 'Everything here stays in this browser. Three things matter: the model, the key and the look.'));
 
     sheet.appendChild(el('div', 'st-cat', '01 · MODEL'));
     var modelRow = el('button', 'st-row');
@@ -509,7 +495,7 @@
     sheet.appendChild(el('div', 'st-cat', '02 · KEY'));
     var state = el('div', 'st-state' + (ready ? ' ok' : ''));
     state.appendChild(el('span', 'st-dot'));
-    state.appendChild(el('span', null, ready ? (p.keyless ? 'No key needed for ' + (p.label || 'this provider') : 'Key ready for ' + (p.label || 'this provider')) : 'No key yet — pick a provider and paste one'));
+    state.appendChild(el('span', null, ready ? (p.keyless ? (p.label || 'This provider') + ' needs no key' : 'Key added for ' + (p.label || 'this provider')) : 'No key yet · pick a provider and paste one'));
     sheet.appendChild(state);
     var keyIn = el('input');
     keyIn.type = 'password';
@@ -539,17 +525,17 @@
     }
     sheet.appendChild(row);
     if (p.keys) {
-      sheet.appendChild(el('p', 'mini', p.keys.replace(/^https?:\/\//, '') + ' — open it, create a key, paste it above. ' +
-        (p.oauth ? 'This one connects your account.' : 'Free tiers are rate-limited, paid keys bill per token.')));
+      sheet.appendChild(el('p', 'mini', p.keys.replace(/^https?:\/\//, '') + ' — open it, make a key, paste it above. ' +
+        (p.oauth ? 'This one connects your account.' : 'Free tiers are rate limited; paid keys bill per token.')));
     }
 
     sheet.appendChild(el('div', 'st-cat', '03 · LOOK'));
     var team = el('button', 'st-row');
     team.type = 'button';
     var ttxt = el('div', 'st-txt');
-    ttxt.appendChild(el('b', null, 'Model team'));
+    ttxt.appendChild(el('b', null, 'Specialists'));
     var teamBits = ['design', 'code', 'review'].filter(function (r) { return S.cfg.team && S.cfg.team[r]; }).length;
-    ttxt.appendChild(el('span', 'hx-sub', teamBits ? teamBits + ' of 3 specialists set' : 'let Classic hand off design, code and review'));
+    ttxt.appendChild(el('span', 'hx-sub', teamBits ? teamBits + ' of 3 roles set' : 'hand design, code and review to a specialist'));
     team.appendChild(ttxt);
     team.appendChild(el('span', 'st-pill', 'EDIT'));
     team.onclick = openTeam;
@@ -558,7 +544,7 @@
     look.type = 'button';
     var ltxt = el('div', 'st-txt');
     ltxt.appendChild(el('b', null, 'Theme'));
-    ltxt.appendChild(el('span', 'hx-sub', C.getTheme() + ' · black and grey by default'));
+    ltxt.appendChild(el('span', 'hx-sub', C.getTheme() + ' · dark by default'));
     look.appendChild(ltxt);
     look.appendChild(el('span', 'st-pill', 'CHANGE'));
     look.onclick = function () { C.UI.themePicker(); };
@@ -568,8 +554,8 @@
     var auto = el('button', 'st-row');
     auto.type = 'button';
     var atxt = el('div', 'st-txt');
-    atxt.appendChild(el('b', null, 'Reminders and checklist'));
-    atxt.appendChild(el('span', 'hx-sub', 'notifications, reminders, a daily checklist'));
+    atxt.appendChild(el('b', null, 'Reminders and a checklist'));
+    atxt.appendChild(el('span', 'hx-sub', 'alerts, reminders and a daily checklist'));
     auto.appendChild(atxt);
     auto.appendChild(el('span', 'st-pill', 'OPEN'));
     auto.onclick = function () { C.UI.closeSheet(); C.Automations.open(); };
@@ -579,7 +565,7 @@
     art.type = 'button';
     var artxt = el('div', 'st-txt');
     artxt.appendChild(el('b', null, 'Artifacts'));
-    artxt.appendChild(el('span', 'hx-sub', 'preview, copy or download anything built'));
+    artxt.appendChild(el('span', 'hx-sub', 'preview, copy or download what you built'));
     art.appendChild(artxt);
     art.appendChild(el('span', 'st-pill', 'OPEN'));
     art.onclick = function () { C.UI.closeSheet(); C.Artifacts.open(); };
@@ -592,9 +578,9 @@
       S.cfg.name = name.trim().slice(0, 32);
       C.persist();
       openSettings();
-    }], ['Export a backup', 'conversations, files, memory', exportData],
-      ['Clear this chat', 'keep the files', clearChat],
-      ['Delete all chats', 'cannot be undone', deleteAll],
+    }], ['Backup', 'chats, files and memory', exportData],
+      ['Clear this chat', 'your files stay', clearChat],
+      ['Delete all chats', 'this cannot be undone', deleteAll],
       ['Erase everything', 'this device only', eraseAll]].forEach(function (o) {
       var r = el('button', 'st-row');
       r.type = 'button';
@@ -610,11 +596,11 @@
     });
 
     sheet.appendChild(el('div', 'st-cat', '06 · ABOUT'));
-    sheet.appendChild(el('p', 'mini', 'Classic ' + version() + ' — one AI, real tools. Source-available, all rights reserved.'));
+    sheet.appendChild(el('p', 'mini', 'Classic ' + version() + '. Source-available, all rights reserved.'));
     var about = el('div', 'sact');
-    var upd = el('button', 'btn ghost sm', 'Check for updates');
+    var upd = el('button', 'btn ghost sm', 'Look for updates');
     upd.onclick = checkUpdate;
-    var guide = el('button', 'btn ghost sm', 'How to connect');
+    var guide = el('button', 'btn ghost sm', 'Connect a model');
     guide.onclick = function () { C.UI.closeSheet(); C.UI.showView('guide'); };
     about.appendChild(upd);
     about.appendChild(guide);
@@ -643,7 +629,7 @@
     }).then(function (j) {
       if (!j || !j.version) throw new Error('bad version');
       C.save('ver', j.version);
-      if (seen && seen !== j.version) banner('Updated to ' + j.version + (j.notes && j.notes[0] ? ' · ' + j.notes[0] : ''));
+      if (seen && seen !== j.version) banner('New build: ' + j.version + (j.notes && j.notes[0] ? ' · ' + j.notes[0] : ''));
     }).catch(function () { });
   }
 

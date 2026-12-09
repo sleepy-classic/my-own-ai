@@ -92,10 +92,10 @@
   }
 
   function summary(d) {
-    if (!d.messages) return 'No messages in the last seven days. Start a chat and this recap fills in.';
-    var s = 'You sent ' + d.userMessages + ' message' + (d.userMessages === 1 ? '' : 's') +
-      ' across ' + d.chats + ' chat' + (d.chats === 1 ? '' : 's') + ' this week.';
-    if (d.top) s += ' ' + d.top.name + ' answered most often.';
+    if (!d.messages) return 'No messages this week yet. Send one and this page starts to fill.';
+    var s = d.userMessages + ' message' + (d.userMessages === 1 ? '' : 's') +
+      ' in ' + d.chats + ' chat' + (d.chats === 1 ? '' : 's') + ' this week.';
+    if (d.top) s += ' ' + d.top.name + ' gave most of the answers.';
     return s;
   }
 
@@ -110,43 +110,43 @@
     var d = data();
     var sheet = C.UI.openSheet();
     sheet.classList.add('recap-sheet');
-    sheet.appendChild(C.el('h3', null, 'Weekly recap'));
-    sheet.appendChild(C.el('p', 'sd', 'From this browser only, ' + d.from + ' to ' + d.to + '. Nothing is sent by email.'));
+    sheet.appendChild(C.el('h3', null, 'Your week'));
+    sheet.appendChild(C.el('p', 'sd', 'Counted in this browser only, ' + d.from + ' to ' + d.to + '. No email is sent.'));
 
     var hero = C.el('div', 'recap-hero');
     hero.appendChild(C.el('b', null, d.messages ? String(d.messages) : '0'));
-    hero.appendChild(C.el('span', null, d.messages === 1 ? 'message in 7 days' : 'messages in 7 days'));
+    hero.appendChild(C.el('span', null, d.messages === 1 ? 'message this week' : 'messages this week'));
     sheet.appendChild(hero);
     sheet.appendChild(C.el('p', 'recap-summary', summary(d)));
 
     if (d.messages) {
       var box = C.el('div', 'recap-rows');
       row(box, 'Chats', d.chats);
-      if (d.top) row(box, 'Top model', d.top.name + ' · ' + d.top.count);
+      if (d.top) row(box, 'Most used model', d.top.name + ' · ' + d.top.count);
       if (d.busiest) row(box, 'Busiest day', d.busiest.day + ' · ' + d.busiest.count);
       if (d.longest) row(box, 'Longest chat', d.longest.title.slice(0, 40) + ' · ' + d.longest.turns);
       sheet.appendChild(box);
     }
 
     var extra = C.el('div', 'recap-rows');
-    if (d.remindersDone) row(extra, 'Reminders done', d.remindersDone);
-    if (d.arenaVotes) row(extra, 'Arena pairings', d.arenaVotes);
-    if (d.schedules) row(extra, 'Schedules saved', d.schedules);
-    if (d.skills) row(extra, 'Skills installed', d.skills);
+    if (d.remindersDone) row(extra, 'Reminders cleared', d.remindersDone);
+    if (d.arenaVotes) row(extra, 'Arena pairs', d.arenaVotes);
+    if (d.schedules) row(extra, 'Schedules kept', d.schedules);
+    if (d.skills) row(extra, 'Skills added', d.skills);
     if (extra.childNodes.length) {
-      sheet.appendChild(C.el('div', 'sectlabel mono', 'ALSO THIS WEEK'));
+      sheet.appendChild(C.el('div', 'sectlabel mono', 'BESIDES THAT'));
       sheet.appendChild(extra);
     }
 
     var foot = C.el('div', 'sact');
-    var copy = C.el('button', 'btn ghost sm', 'Copy recap');
+    var copy = C.el('button', 'btn ghost sm', 'Copy week');
     copy.type = 'button';
     copy.onclick = function () {
-      C.copy('Weekly recap (' + d.from + '–' + d.to + ')\n' + summary(d) +
-        (d.top ? '\nTop model: ' + d.top.name : '') +
+      C.copy('Your week in Classic (' + d.from + '–' + d.to + ')\n' + summary(d) +
+        (d.top ? '\nMost used model: ' + d.top.name : '') +
         (d.busiest ? '\nBusiest day: ' + d.busiest.day : '') +
-        (d.remindersDone ? '\nReminders done: ' + d.remindersDone : ''));
-      C.toast('Recap copied.');
+        (d.remindersDone ? '\nReminders cleared: ' + d.remindersDone : ''));
+      C.toast('Copied.');
     };
     foot.appendChild(copy);
     var close = C.el('button', 'btn ghost', 'Close');

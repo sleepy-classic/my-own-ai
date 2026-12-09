@@ -52,24 +52,24 @@
     var bar = C.el('div', 'rem-bar bg-bar');
     bar.id = 'bgBar';
     var head = C.el('div', 'rem-bar-head');
-    head.appendChild(C.el('span', 'rem-bar-kicker', 'SCHEDULES'));
-    var dismiss = C.el('button', 'linky', 'Dismiss');
+    head.appendChild(C.el('span', 'rem-bar-kicker', 'SCHEDULED RUNS'));
+    var dismiss = C.el('button', 'linky', 'Hide');
     dismiss.type = 'button';
     head.appendChild(dismiss);
     bar.appendChild(head);
     var row = C.el('div', 'rem-bar-row');
     var copy = C.el('div', 'rem-bar-copy');
-    copy.appendChild(C.el('b', null, fresh.length === 1 ? '1 schedule result is ready' : fresh.length + ' schedule results are ready'));
-    copy.appendChild(C.el('span', 'hx-sub', 'Ran in the background while the app was closed.'));
+    copy.appendChild(C.el('b', null, fresh.length === 1 ? 'One run is ready' : fresh.length + ' runs are ready'));
+    copy.appendChild(C.el('span', 'hx-sub', 'It ran while the app was closed.'));
     row.appendChild(copy);
-    var open = C.el('button', 'btn sm', 'Open');
+    var open = C.el('button', 'btn sm', 'Read it');
     open.type = 'button';
     open.onclick = function () { bar.remove(); C.Schedules.open(); };
     row.appendChild(open);
     var x = C.el('button', 'iconbtn xs');
     x.type = 'button';
     x.innerHTML = C.iconHTML('x');
-    x.title = 'Dismiss';
+    x.title = 'Hide';
     x.onclick = function () { bar.remove(); };
     dismiss.onclick = function () { bar.remove(); };
     row.appendChild(x);
@@ -99,16 +99,16 @@
 
   function daysLabel(days) {
     var d = days.slice().sort(function (a, b) { return a - b; });
-    if (d.length === 7) return 'Every day';
+    if (d.length === 7) return 'Each day';
     if (d.join(',') === '1,2,3,4,5') return 'Weekdays';
     if (d.join(',') === '6,7') return 'Weekends';
-    if (d.length === 1) return 'Every ' + DAY_NAMES[d[0]];
+    if (d.length === 1) return 'Each ' + DAY_NAMES[d[0]];
     return d.map(function (n) { return DAY_NAMES[n].slice(0, 3); }).join(', ');
   }
 
   function parse(input) {
     var raw = String(input || '').trim();
-    if (!raw) return { ok: false, error: 'Write the schedule in plain words.' };
+    if (!raw) return { ok: false, error: 'Say when to run it, and what to run.' };
     var low = raw.toLowerCase();
     var days = null;
     if (/\bweekdays?\b/.test(low)) days = [1, 2, 3, 4, 5];
@@ -121,17 +121,17 @@
       });
       if (found.length) days = found.filter(function (v, i) { return found.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
     }
-    if (!days) return { ok: false, error: 'Start with "every day", "every weekday" or a day name.' };
+    if (!days) return { ok: false, error: 'Name the days: "every day", "weekdays" or a day.' };
 
     var m = /\b(?:at|@)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/.exec(low);
-    if (!m) return { ok: false, error: 'Add a time, such as "at 8" or "at 18:30".' };
+    if (!m) return { ok: false, error: 'Add a clock time, like "at 8" or "at 18:30".' };
     var h = parseInt(m[1], 10);
     var min = m[2] ? parseInt(m[2], 10) : 0;
     var mark = m[3] || '';
     if (mark === 'pm' && h < 12) h += 12;
     if (mark === 'am' && h === 12) h = 0;
     if (mark === 'pm' && h === 24) h = 12;
-    if (h > 23 || min > 59) return { ok: false, error: 'That time does not exist. Use 0–23 hours and 0–59 minutes.' };
+    if (h > 23 || min > 59) return { ok: false, error: 'That clock time does not exist. Hours run 0 to 23.' };
     var time = (h < 10 ? '0' : '') + h + ':' + (min < 10 ? '0' : '') + min;
 
     var rest = raw.slice(m.index + m[0].length).replace(/^[\s,;:–—-]+/, '').replace(/[\s,;:]+$/, '').trim();
@@ -143,7 +143,7 @@
         .replace(/[\s,;:]+/g, ' ')
         .replace(/^[\s,;:–—-]+|[\s,;:–—-]+$/g, '');
     }
-    if (task.length < 3) return { ok: false, error: 'Add the task after the time, such as "summarise my feeds".' };
+    if (task.length < 3) return { ok: false, error: 'Add the task after the time, like "sum up my inbox".' };
 
     return {
       ok: true,
@@ -163,7 +163,7 @@
   function rest(path, options) {
     options = options || {};
     return token().then(function (jwt) {
-      if (!jwt) throw new Error('Sign in to Classic first.');
+      if (!jwt) throw new Error('Sign in first.');
       var headers = { apikey: KEY, Authorization: 'Bearer ' + jwt, 'Content-Type': 'application/json' };
       if (options.prefer) headers.Prefer = options.prefer;
       return fetch(URL + '/rest/v1/' + path, {
@@ -198,25 +198,25 @@
         return { state: 'missing' };
       }
       if (error.status === 401 || /jwt|session|sign in/i.test(text)) return { state: 'no-account' };
-      return { state: 'error', message: error.message || 'The Supabase check failed.' };
+      return { state: 'error', message: error.message || 'The Supabase check did not finish.' };
     });
   }
 
   function setupText() {
     return [
-      '1. Open the Supabase dashboard for the Classic project.',
-      '2. SQL Editor → New query. Paste supabase/migrations/20261211_schedules.sql and run it once.',
-      '3. Optional: add the Vault secrets classic_worker_url and classic_worker_key (see the file).',
-      '4. Database → Cron Jobs: classic-schedules runs every five minutes.',
-      '5. Reload Classic and open Schedules again.'
+      '1. Open the Supabase dashboard for this Classic project.',
+      '2. Open SQL Editor, start a query and run supabase/migrations/20261211_schedules.sql once.',
+      '3. Optional: save the Vault secrets classic_worker_url and classic_worker_key.',
+      '4. Under Database, open Cron Jobs. classic-schedules runs every five minutes.',
+      '5. Reload Classic and open this screen again.'
     ].join('\n');
   }
 
   function open() {
     var sheet = C.UI.openSheet();
     sheet.classList.add('sched-sheet');
-    sheet.appendChild(C.el('h3', null, 'Schedules'));
-    sheet.appendChild(C.el('p', 'sd', 'Write a time in plain words. Classic stores the schedule, and the Supabase worker can run it when the migration is in place.'));
+    sheet.appendChild(C.el('h3', null, 'Scheduled runs'));
+    sheet.appendChild(C.el('p', 'sd', 'Say the time and the task in your own words. Classic keeps both, and the Supabase worker can run them for you.'));
 
     var state = { backend: 'checking', message: '', remote: [], local: rows(), runs: [] };
     var statusBox = C.el('div', 'sched-state');
@@ -230,10 +230,10 @@
 
     function paintRuns() {
       runsBox.textContent = '';
-      runsBox.appendChild(C.el('div', 'sectlabel mono', 'RAN IN THE BACKGROUND'));
+      runsBox.appendChild(C.el('div', 'sectlabel mono', 'RUN BY THE WORKER'));
       var list = state.runs || [];
       if (!list.length) {
-        runsBox.appendChild(C.el('p', 'mini', 'Nothing has run in the background yet. The Supabase worker runs due schedules every five minutes after it is deployed.'));
+        runsBox.appendChild(C.el('p', 'mini', 'The worker has not run anything yet. After it is deployed it runs due schedules every five minutes.'));
         return;
       }
       list.forEach(function (r) {
@@ -241,13 +241,13 @@
         var copy = C.el('div', 'sched-copy');
         var top = C.el('div', 'sched-run-top');
         top.appendChild(C.el('b', null, r.task));
-        top.appendChild(C.el('span', 'sched-pill', 'BACKGROUND'));
+        top.appendChild(C.el('span', 'sched-pill', 'WORKER'));
         copy.appendChild(top);
         copy.appendChild(C.el('span', 'hx-sub', timeOf(r.created_at) + (r.model ? ' · ' + r.model : '')));
         if (r.error) copy.appendChild(C.el('p', 'mini sched-bad', r.error));
         if (r.text) {
           var details = C.el('details', 'sched-reply');
-          details.appendChild(C.el('summary', null, 'Show the reply'));
+          details.appendChild(C.el('summary', null, 'Read the answer'));
           details.appendChild(C.el('div', 'sched-reply-text', r.text));
           copy.appendChild(details);
         }
@@ -274,33 +274,33 @@
       var dot = C.el('i', 'sched-dot');
       head.appendChild(dot);
       var title = C.el('b', null,
-        state.backend === 'ready' ? 'Connected to Supabase'
-          : state.backend === 'checking' ? 'Checking the Supabase connection…'
-          : state.backend === 'missing' ? 'Not set up yet'
-          : state.backend === 'error' ? 'The Supabase check failed'
-          : 'Not set up yet');
+        state.backend === 'ready' ? 'Supabase is connected'
+          : state.backend === 'checking' ? 'Checking the Supabase project…'
+          : state.backend === 'missing' ? 'Not set up on this project'
+          : state.backend === 'error' ? 'The Supabase check did not finish'
+          : 'Not set up on this project');
       head.appendChild(title);
       card.appendChild(head);
       var text = state.backend === 'ready'
-        ? 'New schedules are also saved to Supabase, where the worker can run them.'
+        ? 'Each new schedule is also sent to Supabase, so the worker can run it.'
         : state.backend === 'checking'
-        ? 'Classic is asking the Supabase project whether the schedules table exists.'
+        ? 'Classic is looking for the schedules table in this Supabase project.'
         : state.backend === 'error'
         ? state.message
-        : 'The schedules table and cron job are not in this Supabase project. A schedule you add now is saved in this browser only, and it will not run while Classic is closed.';
+        : 'This Supabase project has no schedules table and no cron job. A schedule you add now stays on this device and does not run while the app is closed.';
       card.appendChild(C.el('p', null, text));
       statusBox.appendChild(card);
 
       if (state.backend === 'missing' || state.backend === 'no-account') {
         var details = C.el('details', 'sched-steps');
-        details.appendChild(C.el('summary', null, 'Show the setup steps'));
+        details.appendChild(C.el('summary', null, 'See the setup steps'));
         var pre = C.el('pre', 'sched-code', setupText());
         details.appendChild(pre);
         var row = C.el('div', 'sact');
-        var copy = C.el('button', 'btn ghost sm', 'Copy the steps');
+        var copy = C.el('button', 'btn ghost sm', 'Copy these steps');
         copy.type = 'button';
         copy.onclick = function () { C.copy(setupText()); };
-        var again = C.el('button', 'btn ghost sm', 'Check again');
+        var again = C.el('button', 'btn ghost sm', 'Check the connection');
         again.type = 'button';
         again.onclick = check;
         row.appendChild(copy);
@@ -312,15 +312,15 @@
 
     function paintForm() {
       formBox.textContent = '';
-      formBox.appendChild(C.el('label', 'fl', 'In your words'));
+      formBox.appendChild(C.el('label', 'fl', 'Say it plainly'));
       var input = C.el('input', 'sched-input');
-      input.placeholder = 'every weekday at 8, summarise my feeds';
+      input.placeholder = 'weekdays at 8, sum up my inbox';
       input.maxLength = 300;
       formBox.appendChild(input);
-      var preview = C.el('p', 'mini', 'Preview appears here.');
+      var preview = C.el('p', 'mini', 'The saved time shows here.');
       formBox.appendChild(preview);
       var row = C.el('div', 'sact');
-      var save = C.el('button', 'btn', 'Save schedule');
+      var save = C.el('button', 'btn', 'Keep this schedule');
       save.type = 'button';
       save.disabled = true;
       row.appendChild(save);
@@ -330,7 +330,7 @@
       function update() {
         parsed = parse(input.value);
         if (!input.value.trim()) {
-          preview.textContent = 'Preview appears here.';
+          preview.textContent = 'The saved time shows here.';
           preview.className = 'mini';
           save.disabled = true;
           return;
@@ -361,7 +361,7 @@
         input.value = '';
         update();
         paintList();
-        C.toast('Schedule saved in this browser.');
+        C.toast('Saved on this device.');
         if (state.backend !== 'ready') return;
         var user = C.Auth.current();
         if (!user || !user.id) return;
@@ -382,31 +382,31 @@
           state.local = rows().map(function (r) { return r.id === item.id ? Object.assign({}, r, { remote: true, remoteId: remoteId }) : r; });
           saveRows(state.local);
           paintList();
-          C.toast('Schedule also saved to Supabase.');
+          C.toast('Also saved to Supabase.');
         }).catch(function (error) {
-          C.toast('Saved here only. Supabase said: ' + (error.message || 'request failed'));
+          C.toast('Kept here only. Supabase said: ' + (error.message || 'the request failed'));
         });
       };
 
       function paintList() {
         listBox.textContent = '';
-        listBox.appendChild(C.el('div', 'sectlabel mono', 'YOUR SCHEDULES'));
+        listBox.appendChild(C.el('div', 'sectlabel mono', 'WHAT YOU SCHEDULED'));
         var all = rows();
         var remoteRows = state.remote || [];
         if (!all.length && !remoteRows.length) {
-          listBox.appendChild(C.el('p', 'mini', 'No schedules yet. Write one above.'));
+          listBox.appendChild(C.el('p', 'mini', 'Nothing scheduled yet. Add the first one above.'));
           return;
         }
         all.forEach(function (r) {
           var item = C.el('div', 'sched-row');
           var copy = C.el('div', 'sched-copy');
           copy.appendChild(C.el('b', null, r.human || (r.task + ' · ' + r.time)));
-          copy.appendChild(C.el('span', 'hx-sub', (r.timezone || 'UTC') + ' · ' + (r.remote ? 'saved to Supabase' : 'this browser only')));
+          copy.appendChild(C.el('span', 'hx-sub', (r.timezone || 'UTC') + ' · ' + (r.remote ? 'kept by Supabase' : 'this device only')));
           item.appendChild(copy);
           var del = C.el('button', 'iconbtn xs');
           del.type = 'button';
           del.innerHTML = C.iconHTML('x');
-          del.title = 'Delete schedule';
+          del.title = 'Remove this schedule';
           del.onclick = function () {
             state.local = rows().filter(function (x) { return x.id !== r.id; });
             saveRows(state.local);
@@ -414,7 +414,7 @@
               rest('schedules?id=eq.' + encodeURIComponent(r.remoteId), { method: 'DELETE' }).catch(function () { });
             }
             paintList();
-            C.toast('Schedule deleted.');
+            C.toast('Schedule removed.');
           };
           item.appendChild(del);
           listBox.appendChild(item);
@@ -426,7 +426,7 @@
           copy.appendChild(C.el('b', null, r.task));
           copy.appendChild(C.el('span', 'hx-sub', 'Supabase · ' + (r.time_of_day || '').slice(0, 5) + ' · ' + ((r.days || []).join(','))));
           item.appendChild(copy);
-          item.appendChild(C.el('span', 'sched-pill', 'SUPABASE'));
+          item.appendChild(C.el('span', 'sched-pill', 'SYNCED'));
           listBox.appendChild(item);
         });
       }

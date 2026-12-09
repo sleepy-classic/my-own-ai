@@ -1290,7 +1290,8 @@ html[data-fx="lite"] .palbox{background:var(--sheet-solid);-webkit-backdrop-filt
   }
   .sheet-x{top:var(--sp-3);right:var(--sp-3);width:38px;height:38px}
   .sheet h3{font-size:19px;padding-right:44px}
-  .sheet .sact{position:sticky;bottom:0;padding-top:var(--sp-3);background:linear-gradient(180deg,transparent,var(--sheet-veil) 44%)}
+  .sheet:has(.sact){padding-bottom:0}
+  .sheet .sact{position:sticky;bottom:0;z-index:3;padding:var(--sp-3) 0 var(--sp-4);background:var(--ink-2);border-top:1px solid var(--line)}
   .sheet input,.sheet select,.sheet textarea{font-size:16px}
   .palbox{width:100%;max-width:none}
   #palList{max-height:62dvh}

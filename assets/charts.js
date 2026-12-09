@@ -126,8 +126,8 @@
     var sheet = C.UI.openSheet();
     sheet.classList.remove('chart-animate');
     sheet.classList.add('charts-sheet');
-    sheet.appendChild(C.el('h3', null, 'Usage charts'));
-    sheet.appendChild(C.el('p', 'sd', 'Built from the cost meter in this browser. Token counts come from the provider; cost comes from the catalogue price.'));
+    sheet.appendChild(C.el('h3', null, 'Your numbers'));
+    sheet.appendChild(C.el('p', 'sd', 'Counted in this browser. Tokens come from the provider that answered. Cost comes from the price in the model list.'));
 
     var s = summary();
     var sum = C.el('div', 'chart-sum');

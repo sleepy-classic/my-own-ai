@@ -178,6 +178,30 @@ The rules, taken from Apple’s fluid-interface work:
 - `prefers-reduced-transparency: reduce` → solid `--ink-2`, no `backdrop-filter`.
 - `prefers-contrast: more` → `--line-2` borders, near-solid surfaces, stronger text.
 
+## 7b. Art
+
+Three files carry the brand. They are the only photographs or renders in the product.
+
+| File | Size | Use |
+| --- | --- | --- |
+| `assets/hero.jpg` | 1392×752, 41 KB | Home hero art, below the status line; a framed 16:9 block, never a background |
+| `assets/mark.png` | 512×512, 29 KB | Menu mark, app bar, sign-in gate, intro, manifest icon |
+| `favicon.png` | 64×64 | Browser tab |
+| `apple-touch-icon.png` | 180×180 | Home Screen icon |
+| `assets/orb.png` | 320×320, 28 KB | Assistant avatar in chat and on empty chat states |
+
+Rules: the art is dark, glass and mint, and matches the material in §2. Never tint it, never place
+text on it, never use it as a repeating background. Every icon is a thin geometric outline
+(`assets/core.js`, stroke 1.5, round caps) in `currentColor`; the accent appears on the active
+state only. No stock art, no logos from other products, no emoji as icons.
+
+## 7c. Copy voice
+
+Plain English, short sentences, active voice. Calm, certain, never loud. Say what a thing does and
+what it costs the reader in time. No hype (seamless, powerful, unleash, magic, effortless), no
+exclamation marks, no invented numbers, awards, testimonials or prices. A label is 1–3 words; a note
+is one sentence; an empty state has a line and one action. The product is “Classic”.
+
 ## 8. Components — the short version
 
 - **App bar** — brand mark (accent-ringed orb), wordmark on ≥760px, a “Jump to…” pill that opens
@@ -225,6 +249,9 @@ The rules, taken from Apple’s fluid-interface work:
 
 ## 11. Change log
 
+- **v3** — content rebirth: every string rewritten in the new voice, a new prompt shelf with nine
+groups and 110 starts, new hero art, a new mark and a marble assistant, day lines in the chat, and
+the `/api` plan check skipped on static hosts.
 - **v2 (this file)** — full redesign: new colour system, glass recipe, type scale, floating app bar
   and dock, new home and sign-in, new menu sheet, scroll-driven blur-to-clear reveals, magnetic
   actions, spring transitions and a measured lite mode. The old rail, top bar, aurora orbs, WebGL

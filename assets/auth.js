@@ -61,7 +61,7 @@
   function cookieStorageSet(key, value) {
     var encoded = encodeStorage(value);
     var count = Math.max(1, Math.ceil(encoded.length / AUTH_COOKIE_CHUNK));
-    if (count > AUTH_COOKIE_MAX) throw new Error('Your sign-in session is too large to store safely in this browser.');
+    if (count > AUTH_COOKIE_MAX) throw new Error('The sign-in session is too big for this browser to store.');
     var old = readCookies();
     Object.keys(old).forEach(function (name) {
       if (name.indexOf(AUTH_COOKIE_PREFIX + '-') === 0 && name !== AUTH_COOKIE_PREFIX + '-count') {
@@ -230,7 +230,7 @@
     }, { onConflict: 'user_id' });
     if (result.error) {
       if (force) {
-        toast('Cloud save failed: ' + result.error.message);
+        toast('The cloud save failed: ' + result.error.message);
         throw result.error;
       }
       return false;
@@ -264,7 +264,7 @@
       .eq('user_id', ownerId)
       .maybeSingle();
     if (result.error) {
-      toast('Could not load cloud data: ' + result.error.message);
+      toast('Cloud data did not load: ' + result.error.message);
       return;
     }
     if (cloudLoadedFor === ownerId || !user || user.id !== ownerId) return;
@@ -404,10 +404,10 @@
     if (user) {
       button.textContent = (profile && (profile.display_name || profile.username)) ||
         (C.state && C.state.cfg && C.state.cfg.name) || 'Account';
-      button.title = user.email || 'Your Classic account';
+      button.title = user.email || 'Your account';
     } else {
       button.textContent = 'Sign in';
-      button.title = 'Sign in with your email';
+      button.title = 'Sign in with email';
     }
   }
   function gateStatus(message, state) {
@@ -435,7 +435,7 @@
     return Promise.race([
       promise,
       new Promise(function (_, reject) {
-        timer = setTimeout(function () { reject(new Error(message || 'The request timed out.')); }, ms);
+        timer = setTimeout(function () { reject(new Error(message || 'That took too long.')); }, ms);
       })
     ]).finally(function () { clearTimeout(timer); });
   }
@@ -443,7 +443,7 @@
     if (C.load('gate_skip', false)) { hideGate(); return; }
     var gate = $('#authGate');
     if (gate) gate.classList.remove('hide');
-    gateStatus(message || 'Sign in with your email to open your Classic workspace.', state || 'ready');
+    gateStatus(message || 'Sign in with your email to open your workspace.', state || 'ready');
   }
   function skipGate() {
     C.save('gate_skip', true);
@@ -513,7 +513,7 @@
     if (!client) return null;
     if (refreshing) return refreshing;
     refreshing = (async function () {
-      var result = await withTimeout(client.auth.getSession(), 7000, 'Account check took too long. You can still sign in below.');
+      var result = await withTimeout(client.auth.getSession(), 7000, 'The account check took too long. You can still sign in below.');
       if (result.error) throw result.error;
       var nextUser = result.data && result.data.session && result.data.session.user || null;
       if ((user && nextUser && user.id !== nextUser.id) || (!nextUser && user)) {
@@ -581,19 +581,19 @@
         if (!user) showGate();
       }
     });
-    panel.appendChild(el('div', 'account-kicker mono', 'CLASSIC IDENTITY'));
-    panel.appendChild(el('h2', '', mode === 'signup' ? 'Create your account' : 'Welcome back'));
-    panel.appendChild(el('p', 'sub', 'Your profile, conversations and workspace can follow you between devices.'));
-    var name = mode === 'signup' ? field(panel, 'Display name', 'text', 'How should Classic call you?') : null;
-    var email = field(panel, 'Email address', 'email', 'you@example.com');
-    var pass = field(panel, 'Password', 'password', 'At least 8 characters');
+    panel.appendChild(el('div', 'account-kicker mono', 'CLASSIC ACCOUNT'));
+    panel.appendChild(el('h2', '', mode === 'signup' ? 'Create an account' : 'Welcome back'));
+    panel.appendChild(el('p', 'sub', 'Your profile, chats and workspace can follow you from device to device.'));
+    var name = mode === 'signup' ? field(panel, 'Name', 'text', 'What should Classic call you?') : null;
+    var email = field(panel, 'Email', 'email', 'you@example.com');
+    var pass = field(panel, 'Password', 'password', '8 characters or more');
     var status = el('p', 'account-status', '');
     panel.appendChild(status);
     var submit = button(panel, mode === 'signup' ? 'Create account' : 'Sign in', '', async function () {
       if (busy || !client) return;
       busy = true;
       submit.disabled = true;
-      submit.textContent = 'Please wait…';
+      submit.textContent = 'One moment…';
       status.textContent = '';
       try {
         var result = mode === 'signup'
@@ -605,22 +605,22 @@
           : await client.auth.signInWithPassword({ email: email.value.trim(), password: pass.value });
         if (result.error) throw result.error;
         if (mode === 'signup' && !result.data.session) {
-          status.textContent = 'Check your email to confirm your account, then return here to sign in.';
-          submit.textContent = 'Account created';
+          status.textContent = 'Open the email to confirm the account, then come back and sign in.';
+          submit.textContent = 'Account ready';
         } else {
           m.remove();
           await refresh();
-          toast(mode === 'signup' ? 'Account created' : 'Signed in');
+          toast(mode === 'signup' ? 'Account ready' : 'Signed in');
         }
       } catch (error) {
-        status.textContent = error.message || 'Authentication failed';
+        status.textContent = error.message || 'Sign-in failed';
       } finally {
         busy = false;
         submit.disabled = false;
-        if (submit.textContent === 'Please wait…') submit.textContent = mode === 'signup' ? 'Create account' : 'Sign in';
+        if (submit.textContent === 'One moment…') submit.textContent = mode === 'signup' ? 'Create account' : 'Sign in';
       }
     });
-    button(panel, 'Continue with Google', 'ghost', async function () {
+    button(panel, 'Use Google', 'ghost', async function () {
       if (!client) return;
       status.textContent = 'Opening Google…';
       var result = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
@@ -628,30 +628,30 @@
     });
     button(panel, 'Connect GitHub', 'ghost', function () {
       if (!window.GH || typeof window.GH.login !== 'function') {
-        status.textContent = 'GitHub connection is unavailable right now. Refresh Classic and try again.';
+        status.textContent = 'GitHub cannot connect now. Refresh the page and try again.';
         return;
       }
-      status.textContent = 'Redirecting to GitHub…';
+      status.textContent = 'Opening GitHub…';
       window.GH.login();
     });
     var switcher = el('p', 'account-switch');
-    switcher.appendChild(document.createTextNode(mode === 'signup' ? 'Already have an account? ' : 'New to Classic? '));
+    switcher.appendChild(document.createTextNode(mode === 'signup' ? 'Already have an account? ' : 'First time here? '));
     var switchButton = el('button', 'linky', mode === 'signup' ? 'Sign in' : 'Create one');
     switchButton.type = 'button';
     switchButton.onclick = function () { showAuth(mode === 'signup' ? 'login' : 'signup'); };
     switcher.appendChild(switchButton);
     panel.appendChild(switcher);
-    panel.appendChild(el('p', 'account-foot', 'Email sign-in uses a one-time link. Your model API keys stay on this device.'));
+    panel.appendChild(el('p', 'account-foot', 'Sign-in uses a one-time link. Model keys stay in this browser.'));
   }
 
   async function createHandoffCode() {
-    if (!client || !user) throw new Error('Sign in before connecting another device.');
+    if (!client || !user) throw new Error('Sign in before you connect another device.');
     // Save the current workspace before moving this session to the Home Screen app.
     await cloudSync(true);
     var result = await client.auth.getSession();
     if (result.error) throw result.error;
     var session = result.data && result.data.session;
-    if (!session || !session.access_token || !session.refresh_token) throw new Error('Your sign-in session is not ready. Sign in again and retry.');
+    if (!session || !session.access_token || !session.refresh_token) throw new Error('The session is not ready. Sign in again.');
     var response = await withTimeout(fetch(handoffEndpoint(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -661,9 +661,9 @@
         access_token: session.access_token,
         refresh_token: session.refresh_token
       })
-    }), 12000, 'Could not create a device code. Try again.');
+    }), 12000, 'The code did not arrive. Try again.');
     var data = await response.json().catch(function () { return {}; });
-    if (!response.ok || !data.code) throw new Error(data.error || 'Could not create a device code.');
+    if (!response.ok || !data.code) throw new Error(data.error || 'The code was not created.');
     if (data.browser_session && data.browser_session.access_token && data.browser_session.refresh_token) {
       var rotated = await client.auth.setSession(data.browser_session);
       if (rotated.error) throw rotated.error;
@@ -687,11 +687,11 @@
       profile = null;
       cloudLoadedFor = null;
       setAccountButton();
-      if (status) status.textContent = 'Session transferred. Open your Home Screen app and enter the copied code. This browser is signing out; sign in again here later if you also want a separate browser session.';
+      if (status) status.textContent = 'Sign-in moved. Open the Home Screen app and enter the code. This browser is signing out; sign in here again later if you want a browser session too.';
       location.replace(location.origin + location.pathname + '?handoff=transferred');
     } catch (error) {
       finishingHandoffTransfer = false;
-      if (status) status.textContent = 'Could not save your workspace before transfer: ' + (error.message || 'try again');
+      if (status) status.textContent = 'The workspace was not saved before the move: ' + (error.message || 'try again');
     }
   }
 
@@ -706,41 +706,41 @@
     modal.appendChild(panel);
     document.body.appendChild(modal);
     modal.addEventListener('click', function (event) { if (event.target === modal) modal.remove(); });
-    panel.appendChild(el('div', 'account-kicker mono', 'DEVICE CONNECTION'));
-    panel.appendChild(el('h2', '', 'Move sign-in to your Home Screen app'));
-    panel.appendChild(el('p', 'sub', 'Create a one-time code here, then enter it in Classic on your iPhone Home Screen. Copying the code transfers this sign-in to that app. You can sign in again here afterward for a separate browser session.'));
-    var status = el('p', 'account-status', 'The code expires after 10 minutes and can only be used once. Keep this page open until you have copied it.');
+    panel.appendChild(el('div', 'account-kicker mono', 'NEW DEVICE'));
+    panel.appendChild(el('h2', '', 'Send sign-in to your Home Screen app'));
+    panel.appendChild(el('p', 'sub', 'Make a one-time code here, then enter it in Classic on your iPhone Home Screen. Copying the code moves this sign-in to that app. You can sign in here again later for a separate browser session.'));
+    var status = el('p', 'account-status', 'The code lasts 10 minutes and works once. Keep this screen open until you copy it.');
     panel.appendChild(status);
     var code = el('div', 'handoff-code hide', '');
     code.setAttribute('aria-live', 'polite');
     panel.appendChild(code);
-    var manualFinish = button(panel, 'I copied it manually — finish transfer', 'ghost', async function () {
+    var manualFinish = button(panel, 'I copied it by hand · finish', 'ghost', async function () {
       await finishHandoffTransfer(status);
     });
     manualFinish.classList.add('hide');
 
-    var create = button(panel, 'Create one-time code', '', async function () {
+    var create = button(panel, 'Make a code', '', async function () {
       if (finishingHandoffTransfer) return;
       create.disabled = true;
-      create.textContent = 'Creating code…';
-      status.textContent = 'Saving your workspace and securing the account session…';
+      create.textContent = 'Making the code…';
+      status.textContent = 'Saving your workspace and the session…';
       try {
         var data = await createHandoffCode();
         code.textContent = data.code;
         code.classList.remove('hide');
         copy.classList.remove('hide');
         manualFinish.classList.remove('hide');
-        status.textContent = 'Copy this code, then open the Home Screen app and choose “Connect using a code from your browser”. Copying transfers the session out of this browser.';
-        create.textContent = 'Create a new code';
+        status.textContent = 'Copy the code, open the Home Screen app and choose the option to connect with a code from your browser. Copying moves the session out of this browser.';
+        create.textContent = 'Make another code';
         create.disabled = false;
       } catch (error) {
-        status.textContent = error.message || 'Could not create a device code.';
+        status.textContent = error.message || 'The code was not created.';
         create.textContent = 'Try again';
         create.disabled = false;
       }
     });
 
-    var copy = button(panel, 'Copy code and transfer sign-in', '', async function () {
+    var copy = button(panel, 'Copy the code and move sign-in', '', async function () {
       var value = code.textContent.trim();
       if (!value) return;
       try {
@@ -756,16 +756,16 @@
           copied = document.execCommand('copy');
           input.remove();
         }
-        if (!copied) throw new Error('Copy was blocked. Press and hold the code, then use the manual transfer button.');
+        if (!copied) throw new Error('Copy was blocked. Press and hold the code, then use the button below.');
         await finishHandoffTransfer(status);
       } catch (error) {
-        status.textContent = error.message || 'Copy was blocked. Press and hold the code, then use the manual transfer button.';
+        status.textContent = error.message || 'Copy was blocked. Press and hold the code, then use the button below.';
         manualFinish.classList.remove('hide');
       }
     });
     copy.classList.add('hide');
 
-    panel.appendChild(el('p', 'account-foot', 'The code is valid for 10 minutes and works once. After transfer, sign in again in Safari if you want both the browser and Home Screen app active separately.'));
+    panel.appendChild(el('p', 'account-foot', 'The code lasts 10 minutes and works once. After the move, sign in again in Safari if you want both to stay active.'));
   }
 
   function showPairCodeForm() {
@@ -777,9 +777,9 @@
     modal.appendChild(panel);
     document.body.appendChild(modal);
     modal.addEventListener('click', function (event) { if (event.target === modal) modal.remove(); });
-    panel.appendChild(el('div', 'account-kicker mono', 'DEVICE CONNECTION'));
-    panel.appendChild(el('h2', '', 'Connect this Home Screen app'));
-    panel.appendChild(el('p', 'sub', 'On the browser where you are already signed in, open Account → Connect Home Screen app and create a one-time code.'));
+    panel.appendChild(el('div', 'account-kicker mono', 'NEW DEVICE'));
+    panel.appendChild(el('h2', '', 'Connect this app'));
+    panel.appendChild(el('p', 'sub', 'In the browser where you are signed in, open Account → Home Screen app and make a one-time code.'));
     var codeInput = field(panel, 'One-time code', 'text', 'Paste the 16-character code');
     codeInput.autocomplete = 'one-time-code';
     codeInput.inputMode = 'text';
@@ -791,23 +791,23 @@
       if (busy) return;
       var code = codeInput.value.replace(/[^a-f0-9]/gi, '').toUpperCase();
       if (!/^[A-F0-9]{16}$/.test(code)) {
-        status.textContent = 'Enter the complete 16-character code.';
+        status.textContent = 'Enter all 16 characters of the code.';
         codeInput.focus();
         return;
       }
       busy = true;
       submit.disabled = true;
       submit.textContent = 'Connecting…';
-      status.textContent = 'Verifying the one-time code…';
+      status.textContent = 'Checking the code…';
       try {
         var response = await withTimeout(fetch(handoffEndpoint(), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           cache: 'no-store',
           body: JSON.stringify({ action: 'redeem', code: code })
-        }), 12000, 'The code request timed out. Create a new code and try again.');
+        }), 12000, 'The code check took too long. Make a new code and try again.');
         var data = await response.json().catch(function () { return {}; });
-        if (!response.ok || !data.access_token || !data.refresh_token) throw new Error(data.error || 'The code is invalid or has expired.');
+        if (!response.ok || !data.access_token || !data.refresh_token) throw new Error(data.error || 'That code is wrong or has expired.');
         var connected = await client.auth.setSession({
           access_token: data.access_token,
           refresh_token: data.refresh_token
@@ -816,9 +816,9 @@
         modal.remove();
         await refresh();
         if (typeof C.onAuthReady === 'function') C.onAuthReady(user);
-        toast('Home Screen app connected');
+        toast('This app is connected');
       } catch (error) {
-        status.textContent = error.message || 'Could not connect this app.';
+        status.textContent = error.message || 'This app did not connect.';
       } finally {
         busy = false;
         submit.disabled = false;
@@ -855,15 +855,15 @@
     head.appendChild(meta);
     sheet.appendChild(head);
 
-    var display = field(sheet, 'Display name', 'text', 'Your name', profile && profile.display_name || C.state.cfg.name);
+    var display = field(sheet, 'Name', 'text', 'Your name', profile && profile.display_name || C.state.cfg.name);
     var username = field(sheet, 'Username', 'text', 'classic_user', profile && profile.username);
     var bio = field(sheet, 'Bio', 'text', 'A little about you', profile && profile.bio);
-    var photo = field(sheet, 'Profile picture URL (optional)', 'url', 'https://…', profile && profile.avatar_url);
+    var photo = field(sheet, 'Photo URL (optional)', 'url', 'https://…', profile && profile.avatar_url);
     var file = el('input', 'account-file');
     file.type = 'file';
     file.accept = 'image/png,image/jpeg,image/webp';
     var uploadLabel = el('label', 'account-field');
-    uploadLabel.appendChild(el('span', 'fl', 'Upload profile picture (max 2 MB)'));
+    uploadLabel.appendChild(el('span', 'fl', 'Upload a photo (2 MB at most)'));
     uploadLabel.appendChild(file);
     sheet.appendChild(uploadLabel);
     var status = el('p', 'account-status', '');
@@ -872,13 +872,13 @@
     button(sheet, 'Save profile', '', async function () {
       var un = username.value.trim().toLowerCase();
       if (un && !/^[a-z0-9_]{3,24}$/.test(un)) {
-        status.textContent = 'Username must be 3–24 characters: letters, numbers or underscores.';
+        status.textContent = 'A username is 3 to 24 characters: letters, numbers or underscore.';
         return;
       }
       var avatarUrl = photo.value.trim();
       if (file.files[0]) {
         var f = file.files[0];
-        if (f.size > 2097152) { status.textContent = 'Image must be 2 MB or smaller.'; return; }
+        if (f.size > 2097152) { status.textContent = 'Use an image of 2 MB or less.'; return; }
         var ext = f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg';
         var path = user.id + '/' + Date.now() + '.' + ext;
         var upload = await client.storage.from('classic-avatars').upload(path, f, { upsert: true, contentType: f.type });
@@ -903,16 +903,16 @@
         showProfile();
         toast('Profile saved');
       } catch (error) {
-        status.textContent = error.message || 'Could not save profile';
+        status.textContent = error.message || 'The profile was not saved';
       }
     });
 
-    button(sheet, 'Connect Home Screen app', 'ghost', showHandoffCode);
-    button(sheet, 'Sync this device to your account', 'ghost', async function () {
+    button(sheet, 'Home Screen app', 'ghost', showHandoffCode);
+    button(sheet, 'Sync this device', 'ghost', async function () {
       await cloudSync(true);
     });
     button(sheet, 'Sign out', 'ghost', signOut);
-    sheet.appendChild(el('p', 'account-foot', 'Your provider API keys stay on this device. Classic never uploads them to your account.'));
+    sheet.appendChild(el('p', 'account-foot', 'Provider keys stay on this device. Classic does not upload them to your account.'));
   }
 
   async function signOut() {
@@ -930,7 +930,7 @@
       await refresh();
       toast('Signed out');
     } catch (error) {
-      toast('Could not sign out: ' + (error.message || 'unknown error'));
+      toast('Sign-out did not finish: ' + (error.message || 'unknown error'));
     }
   }
 
@@ -944,19 +944,19 @@
       event.preventDefault();
       if (busy) return;
       if (!client) {
-        gateStatus('Account service is unavailable. Refresh the page and try again.', 'failed');
+        gateStatus('The account service is not reachable. Refresh the page and try again.', 'failed');
         return;
       }
       var address = email && email.value.trim();
       if (!address || !email.checkValidity()) {
-        gateStatus('Enter a valid email address to continue.', 'failed');
+        gateStatus('Enter a valid email to continue.', 'failed');
         if (email) email.focus();
         return;
       }
       var name = displayName ? displayName.value.trim().slice(0, 32) : '';
       busy = true;
-      if (send) { send.disabled = true; send.textContent = 'Sending link…'; }
-      gateStatus('Sending your secure sign-in link…', 'sending');
+      if (send) { send.disabled = true; send.textContent = 'Sending…'; }
+      gateStatus('Sending the sign-in link…', 'sending');
       try {
         try { localStorage.setItem(PENDING_NAME, name); } catch (e) { }
         var result = await withTimeout(client.auth.signInWithOtp({
@@ -966,12 +966,12 @@
             shouldCreateUser: true,
             data: name ? { display_name: name, full_name: name } : {}
           }
-        }), 15000, 'Email sign-in is taking too long. Check your connection and try again.');
+        }), 15000, 'The sign-in link is taking too long. Check the connection and try again.');
         if (result.error) throw result.error;
-        gateStatus('Check your inbox for the sign-in link. Open it on this device to continue into Classic.', 'waiting');
+        gateStatus('Open the sign-in link we sent to your inbox, on this device.', 'waiting');
         if (send) send.textContent = 'Send another link';
       } catch (error) {
-        gateStatus(error.message || 'Could not send your sign-in link. Try again.', 'form-error');
+        gateStatus(error.message || 'The sign-in link did not send. Try again.', 'form-error');
         if (send) send.textContent = 'Try again';
       } finally {
         busy = false;
@@ -979,12 +979,12 @@
       }
     });
     if (retry) retry.addEventListener('click', async function () {
-      gateStatus('Checking your account…', 'checking');
+      gateStatus('Checking the account…', 'checking');
       try {
         await refresh();
-        if (!user) showGate('Enter your email and we’ll send you a secure sign-in link.', 'ready');
+        if (!user) showGate('Enter your email and we will send a sign-in link.', 'ready');
       } catch (error) {
-        showGate('Could not connect to the account service: ' + (error.message || 'unknown error'), 'failed');
+        showGate('The account service did not answer: ' + (error.message || 'unknown error'), 'failed');
       }
     });
     // Capture the returning-account action at document level. This survives
@@ -1017,7 +1017,7 @@
     var params = new URLSearchParams(location.search);
     var handoffTransferred = params.get('handoff') === 'transferred';
     if (params.get('github') === 'connected') {
-      toast('GitHub connected');
+      toast('GitHub is connected');
       params.delete('github');
     }
     if (handoffTransferred) params.delete('handoff');
@@ -1028,12 +1028,12 @@
     try {
       client = makeClient();
     } catch (error) {
-      showGate('The account service could not start: ' + (error.message || 'unknown error'), 'failed');
+      showGate('The account service did not start: ' + (error.message || 'unknown error'), 'failed');
       resolveBoot({ user: null, error: error });
       return;
     }
     if (!client) {
-      showGate('The account service did not load. Check your connection and refresh the page.', 'failed');
+      showGate('The account service did not load. Check the connection and refresh.', 'failed');
       resolveBoot({ user: null, error: new Error('Supabase client unavailable') });
       return;
     }
@@ -1050,22 +1050,22 @@
             refresh().then(function (signedIn) {
               if (signedIn && typeof C.onAuthReady === 'function') C.onAuthReady(signedIn);
             }).catch(function (error) {
-              showGate('Could not restore your sign-in: ' + (error.message || 'unknown error'), 'failed');
+              showGate('The sign-in did not come back: ' + (error.message || 'unknown error'), 'failed');
             });
           }, 0);
         }
       });
-      gateStatus('Checking your account…', 'checking');
+      gateStatus('Checking the account…', 'checking');
       await refresh();
       if (!user && handoffTransferred) {
-        showGate('Your sign-in was moved to the Home Screen app. Enter your email again here if you want a separate Safari session.', 'ready');
+        showGate('Sign-in moved to the Home Screen app. Enter your email here again for a separate Safari session.', 'ready');
       }
       resolveBoot({ user: user, error: null });
       if (user && typeof C.onAuthReady === 'function') C.onAuthReady(user);
     } catch (error) {
       console.warn('Classic could not restore the account session:', error && error.message);
       user = null;
-      showGate('Could not check your account. Retry, or sign in with your email below.', 'failed');
+      showGate('The account check failed. Retry, or sign in with your email below.', 'failed');
       resolveBoot({ user: null, error: error });
     }
   }

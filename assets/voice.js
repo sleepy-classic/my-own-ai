@@ -60,7 +60,7 @@
       if (mode && !document.hidden) setTimeout(function () { if (mode && !listening) listen({}); }, 350);
     };
     u.onerror = function () { hide(); };
-    show('speaking', 'Speaking · ' + clean.slice(0, 60) + (clean.length > 60 ? '…' : ''));
+    show('speaking', 'Reading aloud · ' + clean.slice(0, 60) + (clean.length > 60 ? '…' : ''));
     speechSynthesis.speak(u);
     return true;
   }
@@ -68,7 +68,7 @@
   function listen(opts) {
     opts = opts || {};
     if (!SR) {
-      C.toast('Speech input is not supported in this browser.');
+      C.toast('This browser has no speech input.');
       return false;
     }
     stop();
@@ -85,12 +85,12 @@
         if (r.isFinal) finalText += r[0].transcript;
         else interim += r[0].transcript;
       }
-      show('listening', (finalText || interim || 'Listening…').trim());
+      show('listening', (finalText || interim || 'Listening').trim());
     };
     recognition.onerror = function () {
       listening = false;
       hide();
-      C.toast('Could not hear that. Try again.');
+      C.toast('Nothing was heard. Try again.');
     };
     recognition.onend = function () {
       listening = false;
@@ -102,7 +102,7 @@
     };
     try {
       recognition.start();
-      show('listening', 'Listening…');
+      show('listening', 'Listening');
     } catch (e) {
       listening = false;
       hide();

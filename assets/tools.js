@@ -289,33 +289,33 @@
     {
       name: 'run_workspace_tests',
       icon: 'check',
-      label: 'Test workspace',
-      desc: 'Check the current build for JavaScript syntax errors, missing local HTML assets and unbalanced CSS braces. This is a static validation pass; it does not execute the app.',
+      label: 'Check the build',
+      desc: 'Look for JavaScript syntax errors, missing local HTML assets and unbalanced CSS braces in the current build. This is a static check; it does not run the app.',
       schema: { type: 'object', properties: {} },
       run: function () {
         var result = C.Workspace.test();
-        if (result.ok) return ok('Workspace checks passed. Checked ' + result.checked + ' JavaScript/CSS files and local asset references.');
-        return bad('Workspace checks found issues:\n- ' + result.issues.join('\n- '));
+        if (result.ok) return ok('Checks passed across ' + result.checked + ' JavaScript/CSS files and local asset links.');
+        return bad('The checks found issues:\n- ' + result.issues.join('\n- '));
       }
     },
     {
       name: 'inspect_preview_runtime',
       icon: 'activity',
-      label: 'Inspect preview runtime',
-      desc: 'Read JavaScript runtime errors and unhandled promise rejections reported by the live workspace preview.',
+      label: 'Preview errors',
+      desc: 'Read JavaScript errors and unhandled promise rejections from the live preview.',
       schema: { type: 'object', properties: {} },
       run: async function () {
         await new Promise(function (resolve) { setTimeout(resolve, 350); });
         var report = C.Studio && C.Studio.runtimeReport ? C.Studio.runtimeReport() : '';
-        if (!report) return ok('No runtime errors have been reported by the current preview. This is not a full end-to-end test.');
-        return bad('Preview runtime errors to repair:\n' + report);
+        if (!report) return ok('The preview reports no runtime errors. This is not a full end-to-end test.');
+        return bad('Preview errors to repair:\n' + report);
       }
     },
     {
       name: 'write_file',
       icon: 'file',
-      label: 'Write files',
-      desc: 'Create or overwrite a file in the user\'s workspace. Use it for every file you build: HTML, CSS, JS, Python, JSON, README, .env.example.',
+      label: 'Write a file',
+      desc: 'Create or replace a file in the workspace. Use it for every file you build: HTML, CSS, JS, Python, JSON, README, .env.example.',
       schema: {
         type: 'object',
         properties: {
@@ -326,17 +326,17 @@
       },
       run: function (a) {
         var p = safePath(a.path);
-        if (!p) return bad('Invalid path.');
+        if (!p) return bad('That path is not valid.');
         C.Workspace.write(p, String(a.content == null ? '' : a.content));
-        return ok('Wrote ' + p + ' (' + C.state.files[p].length + ' bytes). Workspace now holds: ' +
+        return ok('Saved ' + p + ' (' + C.state.files[p].length + ' bytes). The workspace holds: ' +
           Object.keys(C.state.files).join(', '));
       }
     },
     {
       name: 'read_file',
       icon: 'file',
-      label: 'Read files',
-      desc: 'Read a file back from the workspace.',
+      label: 'Read a file',
+      desc: 'Read one file back from the workspace.',
       schema: {
         type: 'object',
         properties: { path: { type: 'string' } },
@@ -345,15 +345,15 @@
       run: function (a) {
         var p = safePath(a.path);
         var f = C.state.files[p];
-        if (f == null) return bad('No file at ' + p + '. Files: ' + Object.keys(C.state.files).join(', '));
+        if (f == null) return bad('There is no file at ' + p + '. Current files: ' + Object.keys(C.state.files).join(', '));
         return ok(cut(f, 40000));
       }
     },
     {
       name: 'list_files',
       icon: 'grid',
-      label: 'List workspace',
-      desc: 'List the files in the workspace with their sizes.',
+      label: 'List files',
+      desc: 'List every file in the workspace with its size.',
       schema: { type: 'object', properties: {} },
       run: function () {
         var keys = Object.keys(C.state.files);
@@ -366,21 +366,21 @@
     {
       name: 'delete_file',
       icon: 'trash',
-      label: 'Delete files',
-      desc: 'Delete a file from the workspace.',
+      label: 'Delete a file',
+      desc: 'Remove one file from the workspace.',
       schema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
       run: function (a) {
         var p = safePath(a.path);
-        if (!C.state.files[p]) return bad('No file at ' + p);
+        if (!C.state.files[p]) return bad('There is no file at ' + p);
         C.Workspace.remove(p);
-        return ok('Deleted ' + p);
+        return ok('Removed ' + p);
       }
     },
     {
       name: 'fetch_url',
       icon: 'globe',
-      label: 'Read the web',
-      desc: 'Fetch a web page or API and return it as readable text. Use it for docs, references and anything the user links.',
+      label: 'Read a page',
+      desc: 'Fetch a web page or API and return the readable text. Use it for docs, references and links from the user.',
       schema: {
         type: 'object',
         properties: { url: { type: 'string', description: 'Full https URL' } },
@@ -388,10 +388,10 @@
       },
       run: async function (a) {
         var url = String(a.url || '').trim();
-        if (!/^https?:\/\//i.test(url)) return bad('Only http(s) URLs.');
+        if (!/^https?:\/\//i.test(url)) return bad('Use an http or https address.');
         try {
           var r = await fetch('https://r.jina.ai/' + url, { headers: { accept: 'text/plain' } });
-          if (!r.ok) return bad('Could not read that page (' + r.status + ').');
+          if (!r.ok) return bad('That page did not load (' + r.status + ').');
           return ok(cut(await r.text(), 24000));
         } catch (e) {
           return bad('Could not read ' + url + ': ' + e.message);
@@ -402,7 +402,7 @@
       name: 'web_search',
       icon: 'search',
       label: 'Web search',
-      desc: 'Search the web for current information. Returns titles, links and snippets.',
+      desc: 'Search the web for current information. Returns titles, links and short excerpts.',
       schema: {
         type: 'object',
         properties: { query: { type: 'string' } },
@@ -410,7 +410,7 @@
       },
       run: async function (a) {
         var q = String(a.query || '').trim();
-        if (!q) return bad('Empty query.');
+        if (!q) return bad('The query is empty.');
         var sk = C.state.search || {};
         try {
           if (sk.provider === 'firecrawl') {
@@ -458,7 +458,7 @@
           if (!r.ok) return bad('Search failed (' + r.status + ').');
           var j = await r.json();
           var pages = (j.query && j.query.pages) ? Object.keys(j.query.pages).map(function (k) { return j.query.pages[k]; }) : [];
-          if (!pages.length) return bad('No results. Add a Tavily or Brave key in Setup for full-web search.');
+          if (!pages.length) return bad('No results. Add a Tavily or Brave key in Setup for a full web search.');
           return ok(pages.map(function (p) {
             return '### ' + p.title + '\nhttps://en.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')) +
               '\n' + (p.extract || '').slice(0, 600);
@@ -471,8 +471,8 @@
     {
       name: 'generate_image',
       icon: 'image',
-      label: 'Image generation',
-      desc: 'Generate a picture from a text prompt and get back a URL you can put straight into HTML or markdown.',
+      label: 'Make an image',
+      desc: 'Make a picture from a text prompt and return a URL you can use in HTML or markdown.',
       schema: {
         type: 'object',
         properties: {
@@ -483,7 +483,7 @@
       },
       run: function (a) {
         var p = String(a.prompt || '').trim();
-        if (!p) return bad('Empty prompt.');
+        if (!p) return bad('The prompt is empty.');
         var full = p + (a.style ? ', ' + a.style : '') + ', high detail';
         var url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(full) +
           '?width=1024&height=1024&nologo=true&seed=' + Math.floor(Math.random() * 1e6);
@@ -494,8 +494,8 @@
     {
       name: 'scaffold',
       icon: 'box',
-      label: 'Project scaffolds',
-      desc: 'Start a new project in the workspace with a working skeleton: a website, a browser game, or a Discord bot.',
+      label: 'Start a project',
+      desc: 'Begin a project in the workspace from a working skeleton: a website, a browser game or a Discord bot.',
       schema: {
         type: 'object',
         properties: {
@@ -513,7 +513,7 @@
       name: 'date_time',
       icon: 'refresh',
       label: 'Date and time',
-      desc: 'Get the current date and time in any IANA time zone, with ISO 8601, weekday, UTC offset and Unix time. Add or subtract whole days for deadlines and schedules. Uses the device clock; no API key.',
+      desc: 'Read the current date and time in any IANA zone, with ISO 8601, weekday, UTC offset and Unix time. Add or subtract whole days for deadlines and schedules. Uses the device clock; no key.',
       schema: {
         type: 'object',
         properties: {
@@ -553,7 +553,7 @@
       name: 'calculate',
       icon: 'code',
       label: 'Calculator',
-      desc: 'Evaluate an arithmetic expression exactly. Supports + - * / % ^, parentheses, pi, e, tau and the functions sqrt, cbrt, abs, round, floor, ceil, min, max, pow, log, ln, exp, sin, cos, tan. It parses the input and never runs JavaScript.',
+      desc: 'Work out an arithmetic expression exactly. Supports + - * / % ^, brackets, pi, e, tau and the functions sqrt, cbrt, abs, round, floor, ceil, min, max, pow, log, ln, exp, sin, cos, tan. It reads the input and never runs JavaScript.',
       schema: {
         type: 'object',
         properties: { expression: { type: 'string', description: 'Expression such as (1200 * 1.19) / 3 or sqrt(2) * 10^3' } },
@@ -569,8 +569,8 @@
     {
       name: 'convert_units',
       icon: 'arrow',
-      label: 'Unit converter',
-      desc: 'Convert a value between units of length, mass, volume, area, data size, speed, time or temperature. Example: 10 km to mi, 2 lb to kg, 72 f to c, 500 mb to gib.',
+      label: 'Convert units',
+      desc: 'Convert a value between units of length, mass, volume, area, data size, speed, time or temperature. Examples: 10 km to mi, 2 lb to kg, 72 f to c, 500 mb to gib.',
       schema: {
         type: 'object',
         properties: {
@@ -614,7 +614,7 @@
       name: 'format_data',
       icon: 'file',
       label: 'JSON and CSV',
-      desc: 'Validate, pretty-print or minify JSON, convert a JSON array of objects to CSV, or convert CSV to JSON. CSV parsing handles quoted fields, escaped quotes and comma, semicolon or tab separators. Values stay as text so leading zeros survive.',
+      desc: 'Check, pretty-print or minify JSON, turn a JSON array of objects into CSV, or turn CSV into JSON. CSV reading handles quoted fields, escaped quotes and comma, semicolon or tab separators. Values stay as text so leading zeros survive.',
       schema: {
         type: 'object',
         properties: {
@@ -674,7 +674,7 @@
       name: 'color_helper',
       icon: 'palette',
       label: 'Colour helper',
-      desc: 'Read a colour as hex, RGB and HSL, check WCAG contrast against black and white, compare two colours, or build a palette of tints, shades and the complementary colour. Accepts #rgb, #rrggbb, rgb(...) and common colour names.',
+      desc: 'Read a colour as hex, RGB and HSL, check WCAG contrast against black and white, compare two colours, or build tints, shades and the complement. Accepts #rgb, #rrggbb, rgb(...) and common colour names.',
       schema: {
         type: 'object',
         properties: {
@@ -717,8 +717,8 @@
     {
       name: 'discover_free_models',
       icon: 'grid',
-      label: 'Discover free models',
-      desc: 'Fetch the live OpenRouter text-chat catalog using the saved OpenRouter API key, find each currently available :free model, and add the models to Classic model picker.',
+      label: 'Find free models',
+      desc: 'Read the live OpenRouter text list with your saved OpenRouter key, find each free model and add it to the Classic model picker.',
       schema: { type: 'object', properties: {} },
       run: async function () {
         try {
@@ -783,8 +783,8 @@
     {
       name: 'inspect_public_api',
       icon: 'globe',
-      label: 'Inspect public API',
-      desc: 'Make a read-only HTTPS GET request to a public API endpoint and return its status, content type and a bounded response sample. No credentials or write methods are accepted.',
+      label: 'Check a public API',
+      desc: 'Make a read-only HTTPS GET request to a public API and return the status, content type and a short sample. No credentials and no write methods.',
       schema: {
         type: 'object',
         properties: { url: { type: 'string', description: 'Public HTTPS API endpoint' } },
@@ -825,8 +825,8 @@
     {
       name: 'consult_specialist',
       icon: 'spark',
-      label: 'Model team',
-      desc: 'Ask a specialist model from the user\'s model team for one focused sub-task. Roles: design (layout, look, copy), code (writing or fixing code) or review (finding bugs, gaps and risks). It returns text only. You still write the files yourself with write_file.',
+      label: 'Ask a specialist',
+      desc: 'Ask one model from the model team for a focused sub-task. Roles: design (layout, look, words), code (writing or fixing code) or review (bugs, gaps and risks). It returns text only; you still write the files with write_file.',
       schema: {
         type: 'object',
         properties: {
@@ -837,9 +837,9 @@
       },
       run: async function (a) {
         var role = String(a.role || '');
-        if (!SPECIALISTS[role]) return bad('Unknown role. Use design, code or review.');
+        if (!SPECIALISTS[role]) return bad('That role is not known. Use design, code or review.');
         var task = String(a.task || '').trim();
-        if (!task) return bad('Empty task.');
+        if (!task) return bad('The task is empty.');
         var pick = ((C.state.cfg.team || {})[role]) || null;
         if (!pick || !pick.provider) return bad('No ' + role + ' specialist is set in Setup. Do this part yourself.');
         var main = C.state.cfg;
@@ -868,7 +868,7 @@
             tools: []
           });
           var text = String(res.text || '').trim();
-          if (!text) return bad('The ' + role + ' specialist returned no text.');
+          if (!text) return bad('The ' + role + ' specialist sent no text.');
           return ok('[' + role + ' · ' + C.modelName(cfg) + ']\n\n' + cut(text, 30000));
         } catch (e) {
           return bad('The ' + role + ' specialist failed: ' + (e.message || 'error'));
@@ -1029,7 +1029,7 @@
     }
     var gh = githubTools().filter(function (t) { return t.name === name; })[0];
     if (gh) return await gh.run(input || {});
-    return bad('No tool called ' + name + '.');
+    return bad('There is no tool called ' + name + '.');
   };
 
   T.count = function () {

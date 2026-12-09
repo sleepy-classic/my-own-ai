@@ -31,29 +31,29 @@
 
   function open() {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(C.el('h3', null, 'Camera'));
-    sheet.appendChild(C.el('p', 'sd', 'Take a photo or draw a sketch. The image is shown in your turn and sent only with the message you send. It needs a model that can read images.'));
+    sheet.appendChild(C.el('h3', null, 'Photo'));
+    sheet.appendChild(C.el('p', 'sd', 'Take a photo or pick one from this device. It shows in your message and leaves only when you send. Pick a model that can read images.'));
 
     var preview = C.el('div', 'cam-preview');
     var img = C.el('img');
     img.alt = 'Selected image';
     img.className = 'hide';
     preview.appendChild(img);
-    preview.appendChild(C.el('span', 'cam-empty', 'No image yet'));
+    preview.appendChild(C.el('span', 'cam-empty', 'Nothing chosen yet'));
     sheet.appendChild(preview);
 
     var current = '';
     var promptInput = C.el('input');
     promptInput.type = 'text';
-    promptInput.placeholder = 'What should Classic do with it?';
+    promptInput.placeholder = 'What should I do with this?';
     promptInput.value = '';
     sheet.appendChild(promptInput);
 
     var presets = C.el('div', 'cam-presets');
     [
-      ['Turn this into a page', 'Turn this photo into a clean, responsive web page. Keep the layout and the text you can read.'],
-      ['Describe it', 'Describe this image in detail.'],
-      ['Fix the text', 'Read the text in this image and fix its spelling and layout in a short answer.']
+      ['Make a page', 'Turn this photo into a clean web page that works on a phone. Keep the layout and the words you can read.'],
+      ['Describe', 'Say what is in this image, in order from the main subject outward.'],
+      ['Fix text', 'Read the words in this image and give them back with the spelling and layout corrected. Keep it short.']
     ].forEach(function (p) {
       var b = C.el('button', 'chip act', p[0]);
       b.type = 'button';
@@ -93,20 +93,20 @@
         try {
           var data = await readFile(f);
           setImage(await shrink(data));
-          C.toast('Image ready. Add a prompt, then attach.');
-        } catch (e) { C.toast('Could not read that image.'); }
+          C.toast('Photo ready. Add a line, then send.');
+        } catch (e) { C.toast('That image could not be read.'); }
         input.value = '';
       };
     });
 
     var row = C.el('div', 'cam-actions');
-    var shoot = C.el('button', 'btn sm', 'Take photo');
+    var shoot = C.el('button', 'btn sm', 'Camera');
     shoot.type = 'button';
     shoot.onclick = function () { photo.click(); };
-    var choose = C.el('button', 'btn ghost sm', 'Choose photo');
+    var choose = C.el('button', 'btn ghost sm', 'From files');
     choose.type = 'button';
     choose.onclick = function () { pick.click(); };
-    var use = C.el('button', 'btn sm', 'Attach to chat');
+    var use = C.el('button', 'btn sm', 'Add to message');
     use.type = 'button';
     use.disabled = true;
     use.onclick = function () {
@@ -114,17 +114,17 @@
       C.Composer.attachImage(current);
       if (promptInput.value.trim()) C.Composer.setText(promptInput.value.trim());
       C.UI.closeSheet();
-      C.toast('Photo attached. Send it when you are ready.');
+      C.toast('Photo added. Send it when you are ready.');
     };
     row.appendChild(shoot);
     row.appendChild(choose);
     row.appendChild(use);
     sheet.appendChild(row);
 
-    sheet.appendChild(C.el('p', 'lm-foot', 'The photo stays in this browser until you send the message. On a phone, the camera opens through the system photo picker.'));
+    sheet.appendChild(C.el('p', 'lm-foot', 'The photo stays in this browser until you send. On a phone, the camera opens from the system picker.'));
 
     var sketchRow = C.el('div', 'cam-actions');
-    var sketchBtn = C.el('button', 'btn ghost sm', 'Draw a sketch');
+    var sketchBtn = C.el('button', 'btn ghost sm', 'Draw one');
     sketchBtn.type = 'button';
     sketchRow.appendChild(sketchBtn);
     sheet.appendChild(sketchRow);
@@ -137,8 +137,8 @@
 
   function openSketch() {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(C.el('h3', null, 'Sketch'));
-    sheet.appendChild(C.el('p', 'sd', 'Draw with a finger or a mouse, then attach the sketch to your message.'));
+    sheet.appendChild(C.el('h3', null, 'Draw'));
+    sheet.appendChild(C.el('p', 'sd', 'Draw with a finger or a mouse. Then add the drawing to your message.'));
     var wrap = C.el('div', 'sketch-wrap');
     var canvas = document.createElement('canvas');
     canvas.width = 900;
@@ -185,20 +185,20 @@
     canvas.addEventListener('pointerleave', up);
 
     var row = C.el('div', 'cam-actions');
-    var clear = C.el('button', 'btn ghost sm', 'Clear');
+    var clear = C.el('button', 'btn ghost sm', 'Start again');
     clear.type = 'button';
     clear.onclick = function () {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       hasInk = false;
     };
-    var use = C.el('button', 'btn sm', 'Attach sketch');
+    var use = C.el('button', 'btn sm', 'Add the drawing');
     use.type = 'button';
     use.onclick = function () {
-      if (!hasInk) { C.toast('Draw something first.'); return; }
+      if (!hasInk) { C.toast('Draw something first, then add it.'); return; }
       if (C.Composer && C.Composer.attachImage) C.Composer.attachImage(canvas.toDataURL('image/jpeg', 0.86));
       C.UI.closeSheet();
-      C.toast('Sketch attached. Send it when you are ready.');
+      C.toast('Drawing added. Send it when you are ready.');
     };
     row.appendChild(clear);
     row.appendChild(use);

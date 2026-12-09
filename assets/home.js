@@ -290,7 +290,7 @@
     w.appendChild(head('start something', 'bolt'));
     var acts = C.el('div', 'acts');
     [
-      { ic: 'globe', t: 'Website', p: 'Build me a landing page for a small coffee roastery called Ember. Warm, editorial, no clutter.' },
+      { ic: 'globe', t: 'Website', p: 'Build a quiet one-page site for a small bakery. Warm and simple, with hours, a short menu and one way to call.' },
       { ic: 'game', t: 'Game', p: 'Make me a fast arcade game I can play with one thumb on my phone. Add a combo meter.' },
       { ic: 'bot', t: 'Discord bot', p: 'Build a Discord bot for a small gaming server: welcome messages, a /roll command and a /poll command.' },
       { ic: 'search', t: 'Research', p: 'Research the best free tools for a solo developer in 2026, with sources, and summarise them.' }

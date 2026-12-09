@@ -1283,6 +1283,9 @@ html.settings-reduce-motion *,html.settings-reduce-motion *::before,html.setting
 }
 
 @media (max-width:760px){
+  .settings-side-heading{display:none}
+  .settings-shell{padding-top:0}
+
   #v-build>.viewhead,#v-conn>.viewhead,#v-guide>.viewhead,#v-mem>.viewhead{
     flex-direction:column;align-items:stretch;gap:var(--sp-3);
     padding:calc(78px + env(safe-area-inset-top,0px)) var(--sp-4) var(--sp-3);

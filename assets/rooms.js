@@ -18,7 +18,7 @@
   function rest(path, options) {
     options = options || {};
     return token().then(function (jwt) {
-      if (!jwt) throw new Error('Sign in to Classic first.');
+      if (!jwt) throw new Error('Sign in first.');
       var headers = { apikey: KEY, Authorization: 'Bearer ' + jwt, 'Content-Type': 'application/json' };
       if (options.prefer) headers.Prefer = options.prefer;
       return fetch(URL + '/rest/v1/' + path, {
@@ -62,10 +62,10 @@
 
     if (!C.Auth || typeof C.Auth.current !== 'function' || !C.Auth.current()) {
       sheet.appendChild(C.el('h3', null, 'Rooms'));
-      sheet.appendChild(C.el('p', 'sd', 'Invite-only rooms of up to five people. There are no public rooms and no discovery.'));
+      sheet.appendChild(C.el('p', 'sd', 'A room holds up to five people. A member has to give you the code. Nothing here is public.'));
       var card = C.el('div', 'rooms-signin');
-      card.appendChild(C.el('b', null, 'Sign in to use rooms'));
-      card.appendChild(C.el('p', 'mini', 'Rooms use your Classic account. Sign in, then create a room or paste an invite code.'));
+      card.appendChild(C.el('b', null, 'Rooms need your account'));
+      card.appendChild(C.el('p', 'mini', 'Sign in with your Classic account, then make a room or use a code.'));
       var go = C.el('button', 'btn', 'Sign in');
       go.type = 'button';
       go.onclick = function () { C.UI.closeSheet(); C.Auth.showAuth('login'); };
@@ -95,8 +95,8 @@
       }
       sheet.appendChild(head);
       sheet.appendChild(C.el('p', 'sd', state.mode === 'room'
-        ? 'Invite-only room. ' + state.members.length + ' of 5 people are here.'
-        : 'Invite-only rooms of up to five people. No public rooms, no discovery.'));
+        ? 'A private room. ' + state.members.length + ' of 5 seats are taken.'
+        : 'Rooms hold up to five people. A member gives you the code. Nothing is listed in public.'));
 
       var box = C.el('div', 'rooms-body');
       sheet.appendChild(box);
@@ -114,9 +114,9 @@
 
     function fail(box, error) {
       var card = C.el('div', 'rooms-error');
-      card.appendChild(C.el('b', null, notSetUp(error) ? 'Rooms are not set up yet' : 'The room request failed'));
+      card.appendChild(C.el('b', null, notSetUp(error) ? 'Rooms are not on this project yet' : 'The room call failed'));
       card.appendChild(C.el('p', 'mini', notSetUp(error)
-        ? 'The owner must run supabase/migrations/20261212_rooms.sql in the Supabase dashboard.'
+        ? 'An owner has to run supabase/migrations/20261212_rooms.sql in the Supabase dashboard first.'
         : String(error && error.message || 'Try again.')));
       if (!notSetUp(error)) {
         var retry = C.el('button', 'btn ghost sm', 'Try again');
@@ -131,12 +131,12 @@
       if (state.error) fail(box, state.error);
 
       var create = C.el('div', 'room-form');
-      create.appendChild(C.el('label', 'fl', 'Create a room'));
+      create.appendChild(C.el('label', 'fl', 'Make a room'));
       var name = C.el('input', 'room-input');
-      name.placeholder = 'Room name, such as “Friday build”';
+      name.placeholder = 'Name it, like “Friday build”';
       name.maxLength = 60;
       create.appendChild(name);
-      var make = C.el('button', 'btn sm', 'Create room');
+      var make = C.el('button', 'btn sm', 'Make room');
       make.type = 'button';
       make.disabled = true;
       name.oninput = function () { make.disabled = !name.value.trim(); };
@@ -144,23 +144,23 @@
         if (state.busy) return;
         state.busy = true;
         make.disabled = true;
-        make.textContent = 'Creating…';
+        make.textContent = 'Making…';
         rpc('room_create', { p_name: name.value.trim() }).then(function (res) {
           state.busy = false;
           if (res && res.ok === false) {
-            C.toast(res.message || 'The room could not be created.');
+            C.toast(res.message || 'The room did not open.');
             make.disabled = false;
-            make.textContent = 'Create room';
+            make.textContent = 'Make room';
             return;
           }
-          C.toast('Room created. Share the invite code.');
+          C.toast('Room made. Send the code to your people.');
           state.mode = 'room';
           state.room = res;
           loadRoom(res.id);
         }).catch(function (error) {
           state.busy = false;
           make.disabled = false;
-          make.textContent = 'Create room';
+          make.textContent = 'Make room';
           fail(box, error);
         });
       };
@@ -170,12 +170,12 @@
       box.appendChild(create);
 
       var join = C.el('div', 'room-form');
-      join.appendChild(C.el('label', 'fl', 'Join with an invite code'));
+      join.appendChild(C.el('label', 'fl', 'Have a code?'));
       var code = C.el('input', 'room-input');
-      code.placeholder = 'Paste the code a member gave you';
+      code.placeholder = 'Paste the code you were given';
       code.maxLength = 24;
       join.appendChild(code);
-      var enter = C.el('button', 'btn sm ghost', 'Join room');
+      var enter = C.el('button', 'btn sm ghost', 'Join');
       enter.type = 'button';
       enter.disabled = true;
       code.oninput = function () { enter.disabled = !code.value.trim(); };
@@ -187,19 +187,19 @@
         rpc('room_join', { p_code: code.value.trim() }).then(function (res) {
           state.busy = false;
           enter.disabled = false;
-          enter.textContent = 'Join room';
+          enter.textContent = 'Join';
           if (!res || res.ok !== true) {
-            C.toast((res && res.message) || 'No open room has that code.');
+            C.toast((res && res.message) || 'No room uses that code.');
             return;
           }
-          C.toast('You joined ' + res.name + '.');
+          C.toast('You are in ' + res.name + '.');
           state.mode = 'room';
           state.room = res;
           loadRoom(res.id);
         }).catch(function (error) {
           state.busy = false;
           enter.disabled = false;
-          enter.textContent = 'Join room';
+          enter.textContent = 'Join';
           fail(box, error);
         });
       };
@@ -208,9 +208,9 @@
       join.appendChild(row2);
       box.appendChild(join);
 
-      box.appendChild(C.el('div', 'sectlabel mono', 'YOUR ROOMS'));
+      box.appendChild(C.el('div', 'sectlabel mono', 'ROOMS YOU ARE IN'));
       if (!state.rooms.length) {
-        box.appendChild(C.el('p', 'mini', 'No rooms yet. Create one or join with a code.'));
+        box.appendChild(C.el('p', 'mini', 'No rooms yet. Make one, or join with a code.'));
         return;
       }
       state.rooms.forEach(function (r) {
@@ -219,7 +219,7 @@
         item.tabIndex = 0;
         var copy = C.el('div', 'room-copy');
         copy.appendChild(C.el('b', null, r.name));
-        copy.appendChild(C.el('span', 'hx-sub', (r.owner_id && C.Auth.current() && r.owner_id === C.Auth.current().id) ? 'You own this room' : 'Member'));
+        copy.appendChild(C.el('span', 'hx-sub', (r.owner_id && C.Auth.current() && r.owner_id === C.Auth.current().id) ? 'You made this room' : 'Member'));
         item.appendChild(copy);
         item.appendChild(C.el('span', 'room-code', r.invite_code));
         item.onclick = function () {
@@ -240,30 +240,30 @@
 
       var codeCard = C.el('div', 'room-invite');
       var codeCopy = C.el('div', 'room-invite-copy');
-      codeCopy.appendChild(C.el('span', 'sectlabel mono', 'INVITE CODE'));
+      codeCopy.appendChild(C.el('span', 'sectlabel mono', 'SHARE CODE'));
       codeCopy.appendChild(C.el('b', 'room-big-code', r.invite_code || ''));
       codeCard.appendChild(codeCopy);
-      var copy = C.el('button', 'btn ghost sm', 'Copy code');
+      var copy = C.el('button', 'btn ghost sm', 'Copy the code');
       copy.type = 'button';
-      copy.onclick = function () { C.copy(r.invite_code || ''); C.toast('Invite code copied.'); };
+      copy.onclick = function () { C.copy(r.invite_code || ''); C.toast('Code copied.'); };
       codeCard.appendChild(copy);
       box.appendChild(codeCard);
 
       var members = C.el('div', 'room-members');
-      members.appendChild(C.el('div', 'sectlabel mono', 'PEOPLE · ' + state.members.length + ' OF 5'));
+      members.appendChild(C.el('div', 'sectlabel mono', 'HERE · ' + state.members.length + ' OF 5'));
       state.members.forEach(function (m) {
         var line = C.el('div', 'room-member');
         line.appendChild(C.el('span', 'room-dot'));
         line.appendChild(C.el('span', null, m.display_name || 'Member'));
         if (C.Auth.current() && m.user_id === C.Auth.current().id) line.appendChild(C.el('span', 'skill-pill', 'YOU'));
-        if (m.user_id === r.owner_id) line.appendChild(C.el('span', 'room-owner', 'OWNER'));
+        if (m.user_id === r.owner_id) line.appendChild(C.el('span', 'room-owner', 'HOST'));
         members.appendChild(line);
       });
       box.appendChild(members);
 
       var log = C.el('div', 'room-log');
       if (!state.messages.length) {
-        log.appendChild(C.el('p', 'mini', 'No messages yet. Say hello.'));
+        log.appendChild(C.el('p', 'mini', 'The room is quiet. Write the first line.'));
       }
       state.messages.forEach(function (m) {
         var line = C.el('div', 'room-msg' + (C.Auth.current() && m.user_id === C.Auth.current().id ? ' me' : ''));
@@ -278,7 +278,7 @@
 
       var send = C.el('div', 'room-send');
       var input = C.el('input', 'room-input');
-      input.placeholder = 'Write to the room';
+      input.placeholder = 'Write a line';
       input.maxLength = 1000;
       var go = C.el('button', 'btn sm', 'Send');
       go.type = 'button';
@@ -308,19 +308,19 @@
       box.appendChild(send);
 
       var acts = C.el('div', 'sact');
-      var refresh = C.el('button', 'btn ghost sm', 'Refresh');
+      var refresh = C.el('button', 'btn ghost sm', 'Reload');
       refresh.type = 'button';
       refresh.onclick = function () { loadRoom(r.id); };
       acts.appendChild(refresh);
-      var leave = C.el('button', 'linky', 'Leave room');
+      var leave = C.el('button', 'linky', 'Leave');
       leave.type = 'button';
       leave.onclick = function () {
         rpc('room_leave', { p_room: r.id }).then(function (res) {
           if (res && res.ok === false) {
-            C.toast(res.message || 'You cannot leave this room now.');
+            C.toast(res.message || 'You cannot leave right now.');
             return;
           }
-          C.toast('You left the room.');
+          C.toast('You are out of the room.');
           state.mode = 'list';
           state.room = null;
           render();

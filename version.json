@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.09.11",
+  "version": "2026.12.09.12",
   "notes": [
-    "New design: liquid glass, a floating dock, a new home and new menus",
-    "Scroll reveals with blur-to-clear, spring motion, and a lite mode for slower phones"
+    "New words everywhere: home, chat, menus, sheets, help and errors",
+    "A new prompt shelf with nine groups and 110 short starts",
+    "New art: a glass shard hero, a new mark and a marble assistant"
   ]
 }

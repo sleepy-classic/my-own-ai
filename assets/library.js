@@ -107,7 +107,7 @@
     var clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!clean) throw new Error('Add some text first.');
     return put({
-      id: id(), kind: 'text', title: String(title || '').trim().slice(0, 120) || 'Pasted text',
+      id: id(), kind: 'text', title: String(title || '').trim().slice(0, 120) || 'Kept text',
       text: clean.slice(0, 200000), chars: Math.min(clean.length, 200000), added: Date.now()
     });
   }
@@ -170,8 +170,8 @@
   /* ---------- panel ---------- */
   function panel() {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(C.el('h3', null, 'Local library'));
-    sheet.appendChild(C.el('p', 'sd', 'PDFs, links and pasted text stay in this browser. Search works with no key. Only the excerpts you send go to the model.'));
+    sheet.appendChild(C.el('h3', null, 'Sources'));
+    sheet.appendChild(C.el('p', 'sd', 'PDFs, links and pasted text stay in this browser. Search needs no key. Only the lines you send go to the model.'));
     var body = C.el('div', 'lib-body');
     sheet.appendChild(body);
 
@@ -183,58 +183,58 @@
 
     var linkInput = C.el('input');
     linkInput.type = 'url';
-    linkInput.placeholder = 'Paste a link, then tap Add link';
+    linkInput.placeholder = 'Paste a link, then press Add link';
     linkInput.className = 'lib-input';
     var textTitle = C.el('input');
     textTitle.type = 'text';
-    textTitle.placeholder = 'Title for pasted text';
+    textTitle.placeholder = 'Give the text a name';
     textTitle.className = 'lib-input hide';
     var textBody = C.el('textarea');
-    textBody.placeholder = 'Paste text to keep in the library';
+    textBody.placeholder = 'Paste the text to keep';
     textBody.className = 'lib-text hide';
 
     var paintSeq = 0;
     async function paint() {
       var mine = ++paintSeq;
       var docs = [];
-      try { docs = await all(); } catch (e) { body.textContent = ''; body.appendChild(C.el('p', 'lm-error', 'The library could not open in this browser.')); return; }
+      try { docs = await all(); } catch (e) { body.textContent = ''; body.appendChild(C.el('p', 'lm-error', 'This browser kept the shelf shut. It may be full.')); return; }
       // Two renders can overlap when a save emits and the button also repaints.
       if (mine !== paintSeq) return;
       body.textContent = '';
 
       var tools = C.el('div', 'lib-tools');
-      var addPdfBtn = C.el('button', 'btn sm', 'Add PDF');
+      var addPdfBtn = C.el('button', 'btn sm', 'Add a PDF');
       addPdfBtn.type = 'button';
       addPdfBtn.onclick = function () { pdfInput.click(); };
-      var addLinkBtn = C.el('button', 'btn sm', 'Add link');
+      var addLinkBtn = C.el('button', 'btn sm', 'Add a link');
       addLinkBtn.type = 'button';
       addLinkBtn.onclick = async function () {
         var url = linkInput.value.trim();
-        if (!url) { C.toast('Paste a link first.'); return; }
+        if (!url) { C.toast('Add a link first.'); return; }
         addLinkBtn.disabled = true;
         addLinkBtn.textContent = 'Reading…';
         try {
           await addLink(url);
           linkInput.value = '';
-          C.toast('Link saved.');
+          C.toast('Link kept.');
         } catch (e) {
-          C.toast('Could not read that page: ' + ((e && e.message) || 'blocked'));
+          C.toast('That page did not open: ' + ((e && e.message) || 'blocked'));
         }
         addLinkBtn.disabled = false;
-        addLinkBtn.textContent = 'Add link';
+        addLinkBtn.textContent = 'Add a link';
         paint();
       };
-      var pasteBtn = C.el('button', 'btn ghost sm', 'Paste text');
+      var pasteBtn = C.el('button', 'btn ghost sm', 'Keep text');
       pasteBtn.type = 'button';
       pasteBtn.onclick = function () {
         textTitle.classList.toggle('hide');
         textBody.classList.toggle('hide');
-        pasteBtn.textContent = textBody.classList.contains('hide') ? 'Paste text' : 'Save text';
+        pasteBtn.textContent = textBody.classList.contains('hide') ? 'Keep text' : 'Save this text';
         if (!textBody.classList.contains('hide')) textBody.focus();
         else if (textTitle.value || textBody.value) {
           addText(textTitle.value, textBody.value).then(function () {
             textTitle.value = ''; textBody.value = '';
-            C.toast('Text saved.');
+            C.toast('Text kept.');
             paint();
           }).catch(function (e) { C.toast(e.message); });
         }
@@ -256,7 +256,7 @@
         try {
           var doc = await addPdf(f, function (i, n) { note.textContent = 'Reading ' + f.name + ' · page ' + i + ' of ' + n; });
           note.textContent = 'Saved ' + doc.title + ' · ' + doc.pages.length + ' pages.';
-          C.toast('PDF saved to this browser.');
+          C.toast('PDF kept in this browser.');
         } catch (e) {
           note.className = 'lm-error';
           note.textContent = (e && e.message) || 'Could not read that PDF.';
@@ -264,13 +264,13 @@
         paint();
       };
 
-      var count = C.el('p', 'lm-foot', docs.length ? docs.length + ' item' + (docs.length === 1 ? '' : 's') + ' · search is on for each message while the library has items.' : 'The library is empty.');
+      var count = C.el('p', 'lm-foot', docs.length ? docs.length + ' item' + (docs.length === 1 ? '' : 's') + ' · search is on for each message while the library has items.' : 'Nothing kept yet.');
       body.appendChild(count);
 
       if (docs.length) {
         var q = C.el('input');
         q.type = 'search';
-        q.placeholder = 'Search your library';
+        q.placeholder = 'Search what you kept';
         q.className = 'lib-input';
         if (qState.query) q.value = qState.query;
         var results = C.el('div', 'lib-results');
@@ -279,7 +279,7 @@
           results.textContent = '';
           if (!q.value.trim()) return;
           var hits = await search(q.value, 5);
-          if (!hits.length) { results.appendChild(C.el('p', 'lm-note', 'No matches.')); return; }
+          if (!hits.length) { results.appendChild(C.el('p', 'lm-note', 'Nothing matched.')); return; }
           hits.forEach(function (h) {
             var item = C.el('div', 'lib-hit');
             item.appendChild(C.el('b', null, h.title + (h.page ? ' · page ' + h.page : '')));
@@ -298,7 +298,7 @@
         txt.appendChild(C.el('b', null, d.title));
         txt.appendChild(C.el('span', 'hx-sub', (d.kind || 'text').toUpperCase() + (d.pages ? ' · ' + d.pages.length + ' pages' : '') + ' · ' + (C.fmtBytes ? C.fmtBytes(d.chars || 0) : (d.chars || 0) + ' chars')));
         row.appendChild(txt);
-        var del = C.el('button', 'btn ghost sm', 'Delete');
+        var del = C.el('button', 'btn ghost sm', 'Remove');
         del.type = 'button';
         del.onclick = function () {
           if (!window.confirm('Delete "' + d.title + '" from this browser?')) return;

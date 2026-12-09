@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Classic — one AI that builds</title>
-<meta name="description" content="Classic is one AI that builds websites, games, Discord bots and anything else. It writes real files, runs them in a live preview, and connects to real tools.">
+<title>Classic — a workspace that builds</title>
+<meta name="description" content="Classic is a workspace in your browser. Ask for a site, a game or a bot. It writes the files, runs them in a live preview, and keeps your work on this device.">
 <meta name="theme-color" content="#05070b">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Classic">
-<meta property="og:title" content="Classic — one AI that builds">
-<meta property="og:description" content="One AI. Real tools. Websites, games, Discord bots, anything.">
+<meta property="og:title" content="Classic — a workspace that builds">
+<meta property="og:description" content="One prompt. Real files. A live preview.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261209-lumen-1">
-<link rel="stylesheet" href="assets/views.css?v=20261209-lumen-1">
-<link rel="stylesheet" href="assets/sheets.css?v=20261209-lumen-1">
+<link rel="stylesheet" href="assets/classic.css?v=20261209-rebirth-2">
+<link rel="stylesheet" href="assets/views.css?v=20261209-rebirth-2">
+<link rel="stylesheet" href="assets/sheets.css?v=20261209-rebirth-2">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -31,9 +31,9 @@
 
 <div class="intro" id="intro" role="status" aria-live="polite">
   <div class="intro-inner">
-    <img class="intro-logo" src="favicon.png" alt="Classic">
-    <div class="intro-a" id="introA">Hello</div>
-    <div class="intro-b" id="introB">From idea to something real.</div>
+    <img class="intro-logo" src="assets/mark.png" alt="Classic mark">
+    <div class="intro-a" id="introA">Classic</div>
+    <div class="intro-b" id="introB">Your desk is ready.</div>
     <div class="intro-bar"><i></i></div>
   </div>
 </div>
@@ -44,24 +44,24 @@
 
   <header class="bar" id="appBar">
     <button class="bar-brand" id="orb" title="Home" aria-label="Classic home">
-      <span class="brand-mark"><img src="favicon.png" alt=""></span>
+      <span class="brand-mark"><img src="assets/mark.png" alt=""></span>
       <span class="brand-word">Classic</span>
-      <span class="bar-sub mono" id="tbSub">local session</span>
+      <span class="bar-sub mono" id="tbSub">on this device</span>
     </button>
-    <button class="bar-jump" id="palBtn" type="button" title="Search, jump or ask (Ctrl K)" aria-label="Search, jump or ask">
+    <button class="bar-jump" id="palBtn" type="button" title="Find a screen or a chat (Ctrl K)" aria-label="Find a screen or a chat">
       <span class="ic" data-ic="search"></span>
-      <span>Search or jump…</span>
+      <span>Find anything…</span>
       <kbd>⌘K</kbd>
     </button>
     <div class="bar-right">
       <button class="chip mono" id="modelChip" title="Model">model</button>
-      <button class="iconbtn" id="previewBtn" title="Preview the build" aria-label="Preview the build">
+      <button class="iconbtn" id="previewBtn" title="Open the live page" aria-label="Open the live page">
         <span class="ic" data-ic="play"></span>
       </button>
-      <button class="iconbtn" id="threadsBtn" title="Chats" aria-label="Chats">
+      <button class="iconbtn" id="threadsBtn" title="Your chats" aria-label="Your chats">
         <span class="ic" data-ic="list"></span>
       </button>
-      <button class="iconbtn" id="newChatBtn" title="New chat" aria-label="New chat">
+      <button class="iconbtn" id="newChatBtn" title="Start a blank chat" aria-label="Start a blank chat">
         <span class="ic" data-ic="plus"></span>
       </button>
       <button class="chip account-chip" id="accountBtn" type="button">Sign in</button>
@@ -71,51 +71,51 @@
   <main class="stagewrap">
 
     <!-- MENU / COMMAND CENTRE -->
-    <section class="view" id="v-menu" aria-label="Menu">
+    <section class="view" id="v-menu" aria-label="Home">
       <div class="menu-scroll" id="homeDashboard" aria-live="polite">
         <div class="menu-loading">
           <span class="menu-loading-orb"></span>
-          <span>Preparing your workspace…</span>
+          <span>Setting up your desk…</span>
         </div>
       </div>
     </section>
 
     <!-- PERSONAL SHORTCUTS -->
-    <section class="view hide" id="v-shortcuts" aria-label="Personal Shortcuts">
+    <section class="view hide" id="v-shortcuts" aria-label="Your quick starts">
       <div class="studio-scroll" id="shortcutDashboard"></div>
     </section>
 
     <!-- WORKFLOW LIBRARY -->
-    <section class="view hide" id="v-workflows" aria-label="Workflow Library">
+    <section class="view hide" id="v-workflows" aria-label="Prompt library">
       <div class="studio-scroll" id="workflowDashboard"></div>
     </section>
 
     <!-- PROJECT LIBRARY -->
-    <section class="view hide" id="v-projects" aria-label="Project Library">
+    <section class="view hide" id="v-projects" aria-label="Projects">
       <div class="studio-scroll" id="projectDashboard"></div>
     </section>
 
     <!-- CHAT -->
     <section class="view hide" id="v-chat">
       <div class="modelbar-head">
-        <span><i class="model-live-dot"></i> MODEL NETWORK</span>
-        <span class="modelbar-hint mono">SELECT AN ENGINE</span>
+        <span><i class="model-live-dot"></i> MODELS</span>
+        <span class="modelbar-hint mono">PICK ONE</span>
       </div>
       <div class="modelbar" id="modelbar" aria-label="Choose a model"></div>
       <div class="bg-jobs-panel hide" id="backgroundJobsPanel" aria-live="polite"></div>
-      <div class="thread" id="thread" aria-label="Conversation"></div>
+      <div class="thread" id="thread" aria-label="Chat messages"></div>
 
       <div class="inline-preview" id="inlinePreview">
         <div class="pv-bar">
           <span class="lamp"></span>
-          <span class="mono" id="pvUrl">preview</span>
+          <span class="mono" id="pvUrl">live page</span>
           <div class="grow"></div>
-          <button class="iconbtn xs" id="pvReload" title="Reload preview"><span class="ic" data-ic="refresh"></span></button>
-          <button class="iconbtn xs" id="pvClose" title="Hide preview"><span class="ic" data-ic="x"></span></button>
+                      <button class="iconbtn xs" id="pvReload" title="Reload the page"><span class="ic" data-ic="refresh"></span></button>
+          <button class="iconbtn xs" id="pvClose" title="Close the page"><span class="ic" data-ic="x"></span></button>
         </div>
         <div class="pv-body">
-          <iframe id="pvFrame" sandbox="allow-scripts allow-modals allow-forms allow-popups" title="Live preview" hidden></iframe>
-          <div class="pv-empty" id="pvEmpty">Nothing built yet. Ask Classic for a website or a game and it runs here.</div>
+          <iframe id="pvFrame" sandbox="allow-scripts allow-modals allow-forms allow-popups" title="Live page" hidden></iframe>
+          <div class="pv-empty" id="pvEmpty">No page yet. Ask for a site or a game, and it opens here.</div>
         </div>
       </div>
 
@@ -124,15 +124,15 @@
         <div class="attach hide" id="attach"></div>
         <div class="modebar" id="modebar"></div>
         <form class="composer" id="composer" autocomplete="off">
-          <textarea id="in" rows="1" placeholder="Ask Classic to build…" aria-label="Message Classic" enterkeyhint="enter"></textarea>
+          <textarea id="in" rows="1" placeholder="Tell Classic what you need…" aria-label="Write a message to Classic" enterkeyhint="enter"></textarea>
           <div class="cbtns">
-            <button type="button" class="iconbtn" id="pin" title="Attach files or photos" aria-label="Attach files or photos">
+            <button type="button" class="iconbtn" id="pin" title="Add a file" aria-label="Add a file">
               <span class="ic" data-ic="clip"></span>
             </button>
-            <button type="button" class="iconbtn" id="cam" title="Photo or sketch" aria-label="Photo or sketch">
+            <button type="button" class="iconbtn" id="cam" title="Camera or drawing" aria-label="Camera or drawing">
               <span class="ic" data-ic="image"></span>
             </button>
-            <button type="button" class="iconbtn" id="mic" title="Speak" aria-label="Speak">
+            <button type="button" class="iconbtn" id="mic" title="Talk instead" aria-label="Talk instead">
               <span class="ic" data-ic="mic"></span>
             </button>
             <button type="submit" class="send" id="send" title="Send" aria-label="Send message">
@@ -140,7 +140,7 @@
             </button>
           </div>
         </form>
-        <div class="hint mono" id="hint">enter for a new line · use the send button to send</div>
+        <div class="hint mono" id="hint">Enter adds a line · the arrow sends</div>
       </div>
     </section>
 
@@ -148,41 +148,41 @@
     <section class="view hide" id="v-build">
       <div class="viewhead">
         <div>
-          <h2>Workspace</h2>
-          <p class="sub mono" id="buildSub">no project yet</p>
+          <h2>Build room</h2>
+          <p class="sub mono" id="buildSub">nothing open</p>
         </div>
         <div class="hact">
           <button class="btn ghost sm" id="btnNewProj"><span class="ic" data-ic="plus"></span>New</button>
-          <button class="btn ghost sm" id="btnVisualEdit" type="button">Visual edit</button>
-          <button class="btn ghost sm" id="btnProjectMap" type="button">Map</button>
+          <button class="btn ghost sm" id="btnVisualEdit" type="button">Edit on the page</button>
+          <button class="btn ghost sm" id="btnProjectMap" type="button">File map</button>
           <button class="btn ghost sm" id="btnRefresh"><span class="ic" data-ic="refresh"></span>Run</button>
-          <button class="btn ghost sm" id="btnZip"><span class="ic" data-ic="download"></span>Export</button>
+          <button class="btn ghost sm" id="btnZip"><span class="ic" data-ic="download"></span>Save</button>
         </div>
       </div>
       <div class="buildgrid">
         <aside class="files">
-          <div class="fileshead mono">FILES</div>
+          <div class="fileshead mono">YOUR FILES</div>
           <div id="fileList"></div>
         </aside>
         <div class="stage">
           <div class="stagebar">
             <span class="lamp"></span>
-            <span class="mono" id="stageUrl">preview</span>
+            <span class="mono" id="stageUrl">live page</span>
             <div class="grow"></div>
-            <button class="iconbtn xs" id="btnOpenPage" title="Open preview in a new tab"><span class="ic" data-ic="external"></span></button>
+            <button class="iconbtn xs" id="btnOpenPage" title="Open this page in a new tab"><span class="ic" data-ic="external"></span></button>
           </div>
           <div class="stagebody" id="stageBody">
             <div class="empty" id="buildEmpty">
               <div class="empty-orb"></div>
-              <h3>Nothing built yet</h3>
-              <p>Tell Classic what to make. It writes the files here, and they run in this frame.</p>
+              <h3>This room is empty</h3>
+              <p>Ask for a page, a game or a tool. Classic writes the files, and they run right here.</p>
               <div class="chips">
-                <button class="chip act" data-seed="website">Build me a website</button>
-                <button class="chip act" data-seed="game">Make me a game</button>
-                <button class="chip act" data-seed="bot">Make a Discord bot</button>
+                <button class="chip act" data-seed="website">A one-page site</button>
+                <button class="chip act" data-seed="game">A small game</button>
+                <button class="chip act" data-seed="bot">A Discord bot</button>
               </div>
             </div>
-            <iframe id="preview" sandbox="allow-scripts allow-modals allow-forms allow-popups" title="Live preview" hidden></iframe>
+            <iframe id="preview" sandbox="allow-scripts allow-modals allow-forms allow-popups" title="Live page" hidden></iframe>
           </div>
         </div>
       </div>
@@ -192,41 +192,41 @@
     <section class="view hide" id="v-conn">
       <div class="viewhead">
         <div>
-          <h2>Connectors</h2>
-          <p class="sub mono">real tools classic can call</p>
+          <h2>Connections</h2>
+          <p class="sub mono">tools Classic can use</p>
         </div>
         <div class="hact">
           <button class="btn sm" id="btnAddMcp"><span class="ic" data-ic="plus"></span>MCP server</button>
         </div>
       </div>
       <div class="scroll">
-        <div class="sectlabel mono">BUILT IN</div>
+        <div class="sectlabel mono">READY TO USE</div>
         <div class="cards" id="plugGrid"></div>
-        <div class="sectlabel mono">MCP SERVERS<span id="mcpCount"></span></div>
+        <div class="sectlabel mono">YOUR SERVERS<span id="mcpCount"></span></div>
         <div class="cards" id="mcpList"></div>
         <div class="note mono">
-          Classic sends tool calls straight from your browser. A server that blocks other origins will show
-          a CORS error — that is the server, not Classic.
+          Classic calls tools from your browser. If a server blocks other sites, you will see a CORS
+          error. That error comes from the server, not from Classic.
         </div>
       </div>
     </section>
 
     <section class="view hide" id="v-guide">
-      <div class="viewhead"><div><h2>Guides</h2><p class="sub mono">LEARN HOW TO CONNECT MODELS AND USE CLASSIC</p></div></div>
+      <div class="viewhead"><div><h2>Setup guide</h2><p class="sub mono">CONNECT A MODEL IN A FEW STEPS</p></div></div>
       <div class="scroll guide-scroll">
-        <div class="guide-hero"><div class="guide-kicker"><span class="guide-live-dot"></span> YOUR FIRST MODEL · ABOUT 3 MINUTES</div><h3>Let’s get your AI connected.</h3><p>Follow these steps in order. You do not need to know how coding works. An <b>API key</b> is a private password-like code from the AI provider. Classic uses it to send your messages to that provider.</p><div class="guide-hero-actions"><a class="btn guide-primary" href="https://openrouter.ai/signup" target="_blank" rel="noopener">1. Create a free OpenRouter account ↗</a><a class="guide-secondary" href="https://openrouter.ai/models?free=true" target="_blank" rel="noopener">See free models first</a></div><p class="guide-note">Important: Classic does not include a shared AI key. Some models are free, but providers may apply limits. Check pricing before selecting a paid model.</p></div><div class="guide-quick"><div class="guide-quick-title">THE 3 STEPS</div><div class="guide-quick-grid"><div><b>01</b><strong>Get your key</strong><span>Create it in OpenRouter → API Keys.</span></div><div><b>02</b><strong>Connect Classic</strong><span>Open Settings → OpenRouter → paste key → Save.</span></div><div><b>03</b><strong>Choose a model</strong><span>Return to Chat and select a model at the top.</span></div></div></div>
-        <div class="guide-card"><div class="sectlabel mono">01 — RECOMMENDED: OPENROUTER</div><h3>One key, many models</h3><p>OpenRouter lets you choose models from many providers. Some models have free versions, but they may have queues, rate limits or downtime.</p><a class="guide-link" href="https://openrouter.ai/signup" target="_blank" rel="noopener">Create an OpenRouter account ↗</a><a class="guide-link" href="https://openrouter.ai/models?free=true" target="_blank" rel="noopener">Browse free models ↗</a><a class="guide-link" href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Create or manage API keys ↗</a><a class="guide-link" href="https://openrouter.ai/docs/quickstart" target="_blank" rel="noopener">OpenRouter API guide ↗</a></div>
-        <div class="guide-card"><div class="sectlabel mono">02 — CONNECT YOUR KEY</div><ol class="guide-steps"><li>Open <b>Setup</b> using the gear icon on the left.</li><li>Choose <b>OpenRouter</b> in the Provider list.</li><li>Paste your API key into the API key field.</li><li>Press <b>Save</b>. The key is stored in this browser on this device.</li></ol><p class="guide-warn">Never paste your API key into a chat message, share it with anyone, or add it to a project file.</p></div>
-        <div class="guide-card"><div class="sectlabel mono">03 — CHOOSE AND ADD MODELS</div><ol class="guide-steps"><li>Go back to Chat and select OpenRouter if it is not already selected.</li><li>In Settings, use <b>Load models</b> if available to fetch the current provider list.</li><li>Choose a model from the model selector above the chat.</li><li>To find free models, ask Classic: <i>“Find the current free OpenRouter models, add them to my model list, and explain which ones support tools.”</i></li></ol><p>For building projects, choose a model that supports tool calling. Some models can chat but cannot use Classic's workspace tools.</p></div>
-        <div class="guide-card"><div class="sectlabel mono">04 — OTHER PROVIDERS</div><p>Open the provider's official site, create an API key, then return to Setup, select that provider, paste the key and save. Check pricing and usage limits first.</p>
-          <a class="guide-link" href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">Google Gemini — get API key ↗</a><a class="guide-link" href="https://ai.google.dev/gemini-api/docs" target="_blank" rel="noopener">Gemini API documentation ↗</a>
-          <a class="guide-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq — get API key ↗</a><a class="guide-link" href="https://console.groq.com/docs/quickstart" target="_blank" rel="noopener">Groq API documentation ↗</a>
-          <a class="guide-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">DeepSeek — get API key ↗</a><a class="guide-link" href="https://api-docs.deepseek.com/" target="_blank" rel="noopener">DeepSeek API documentation ↗</a>
-          <a class="guide-link" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI — get API key ↗</a><a class="guide-link" href="https://platform.openai.com/docs/quickstart" target="_blank" rel="noopener">OpenAI API documentation ↗</a>
-          <a class="guide-link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic — get API key ↗</a><a class="guide-link" href="https://docs.anthropic.com/" target="_blank" rel="noopener">Claude API documentation ↗</a></div>
-        <div class="guide-card"><div class="sectlabel mono">05 — ADD A CUSTOM API</div><ol class="guide-steps"><li>Open Settings and choose <b>Other / Custom</b> only if the service supports OpenAI-compatible Chat Completions.</li><li>Enter the exact API base URL from the provider's official docs.</li><li>Enter your API key and exact model ID from its model catalog.</li><li>Save and test. If the provider blocks browser requests (CORS), it needs a secure server-side connector.</li></ol></div>
-        <div class="guide-card"><div class="sectlabel mono">TROUBLESHOOTING</div><ul class="guide-bullets"><li><b>401 / Unauthorized:</b> the key may be wrong or expired. Create a new one.</li><li><b>429 / Rate limit:</b> wait or try another model. Free models can be busy.</li><li><b>Model not found:</b> copy the exact model ID from the provider.</li><li><b>It chats but cannot build:</b> switch to a model that supports tool calling.</li><li><b>Unexpected charges:</b> check provider usage and set spending limits where possible.</li></ul></div>
-        <div class="guide-footer"><b>Want Classic to walk you through it?</b><p>Ask it to explain each step and wait until you are ready before moving on.</p><button class="btn sm guide-ask" id="guideAsk">Guide me step by step <span class="ic" data-ic="arrow"></span></button></div>
+        <div class="guide-hero"><div class="guide-kicker"><span class="guide-live-dot"></span> FIRST MODEL · ABOUT 3 MINUTES</div><h3>Start with one key.</h3><p>Do these steps in order. Coding is not needed. An <b>API key</b> is a private code from the model provider. Classic uses it to send your messages to that provider.</p><div class="guide-hero-actions"><a class="btn guide-primary" href="https://openrouter.ai/signup" target="_blank" rel="noopener">1. Make a free OpenRouter account ↗</a><a class="guide-secondary" href="https://openrouter.ai/models?free=true" target="_blank" rel="noopener">Look at free models</a></div><p class="guide-note">Classic has no shared AI key. Some models cost nothing, but the provider may set limits. Check the price before you pick a paid model.</p></div><div class="guide-quick"><div class="guide-quick-title">THREE STEPS</div><div class="guide-quick-grid"><div><b>01</b><strong>Make the key</strong><span>OpenRouter → API Keys.</span></div><div><b>02</b><strong>Add it here</strong><span>Settings → OpenRouter → paste → Save.</span></div><div><b>03</b><strong>Pick a model</strong><span>Go to Chat and choose one at the top.</span></div></div></div>
+        <div class="guide-card"><div class="sectlabel mono">01 — RECOMMENDED: OPENROUTER</div><h3>One key, many models</h3><p>OpenRouter gives you models from many providers. Some have a free version, but a free model can wait in a queue, hit a rate limit or stop for a while.</p><a class="guide-link" href="https://openrouter.ai/signup" target="_blank" rel="noopener">Make an OpenRouter account ↗</a><a class="guide-link" href="https://openrouter.ai/models?free=true" target="_blank" rel="noopener">Browse free models ↗</a><a class="guide-link" href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Make or manage an API key ↗</a><a class="guide-link" href="https://openrouter.ai/docs/quickstart" target="_blank" rel="noopener">OpenRouter API guide ↗</a></div>
+        <div class="guide-card"><div class="sectlabel mono">02 — ADD YOUR KEY</div><ol class="guide-steps"><li>Open <b>Settings</b> from the More menu.</li><li>Pick <b>OpenRouter</b> in the provider list.</li><li>Paste your key into the key field.</li><li>Press <b>Save</b>. The key stays in this browser on this device.</li></ol><p class="guide-warn">Never put your API key in a chat message, send it to anyone, or write it into a project file.</p></div>
+        <div class="guide-card"><div class="sectlabel mono">03 — CHOOSE A MODEL</div><ol class="guide-steps"><li>Go back to Chat. Pick OpenRouter if it is not selected yet.</li><li>In Settings, use <b>Load models</b> if it is there, to fetch the current list.</li><li>Choose a model in the bar above the chat.</li><li>For free models, ask Classic: <i>“Find the free OpenRouter models today, add them to my list, and tell me which ones can use tools.”</i></li></ol><p>To build projects, pick a model that supports tool calling. Some models can chat but cannot use the Classic tools.</p></div>
+        <div class="guide-card"><div class="sectlabel mono">04 — OTHER PROVIDERS</div><p>Open the provider site, make an API key, then come back to Settings, pick that provider, paste the key and save. Check the price and the limits first.</p>
+          <a class="guide-link" href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">Google Gemini — make a key ↗</a><a class="guide-link" href="https://ai.google.dev/gemini-api/docs" target="_blank" rel="noopener">Gemini API docs ↗</a>
+          <a class="guide-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq — make a key ↗</a><a class="guide-link" href="https://console.groq.com/docs/quickstart" target="_blank" rel="noopener">Groq API docs ↗</a>
+          <a class="guide-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">DeepSeek — make a key ↗</a><a class="guide-link" href="https://api-docs.deepseek.com/" target="_blank" rel="noopener">DeepSeek API docs ↗</a>
+          <a class="guide-link" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI — make a key ↗</a><a class="guide-link" href="https://platform.openai.com/docs/quickstart" target="_blank" rel="noopener">OpenAI API docs ↗</a>
+          <a class="guide-link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic — make a key ↗</a><a class="guide-link" href="https://docs.anthropic.com/" target="_blank" rel="noopener">Claude API docs ↗</a></div>
+        <div class="guide-card"><div class="sectlabel mono">05 — A CUSTOM API</div><ol class="guide-steps"><li>Open Settings and pick <b>Other / Custom</b> only if the service speaks OpenAI-compatible Chat Completions.</li><li>Copy the exact base URL from the provider docs.</li><li>Add your key and the exact model ID from its catalog.</li><li>Save, then test. If the provider blocks browser requests with CORS, it needs a server-side connector.</li></ol></div>
+        <div class="guide-card"><div class="sectlabel mono">WHEN SOMETHING FAILS</div><ul class="guide-bullets"><li><b>401 / Unauthorized:</b> the key is wrong or has expired. Make a new one.</li><li><b>429 / Rate limit:</b> wait, or try a different model. Free models get busy.</li><li><b>Model not found:</b> copy the exact model ID from the provider.</li><li><b>It chats but cannot build:</b> switch to a model that supports tool calling.</li><li><b>A charge you did not expect:</b> check the provider usage page and set a spending limit if it offers one.</li></ul></div>
+        <div class="guide-footer"><b>Want Classic to walk you through it?</b><p>Ask it to explain one step, then wait for you before the next.</p><button class="btn sm guide-ask" id="guideAsk">Walk me through it <span class="ic" data-ic="arrow"></span></button></div>
       </div>
     </section>
 
@@ -236,29 +236,29 @@
         <aside class="settings-side" aria-label="Settings navigation">
           <div class="settings-side-heading">
             <span class="settings-side-icon"><span class="ic" data-ic="gear"></span></span>
-            <div><b>Settings</b><span>CLASSIC WORKSPACE</span></div>
+            <div><b>Settings</b><span>YOUR WORKSPACE</span></div>
           </div>
           <nav class="settings-tabs" aria-label="Settings sections">
-            <button type="button" class="settings-tab active" data-settings-target="general" aria-current="location"><span class="ic" data-ic="grid"></span>General</button>
-            <button type="button" class="settings-tab" data-settings-target="appearance"><span class="ic" data-ic="palette"></span>Appearance &amp; motion</button>
-            <button type="button" class="settings-tab" data-settings-target="chat"><span class="ic" data-ic="chat"></span>Chat &amp; input</button>
-            <button type="button" class="settings-tab" data-settings-target="ai"><span class="ic" data-ic="spark"></span>AI models &amp; tools</button>
+            <button type="button" class="settings-tab active" data-settings-target="general" aria-current="location"><span class="ic" data-ic="grid"></span>Basics</button>
+            <button type="button" class="settings-tab" data-settings-target="appearance"><span class="ic" data-ic="palette"></span>Look and motion</button>
+            <button type="button" class="settings-tab" data-settings-target="chat"><span class="ic" data-ic="chat"></span>Chat and input</button>
+            <button type="button" class="settings-tab" data-settings-target="ai"><span class="ic" data-ic="spark"></span>Models and tools</button>
             <button type="button" class="settings-tab" data-settings-target="background"><span class="ic" data-ic="refresh"></span>Background tasks</button>
-            <button type="button" class="settings-tab" data-settings-target="reminders"><span class="ic" data-ic="bell"></span>Reminders</button>
-            <button type="button" class="settings-tab" data-settings-target="privacy"><span class="ic" data-ic="key"></span>Privacy &amp; account</button>
+            <button type="button" class="settings-tab" data-settings-target="reminders"><span class="ic" data-ic="bell"></span>Alerts and reminders</button>
+            <button type="button" class="settings-tab" data-settings-target="privacy"><span class="ic" data-ic="key"></span>Account and data</button>
           </nav>
-          <div class="settings-side-foot"><span class="settings-side-dot"></span>Preferences saved on this device</div>
+          <div class="settings-side-foot"><span class="settings-side-dot"></span>Saved on this device</div>
         </aside>
         <div class="settings-scroll" id="settingsScroll">
           <header class="settings-pagehead">
-            <div><p class="settings-eyebrow mono">WORKSPACE CONTROL</p><h1>Settings</h1><p>One place to configure how Classic works for you.</p></div>
-            <label class="settings-search-wrap"><span class="ic" data-ic="search"></span><input id="settingsSearch" type="search" placeholder="Find a setting…" aria-label="Search settings" autocomplete="off"></label>
+            <div><p class="settings-eyebrow mono">YOUR WORKSPACE</p><h1>Settings</h1><p>Everything you can change, in one place.</p></div>
+            <label class="settings-search-wrap"><span class="ic" data-ic="search"></span><input id="settingsSearch" type="search" placeholder="Search settings…" aria-label="Search settings" autocomplete="off"></label>
           </header>
           <div class="settings-content" id="settingsContent"></div>
           <div class="hide" id="settingsBackgroundButtonSource">
-            <button type="button" class="iconbtn bg-mode-btn settings-bg-button" id="backgroundModeBtn" title="Set up background mode" aria-label="Background mode" aria-pressed="false">Set up background mode</button>
+            <button type="button" class="iconbtn bg-mode-btn settings-bg-button" id="backgroundModeBtn" title="Turn on background tasks" aria-label="Background tasks" aria-pressed="false">Turn on background tasks</button>
           </div>
-          <footer class="settings-footer"><span>CLASSIC · SETTINGS</span><span>Changes save automatically on this device.</span></footer>
+          <footer class="settings-footer"><span>CLASSIC · SETTINGS</span><span>Changes save as you go, on this device.</span></footer>
         </div>
       </div>
     </section>
@@ -267,11 +267,11 @@
     <section class="view hide" id="v-mem">
       <div class="viewhead">
         <div>
-          <h2>Mind</h2>
-          <p class="sub mono" id="memStats">everything classic remembers about you</p>
+          <h2>Memory</h2>
+          <p class="sub mono" id="memStats">what Classic keeps in mind</p>
         </div>
         <div class="hact">
-          <button class="btn sm" id="btnEvolve"><span class="ic" data-ic="spark"></span>Refine</button>
+          <button class="btn sm" id="btnEvolve"><span class="ic" data-ic="spark"></span>Tidy up</button>
         </div>
       </div>
       <div class="scroll" id="memBody"></div>
@@ -281,14 +281,14 @@
 
   <nav class="dock" id="dock" aria-label="Main navigation">
     <span class="dock-lens" id="dockLens" aria-hidden="true"></span>
-    <button class="railbtn dockbtn on" data-view="menu" title="Home" aria-label="Home">
-      <span class="ic" data-ic="grid"></span><span class="dl">Home</span>
+    <button class="railbtn dockbtn on" data-view="menu" title="Start" aria-label="Start">
+      <span class="ic" data-ic="grid"></span><span class="dl">Start</span>
     </button>
     <button class="railbtn dockbtn" data-view="chat" title="Chat" aria-label="Chat">
       <span class="ic" data-ic="chat"></span><span class="dl">Chat</span>
     </button>
-    <button class="railbtn dockbtn" data-view="build" title="Studio" aria-label="Studio">
-      <span class="ic" data-ic="code"></span><span class="dl">Studio</span><b class="dot hide" id="buildDot"></b>
+    <button class="railbtn dockbtn" data-view="build" title="Build" aria-label="Build">
+      <span class="ic" data-ic="code"></span><span class="dl">Build</span><b class="dot hide" id="buildDot"></b>
     </button>
     <button class="railbtn dockbtn" data-view="workflows" title="Library" aria-label="Library">
       <span class="ic" data-ic="box"></span><span class="dl">Library</span>
@@ -303,57 +303,57 @@
   <div class="menu-panel">
     <header class="menu-head">
       <p class="home-kicker">Classic</p>
-      <h2 id="menuSheetTitle">Everything, one tap away.</h2>
+      <h2 id="menuSheetTitle">All of Classic, in one place.</h2>
       <button class="iconbtn" id="menuClose" type="button" aria-label="Close menu">
         <span class="ic" data-ic="x"></span>
       </button>
     </header>
     <div class="menu-groups">
       <div class="menu-group">
-        <p class="menu-group-title">Workspace</p>
+        <p class="menu-group-title">Places</p>
         <button class="menu-link" type="button" data-view="chat">
           <span class="ml-ic" data-ic="chat"></span>
-          <span class="ml-copy"><b>Chat</b><small>Talk, build and run tools</small></span>
+          <span class="ml-copy"><b>Chat</b><small>Ask, build, use tools</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-view="build">
           <span class="ml-ic" data-ic="code"></span>
-          <span class="ml-copy"><b>Studio</b><small>Files and the live preview</small></span>
+          <span class="ml-copy"><b>Studio</b><small>Your files and live page</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-view="workflows">
           <span class="ml-ic" data-ic="search"></span>
-          <span class="ml-copy"><b>Workflow library</b><small>100 ready-to-launch actions</small></span>
+          <span class="ml-copy"><b>Prompt shelf</b><small>The full set, ready to send</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-view="projects">
           <span class="ml-ic" data-ic="box"></span>
-          <span class="ml-copy"><b>Projects</b><small>Chats and files kept together</small></span>
+          <span class="ml-copy"><b>Projects</b><small>Work that stays together</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-view="shortcuts">
           <span class="ml-ic" data-ic="spark"></span>
-          <span class="ml-copy"><b>Shortcuts</b><small>Your own saved launchers</small></span>
+          <span class="ml-copy"><b>My shortcuts</b><small>Your own saved prompts</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-view="conn">
           <span class="ml-ic" data-ic="plug"></span>
-          <span class="ml-copy"><b>Connectors</b><small>Tools and MCP servers</small></span>
+          <span class="ml-copy"><b>Tools</b><small>Tools and MCP servers</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-view="mem">
           <span class="ml-ic" data-ic="brain"></span>
-          <span class="ml-copy"><b>Mind &amp; memory</b><small>What Classic remembers</small></span>
+          <span class="ml-copy"><b>What it remembers</b><small>What Classic keeps</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-view="guide">
           <span class="ml-ic" data-ic="file"></span>
-          <span class="ml-copy"><b>Guides</b><small>Connect a model in three steps</small></span>
+          <span class="ml-copy"><b>Setup help</b><small>Connect a model, step by step</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-view="settings">
           <span class="ml-ic" data-ic="gear"></span>
-          <span class="ml-copy"><b>Settings</b><small>Look, motion, models and privacy</small></span>
+          <span class="ml-copy"><b>Settings</b><small>Look, motion, models, data</small></span>
           <span class="ml-arrow">›</span>
         </button>
       </div>
@@ -361,91 +361,91 @@
         <p class="menu-group-title">Tools</p>
         <button class="menu-link" type="button" data-open="arena">
           <span class="ml-ic" data-ic="grid"></span>
-          <span class="ml-copy"><b>Model arena</b><small>Two models answer one prompt</small></span>
+          <span class="ml-copy"><b>Model duel</b><small>One prompt, two models</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-open="skills">
           <span class="ml-ic" data-ic="spark"></span>
-          <span class="ml-copy"><b>Skills</b><small>Ready-made expert prompts</small></span>
+          <span class="ml-copy"><b>Ready skills</b><small>Prompts that do one job</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-open="rooms">
           <span class="ml-ic" data-ic="chat"></span>
-          <span class="ml-copy"><b>Rooms</b><small>Private groups of five</small></span>
+          <span class="ml-copy"><b>Rooms</b><small>Small private groups</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-open="schedules">
           <span class="ml-ic" data-ic="refresh"></span>
-          <span class="ml-copy"><b>Schedules</b><small>Recurring tasks in plain words</small></span>
+          <span class="ml-copy"><b>Scheduled runs</b><small>Say when, in your words</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-open="reminders">
           <span class="ml-ic" data-ic="bell"></span>
-          <span class="ml-copy"><b>Reminders</b><small>One task, one time</small></span>
+          <span class="ml-copy"><b>Timed notes</b><small>A task and a time</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-open="recap">
           <span class="ml-ic" data-ic="list"></span>
-          <span class="ml-copy"><b>Weekly recap</b><small>Your last seven days</small></span>
+          <span class="ml-copy"><b>Your week</b><small>What you did this week</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-open="library">
           <span class="ml-ic" data-ic="file"></span>
-          <span class="ml-copy"><b>Document library</b><small>PDFs, links and notes</small></span>
+          <span class="ml-copy"><b>Sources</b><small>PDFs, links, pasted text</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-open="templates">
           <span class="ml-ic" data-ic="box"></span>
-          <span class="ml-copy"><b>Starter templates</b><small>Six small working projects</small></span>
+          <span class="ml-copy"><b>Small starts</b><small>Small working projects</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-open="charts">
           <span class="ml-ic" data-ic="grid"></span>
-          <span class="ml-copy"><b>Usage</b><small>Messages, tools and cost</small></span>
+          <span class="ml-copy"><b>Your numbers</b><small>Messages, tools, cost</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-open="trust">
           <span class="ml-ic" data-ic="key"></span>
-          <span class="ml-copy"><b>Trust log</b><small>Every request that left the browser</small></span>
+          <span class="ml-copy"><b>Network log</b><small>What left this browser</small></span>
           <span class="ml-arrow">›</span>
         </button>
         <button class="menu-link" type="button" data-open="demo">
           <span class="ml-ic" data-ic="play"></span>
-          <span class="ml-copy"><b>Capped demo</b><small>Try one prompt on a hosted model</small></span>
+          <span class="ml-copy"><b>Hosted answer</b><small>One prompt, hosted model</small></span>
           <span class="ml-arrow">›</span>
         </button>
       </div>
     </div>
-    <footer class="menu-foot"><span>Classic</span><span>Saved on this device</span></footer>
+    <footer class="menu-foot"><span>Classic</span><span>Kept on this device</span></footer>
   </div>
 </div>
 
 <div class="auth-gate checking" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
   <div class="auth-gate-panel">
     <div class="auth-gate-brand">
-      <img src="favicon.png" alt="">
+      <img src="assets/mark.png" alt="Classic mark">
       <span>CLASSIC</span>
     </div>
-    <h1 id="authGateTitle">Your workspace starts here.</h1>
-    <p class="auth-gate-copy">Sign in with your email to keep your chats, projects and files connected to your account.</p>
-    <div class="auth-gate-status" id="authStatus" role="status" aria-live="polite">Checking if you’re already signed in…</div>
+    <h1 id="authGateTitle">Sign in to keep your work.</h1>
+    <p class="auth-gate-copy">Use your email. Your chats, projects and files stay with your account.</p>
+    <div class="auth-gate-status" id="authStatus" role="status" aria-live="polite">Looking for your account…</div>
     <form class="auth-gate-form" id="authForm">
       <label class="auth-gate-field">
-        <span>Your name</span>
-        <input id="authDisplayName" type="text" maxlength="32" autocomplete="name" placeholder="How should Classic greet you?">
+        <span>Name</span>
+        <input id="authDisplayName" type="text" maxlength="32" autocomplete="name" placeholder="What should Classic call you?">
       </label>
       <label class="auth-gate-field">
-        <span>Email address</span>
+        <span>Email</span>
         <input id="authEmail" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
       </label>
-      <button class="btn auth-gate-submit" id="authSendLink" type="submit">Send sign-in link</button>
+      <button class="btn auth-gate-submit" id="authSendLink" type="submit">Email me a sign-in link</button>
     </form>
-    <button class="auth-gate-retry hide" id="authRetry" type="button">Check again</button>
+    <button class="auth-gate-retry hide" id="authRetry" type="button">Try again</button>
     <button class="auth-gate-login" id="authExistingLogin" type="button">Already have an account? Log in</button>
-    <button class="auth-gate-password" id="authUsePassword" type="button">More sign-in options</button>
-    <button class="auth-gate-password" id="authUsePairCode" type="button">Connect using a code from your browser</button>
-    <button class="auth-gate-skip linky" id="authSkip" type="button">Continue without an account</button>
-        <p class="auth-gate-foot">We’ll email you a one-time sign-in link. iOS keeps Home Screen apps separate from Safari; use the one-time device code from your signed-in browser to connect this installed app without reinstalling.</p>
+    <button class="auth-gate-password" id="authUsePassword" type="button">Other sign-in options</button>
+    <button class="auth-gate-password" id="authUsePairCode" type="button">Use a code from my browser</button>
+    <button class="auth-gate-skip linky" id="authSkip" type="button">Use it without an account</button>
+        <p class="auth-gate-foot">We send a one-time link to your email. On iOS the Home Screen app has its own sign-in state. Open your signed-in browser, copy the one-time code, and use it here. You do not need to install again.</p>
   </div>
 </div>
 
@@ -455,38 +455,38 @@
 
 <div class="modal pal hide" id="pal">
   <div class="palbox">
-    <input id="palIn" placeholder="Jump to…" autocomplete="off">
+    <input id="palIn" placeholder="Go to a screen…" autocomplete="off">
     <div id="palList"></div>
-    <div class="palfoot">↑↓ move · ↵ run · esc close</div>
+    <div class="palfoot">↑↓ move · ↵ open · esc close</div>
   </div>
 </div>
 
 <div class="onboard hide" id="onboard">
   <div class="onwrap">
     <div class="onlogo"><div class="orb big" id="onOrb"></div></div>
-    <div class="on-kicker mono">A WORKSPACE THAT BUILDS</div>
+    <div class="on-kicker mono">ONE KEY, THEN BUILD</div>
     <h1 class="wordmark">CLASSIC</h1>
-    <p class="tagline">Turn an idea into something real. Build websites, games, tools and Discord bots — then work on them here.</p>
+    <p class="tagline">Write what you want. Classic makes the files, runs them, and keeps them here for you.</p>
 
     <div class="oncard on-connect-card">
-      <div class="sectlabel mono">GET STARTED</div>
-      <h2>Connect your AI.</h2>
-      <p class="on-intro-copy">Choose your provider and paste its API key. That’s the only setup you need to start chatting.</p>
+      <div class="sectlabel mono">STEP ONE</div>
+      <h2>Add a model key.</h2>
+      <p class="on-intro-copy">Pick a provider, then paste its key. That is all the setup you need.</p>
 
-      <label class="fl" for="onProviderSelect">AI provider</label>
+      <label class="fl" for="onProviderSelect">Provider</label>
       <select id="onProviderSelect"></select>
 
-      <label class="fl" id="onKeyLabel" for="onKey">API key</label>
-      <input id="onKey" type="password" placeholder="Paste your API key" autocomplete="off" spellcheck="false">
+      <label class="fl" id="onKeyLabel" for="onKey">Key</label>
+      <input id="onKey" type="password" placeholder="Paste your key here" autocomplete="off" spellcheck="false">
       <div class="on-key-row">
-        <span class="mini mono" id="keyHint">Stored only in this browser</span>
-        <a id="onKeyLink" class="on-key-link" href="#" target="_blank" rel="noopener noreferrer">Get an API key</a>
+        <span class="mini mono" id="keyHint">Kept in this browser</span>
+        <a id="onKeyLink" class="on-key-link" href="#" target="_blank" rel="noopener noreferrer">Where to find a key</a>
       </div>
       <select id="onModel" class="hide" aria-hidden="true" tabindex="-1"></select>
 
-      <button class="btn wide" id="onGo">Connect and continue<span class="ic" data-ic="arrow"></span></button>
-      <p class="mini mono center on-skip">No key right now? <button class="linky" id="onSkip">I’ll add it later</button></p>
-      <p class="on-security-note">Your API key stays in this browser. Model providers may apply usage limits or charges; check their terms before using paid models.</p>
+      <button class="btn wide" id="onGo">Save and start<span class="ic" data-ic="arrow"></span></button>
+      <p class="mini mono center on-skip">Not ready? <button class="linky" id="onSkip">Add a key later</button></p>
+      <p class="on-security-note">Your key stays in this browser. The provider may set a limit or a charge. Read its terms before you use a paid model.</p>
     </div>
   </div>
 </div>
@@ -496,52 +496,52 @@
 <input type="file" id="file" multiple hidden
   accept="image/*,.txt,.md,.js,.mjs,.ts,.tsx,.jsx,.json,.html,.css,.py,.rb,.go,.rs,.java,.c,.cpp,.h,.cs,.php,.sh,.sql,.xml,.yml,.yaml,.toml,.env,.csv">
 
-<script src="assets/core.js?v=20261211-stage13-1"></script>
-<script src="assets/trust.js?v=20261209-stage7-1"></script>
-<script src="assets/notify.js?v=20261208-notify-1"></script>
-<script src="assets/offline.js?v=20261209-stage5-1"></script>
-<script src="assets/brain.js?v=20261209-shared-brain-1"></script>
-<script src="assets/providers.js?v=20261209-stage7-1"></script>
-<script src="assets/local-model.js?v=20261209-stage7-2"></script>
-<script src="assets/health.js?v=20261209-stage7-2"></script>
-<script src="assets/cost.js?v=20261212-stage13-1"></script>
-<script src="assets/repair.js?v=20261209-stage7-1"></script>
-<script src="assets/voice.js?v=20261209-stage8-1"></script>
-<script src="assets/camera.js?v=20261209-stage8-1"></script>
-<script src="assets/library.js?v=20261209-stage8-3"></script>
-<script src="assets/templates.js?v=20261209-stage9-2"></script>
-<script src="github-connect.js?v=20261210-publish-1"></script>
-<script src="assets/share.js?v=20261210-share-1"></script>
-<script src="assets/fullscreen.js?v=20261211-fullscreen-1"></script>
-<script src="assets/github-publish.js?v=20261210-publish-1"></script>
-<script src="assets/tools.js?v=20261209-shared-brain-1"></script>
-<script src="assets/workspace.js?v=20261206-studio-vault-3"></script>
-<script src="assets/home.js?v=20261206-command-center-1"></script>
-<script src="assets/stage4.js?v=20261209-stage4-4"></script>
-<script src="assets/app.js?v=20261212-stage13-1"></script>
-<script src="assets/shell.js?v=20261208-automations-1"></script>
-<script src="assets/studio.js?v=20261210-stage10-1"></script>
-<script src="assets/plus.js?v=20261209-votes-1"></script>
-<script src="assets/widgets.js?v=20261209-design-hero-2"></script>
-<script src="assets/tiers.js?v=20261210-tiers-1"></script>
-<script src="assets/votes.js?v=20261209-council-1"></script>
-<script src="assets/council.js?v=20261209-shared-brain-1"></script>
-<script src="assets/arena.js?v=20261211-arena-1"></script>
-<script src="assets/schedules.js?v=20261212-hosted-1"></script>
-<script src="assets/reminders.js?v=20261211-reminders-3"></script>
-<script src="assets/demo.js?v=20261212-hosted-2"></script>
-<script src="assets/skills.js?v=20261212-stage12b-2"></script>
-<script src="assets/rooms.js?v=20261212-stage12b-1"></script>
-<script src="assets/recap.js?v=20261212-stage12b-2"></script>
-<script src="assets/panels.js?v=20261212-stage13-1"></script>
-<script src="assets/charts.js?v=20261212-stage13-3"></script>
-<script src="assets/tour.js?v=20261212-stage13-5"></script>
-<script src="assets/automations.js?v=20261208-automations-1"></script>
-<script src="assets/lumen.js?v=20261209-lumen-1"></script>
+<script src="assets/core.js?v=20261209-rebirth-2"></script>
+<script src="assets/trust.js?v=20261209-rebirth-2"></script>
+<script src="assets/notify.js?v=20261209-rebirth-2"></script>
+<script src="assets/offline.js?v=20261209-rebirth-2"></script>
+<script src="assets/brain.js?v=20261209-rebirth-2"></script>
+<script src="assets/providers.js?v=20261209-rebirth-2"></script>
+<script src="assets/local-model.js?v=20261209-rebirth-2"></script>
+<script src="assets/health.js?v=20261209-rebirth-2"></script>
+<script src="assets/cost.js?v=20261209-rebirth-2"></script>
+<script src="assets/repair.js?v=20261209-rebirth-2"></script>
+<script src="assets/voice.js?v=20261209-rebirth-2"></script>
+<script src="assets/camera.js?v=20261209-rebirth-2"></script>
+<script src="assets/library.js?v=20261209-rebirth-2"></script>
+<script src="assets/templates.js?v=20261209-rebirth-2"></script>
+<script src="github-connect.js?v=20261209-rebirth-2"></script>
+<script src="assets/share.js?v=20261209-rebirth-2"></script>
+<script src="assets/fullscreen.js?v=20261209-rebirth-2"></script>
+<script src="assets/github-publish.js?v=20261209-rebirth-2"></script>
+<script src="assets/tools.js?v=20261209-rebirth-2"></script>
+<script src="assets/workspace.js?v=20261209-rebirth-2"></script>
+<script src="assets/home.js?v=20261209-rebirth-2"></script>
+<script src="assets/stage4.js?v=20261209-rebirth-2"></script>
+<script src="assets/app.js?v=20261209-rebirth-2"></script>
+<script src="assets/shell.js?v=20261209-rebirth-2"></script>
+<script src="assets/studio.js?v=20261209-rebirth-2"></script>
+<script src="assets/plus.js?v=20261209-rebirth-2"></script>
+<script src="assets/widgets.js?v=20261209-rebirth-2"></script>
+<script src="assets/tiers.js?v=20261209-rebirth-2"></script>
+<script src="assets/votes.js?v=20261209-rebirth-2"></script>
+<script src="assets/council.js?v=20261209-rebirth-2"></script>
+<script src="assets/arena.js?v=20261209-rebirth-2"></script>
+<script src="assets/schedules.js?v=20261209-rebirth-2"></script>
+<script src="assets/reminders.js?v=20261209-rebirth-2"></script>
+<script src="assets/demo.js?v=20261209-rebirth-2"></script>
+<script src="assets/skills.js?v=20261209-rebirth-2"></script>
+<script src="assets/rooms.js?v=20261209-rebirth-2"></script>
+<script src="assets/recap.js?v=20261209-rebirth-2"></script>
+<script src="assets/panels.js?v=20261209-rebirth-2"></script>
+<script src="assets/charts.js?v=20261209-rebirth-2"></script>
+<script src="assets/tour.js?v=20261209-rebirth-2"></script>
+<script src="assets/automations.js?v=20261209-rebirth-2"></script>
+<script src="assets/lumen.js?v=20261209-rebirth-2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
-<script src="assets/auth.js?v=20261210-background-1"></script>
-<script src="assets/background.js?v=20261208-completion-notify-2"></script>
-<script src="assets/settings.js?v=20261212-stage13-1"></script>
+<script src="assets/auth.js?v=20261209-rebirth-2"></script>
+<script src="assets/background.js?v=20261209-rebirth-2"></script>
+<script src="assets/settings.js?v=20261209-rebirth-2"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');

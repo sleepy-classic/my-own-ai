@@ -1,7 +1,7 @@
 {
-  "name": "Classic — one AI that builds",
+  "name": "Classic — a workspace that builds",
   "short_name": "Classic",
-  "description": "One AI with real tools. It builds websites, games and Discord bots, and runs them live.",
+  "description": "Ask for a page, a game, a bot or a plan. Classic writes the files, runs them here and keeps the chat beside them.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,6 +9,8 @@
   "background_color": "#05070b",
   "theme_color": "#05070b",
   "icons": [
-    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "assets/mark.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/mark.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icon-32.png", "sizes": "32x32", "type": "image/png" }
   ]
 }

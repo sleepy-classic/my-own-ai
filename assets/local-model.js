@@ -14,7 +14,7 @@
     {
       id: 'smollm2-135m',
       name: 'SmolLM2 135M',
-      short: 'Small and fast',
+      short: 'Smallest and quickest',
       repo: 'HuggingFaceTB/SmolLM2-135M-Instruct',
       dtype: 'q4f16',
       params: '135M',
@@ -22,12 +22,12 @@
       bytes: 119796543,
       size: '120 MB',
       ram: 'about 0.4 GB RAM',
-      note: 'Best for slow phones. Short answers, simple tasks.'
+      note: 'Made for older phones. Short answers and simple tasks.'
     },
     {
       id: 'qwen2.5-0.5b',
       name: 'Qwen2.5 0.5B',
-      short: 'Better writing',
+      short: 'Stronger writing',
       repo: 'onnx-community/Qwen2.5-0.5B-Instruct',
       dtype: 'q4f16',
       params: '0.5B',
@@ -35,7 +35,7 @@
       bytes: 490036175,
       size: '490 MB',
       ram: 'about 1 GB RAM',
-      note: 'Better answers than the 135M model. Needs a newer phone or laptop.'
+      note: 'Gives fuller answers than the 135M model. Wants a newer phone or a laptop.'
     }
   ];
 
@@ -114,8 +114,8 @@
   async function summary() {
     var m = activeModel();
     var saved = await isSaved(m.id);
-    if (!state.active) return 'Not set up · downloads start only when you tap';
-    return m.name + ' · ' + (saved ? 'saved on this device · ' + m.size : 'not saved yet · ' + m.size);
+    if (!state.active) return 'Not set up yet · a file downloads only when you ask';
+    return m.name + ' · ' + (saved ? 'saved here · ' + m.size : 'not saved yet · ' + m.size);
   }
 
   /* ---------- library and runtime ---------- */
@@ -184,7 +184,7 @@
   }
 
   function download(m, onProgress) {
-    if (!online()) return Promise.reject(new Error('Connect to the internet once to download this model.'));
+    if (!online()) return Promise.reject(new Error('Go online once to bring this model in.'));
     if (jobs[m.id] && jobs[m.id].promise) return jobs[m.id].promise;
     var job = { loaded: 0, total: m.bytes, ratio: 0, phase: 'starting' };
     jobs[m.id] = job;
@@ -213,7 +213,7 @@
       return pipe;
     }).catch(function (e) {
       job.phase = 'error';
-      job.error = (e && e.message) || 'Download failed';
+      job.error = (e && e.message) || 'The download stopped';
       emit();
       delete job.promise;
       throw e;
@@ -253,7 +253,7 @@
       C.state.cfg.provider = 'local';
       C.state.cfg.model = id;
       if (typeof C.persist === 'function') C.persist();
-      if (typeof C.modelName === 'function') C.toast('Local model set to ' + m.name + '.');
+      if (typeof C.modelName === 'function') C.toast('Now using ' + m.name + ' on this device.');
     }
     emit();
   }
@@ -325,28 +325,28 @@
   async function generate(o) {
     o = o || {};
     var m = activeModel();
-    if (!m) throw new Error('No local model is ready. Open Settings → Local model and download one first.');
+    if (!m) throw new Error('No local model is ready. Open Settings → Local model and bring one in first.');
     if (!pipelines[m.id] && !(await isSaved(m.id))) {
-      throw new Error('The ' + m.name + ' model is not on this device yet. Open Settings → Local model and tap Download (' + m.size + ').');
+      throw new Error(m.name + ' is not on this device yet. Open Settings → Local model and press Get ' + m.size + '.');
     }
-    if (o.onStatus) o.onStatus('connecting', 'Starting ' + m.name + ' on this device');
+    if (o.onStatus) o.onStatus('connecting', 'Opening ' + m.name + ' in this tab');
     if (!pipelines[m.id]) pipelines[m.id] = await makePipeline(m);
     if (o.signal && o.signal.aborted) throw new DOMException('Aborted', 'AbortError');
 
     var T = await loadLib();
     var messages = [{
       role: 'system',
-      content: 'You are Classic, a helpful assistant. You run on the user\'s device. Answer briefly and clearly. You cannot use tools or browse the web.'
+      content: 'You are Classic. You run on the user\'s own device. Answer in short, clear sentences. You cannot use tools or browse the web.'
     }].concat(cleanTurns(o.turns));
 
-    if (o.onStatus) o.onStatus('receiving', 'Running on this device · ' + (backend === 'webgpu' ? 'GPU' : 'CPU'));
+    if (o.onStatus) o.onStatus('receiving', 'On this device · ' + (backend === 'webgpu' ? 'GPU' : 'CPU'));
     var out = await answer(pipelines[m.id], T, messages, o);
     if (backend === 'webgpu' && looksLikeNoise(out.text)) {
       // Keep the app correct: drop to the CPU path for this and later prompts.
       forceCpu = true;
       backend = 'wasm';
       if (o.onText) o.onText('');
-      if (o.onStatus) o.onStatus('connecting', 'GPU output was unclear · retrying on the CPU');
+      if (o.onStatus) o.onStatus('connecting', 'The GPU answer was unclear. Trying the CPU.');
       pipelines[m.id] = await makePipeline(m);
       out = await answer(pipelines[m.id], T, messages, o);
     }
@@ -358,18 +358,18 @@
 
   function progressText(job) {
     if (!job) return '';
-    if (job.phase === 'error') return job.error || 'Download failed';
-    if (job.phase === 'ready') return 'Saved on this device';
-    if (job.phase === 'warming') return 'Preparing the model…';
+    if (job.phase === 'error') return job.error || 'The download stopped';
+    if (job.phase === 'ready') return 'Ready on this device';
+    if (job.phase === 'warming') return 'Warming up the model…';
     if (job.total) return C.fmtBytes ? C.fmtBytes(job.loaded) + ' of ' + C.fmtBytes(job.total) : Math.round(job.ratio * 100) + '%';
-    return 'Starting the download…';
+    return 'Getting ready…';
   }
 
   function manager() {
     var sheet = C.UI.openSheet();
     var head = C.el('div', 'lm-head');
-    head.appendChild(C.el('h3', null, 'Local model'));
-    head.appendChild(C.el('p', 'sd', 'Runs inside this tab. No API key and no request leaves your browser. Files are saved in this browser only.'));
+    head.appendChild(C.el('h3', null, 'Model on this device'));
+    head.appendChild(C.el('p', 'sd', 'This model runs in the tab. It needs no key, and no prompt leaves your browser. The file stays in this browser.'));
     sheet.appendChild(head);
 
     var body = C.el('div', 'lm-list');
@@ -389,7 +389,7 @@
         var meta = C.el('div', 'lm-meta');
         meta.appendChild(C.el('span', null, 'Licence ' + m.license));
         meta.appendChild(C.el('span', null, m.ram));
-        meta.appendChild(C.el('span', null, saved[m.id] ? 'Saved' : 'Not downloaded'));
+        meta.appendChild(C.el('span', null, saved[m.id] ? 'Saved here' : 'Not on this device'));
         card.appendChild(meta);
 
         if (job && job.phase !== 'ready' && job.phase !== 'error') {
@@ -398,7 +398,7 @@
           bar.style.width = Math.max(2, Math.round(job.ratio * 100)) + '%';
           track.appendChild(bar);
           card.appendChild(track);
-          card.appendChild(C.el('p', 'lm-note', progressText(job) + ' · you can keep using Classic'));
+          card.appendChild(C.el('p', 'lm-note', progressText(job) + ' · Classic stays usable meanwhile'));
         } else if (job && job.phase === 'error') {
           card.appendChild(C.el('p', 'lm-error', progressText(job)));
         }
@@ -406,31 +406,31 @@
         var acts = C.el('div', 'lm-acts');
         var isActive = activeId() === m.id;
         if (saved[m.id]) {
-          var use = C.el('button', 'btn sm', isActive ? 'In use' : 'Use this model');
+          var use = C.el('button', 'btn sm', isActive ? 'Active' : 'Use this one');
           use.type = 'button';
           use.disabled = isActive;
           use.onclick = function () { select(m.id); paint(); };
           acts.appendChild(use);
-          var del = C.el('button', 'btn ghost sm', 'Delete');
+          var del = C.el('button', 'btn ghost sm', 'Remove');
           del.type = 'button';
           del.onclick = async function () {
-            if (!window.confirm('Delete ' + m.name + ' (' + m.size + ') from this browser?')) return;
+            if (!window.confirm('Remove ' + m.name + ' (' + m.size + ') from this browser?')) return;
             await remove(m.id);
             paint();
           };
           acts.appendChild(del);
         } else {
-          var dl = C.el('button', 'btn sm', job && job.promise ? 'Downloading…' : 'Download ' + m.size);
+          var dl = C.el('button', 'btn sm', job && job.promise ? 'Fetching…' : 'Get ' + m.size);
           dl.type = 'button';
           dl.disabled = !!(job && job.promise);
           dl.onclick = function () {
             dl.disabled = true;
-            dl.textContent = 'Downloading…';
+            dl.textContent = 'Fetching…';
             download(m).then(function () {
-              C.toast(m.name + ' is ready on this device.');
+              C.toast(m.name + ' is ready. Chat works with the network off.');
               paint();
             }).catch(function (e) {
-              C.toast('Download failed: ' + ((e && e.message) || 'try again'));
+              C.toast('The download stopped. ' + ((e && e.message) || 'Try again.'));
               paint();
             });
             paint();
@@ -440,12 +440,12 @@
         card.appendChild(acts);
         body.appendChild(card);
       });
-      var foot = C.el('p', 'lm-foot', 'Model weights come from Hugging Face. The download starts only after you tap a download button. After a model is saved, the chat works with the network off.');
+      var foot = C.el('p', 'lm-foot', 'The weights come from Hugging Face. Nothing downloads until you press a file button. Once a file is saved, chat keeps working with the network off.');
       body.appendChild(foot);
     }
 
     var off = onChange(paint);
-    var close = C.el('button', 'btn', 'Done');
+    var close = C.el('button', 'btn', 'Close');
     close.type = 'button';
     close.onclick = function () { off(); C.UI.closeSheet(); };
     var row = C.el('div', 'sact');
@@ -460,7 +460,7 @@
     activeModel: activeModel,
     activeId: activeId,
     generate: generate,
-    download: function (id) { var m = byId(id); return m ? download(m) : Promise.reject(new Error('Unknown model')); },
+    download: function (id) { var m = byId(id); return m ? download(m) : Promise.reject(new Error('That model is not known')); },
     remove: remove,
     select: select,
     isSaved: isSaved,

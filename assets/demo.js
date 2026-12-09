@@ -3,7 +3,7 @@
    Calls the Supabase Edge Function classic-chat. The provider key is an
    Edge Function secret: this file sends no key and can read no key.
    The server enforces the daily per-browser cap, the total spend cap,
-   and no tools / no images. Every reply here carries a DEMO badge.
+   and no tools / no images. Every reply here carries a SAMPLE badge.
    ============================================================ */
 (function (C) {
   'use strict';
@@ -29,7 +29,7 @@
 
   function run(prompt, model) {
     var text = String(prompt || '').trim();
-    if (!text) return Promise.resolve({ ok: false, message: 'Write a prompt first.' });
+    if (!text) return Promise.resolve({ ok: false, message: 'Add a question first.' });
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 60000) : null;
     return fetch(URL + '/functions/v1/classic-chat', {
@@ -47,14 +47,14 @@
             ok: false,
             status: r.status,
             code: data && data.error,
-            message: (data && data.message) || ('The demo did not answer (HTTP ' + r.status + ').')
+            message: (data && data.message) || ('No answer this time (HTTP ' + r.status + ').')
           };
         }
         return { ok: true, text: data.text, model: data.model || model, used: data.used, limit: data.limit };
       });
     }).catch(function () {
       if (timer) clearTimeout(timer);
-      return { ok: false, code: 'offline', message: 'The demo is not set up yet. The owner must add the provider key as a Supabase secret and deploy classic-chat.' };
+      return { ok: false, code: 'offline', message: 'This demo is not on yet. The owner must add the provider key as a Supabase secret and deploy classic-chat.' };
     });
   }
 
@@ -62,14 +62,14 @@
     var sheet = C.UI.openSheet();
     sheet.classList.add('demo-sheet');
     var head = C.el('div', 'demo-head');
-    head.appendChild(C.el('h3', null, 'Demo model'));
-    head.appendChild(C.el('span', 'demo-badge', 'DEMO'));
+    head.appendChild(C.el('h3', null, 'A hosted answer'));
+    head.appendChild(C.el('span', 'demo-badge', 'SAMPLE'));
     sheet.appendChild(head);
-    sheet.appendChild(C.el('p', 'sd', 'A capped model call that runs on Supabase. The owner’s provider key is a server secret, so it never reaches this page.'));
+    sheet.appendChild(C.el('p', 'sd', 'One short call that runs on Supabase. The owner key stays on the server, so this page never sees it.'));
 
     var limits = C.el('div', 'demo-limits');
-    limits.appendChild(C.el('b', null, 'Server limits'));
-    limits.appendChild(C.el('span', null, '5 calls a day for this browser · total budget $1.00 · no tools · no images. A capped call returns a message, never a bill.'));
+    limits.appendChild(C.el('b', null, 'What the server allows'));
+    limits.appendChild(C.el('span', null, '5 calls a day for this browser · $1.00 in total · no tools · no images. When the cap is reached you get a message, not a bill.'));
     sheet.appendChild(limits);
 
     var modelRow = C.el('label', 'fl', 'Model');
@@ -85,14 +85,14 @@
     var input = C.el('textarea', 'demo-input');
     input.rows = 3;
     input.maxLength = 1200;
-    input.placeholder = 'Write one short prompt, for example: explain row-level security in two sentences';
+    input.placeholder = 'One short question, for example: what is row-level security?';
     sheet.appendChild(input);
 
     var runRow = C.el('div', 'sact');
-    var go = C.el('button', 'btn', 'Run demo');
+    var go = C.el('button', 'btn', 'Send');
     go.type = 'button';
     go.disabled = true;
-    var note = C.el('span', 'mini', 'The reply is marked DEMO. Nothing is saved to your chats.');
+    var note = C.el('span', 'mini', 'The reply is marked SAMPLE and is not saved to your chats.');
     runRow.appendChild(go);
     runRow.appendChild(note);
     sheet.appendChild(runRow);
@@ -111,30 +111,30 @@
       var prompt = input.value.trim();
       if (!prompt) return;
       go.disabled = true;
-      go.textContent = 'Running…';
-      status.textContent = 'Sending one prompt to the Supabase function. No key is sent from this page.';
+      go.textContent = 'Sending…';
+      status.textContent = 'One question goes to the Supabase function. No key leaves this page.';
       status.className = 'mini demo-status';
       out.textContent = '';
       run(prompt, select.value).then(function (res) {
         go.disabled = false;
-        go.textContent = 'Run demo';
+        go.textContent = 'Send';
         if (!res.ok) {
           status.textContent = res.message;
           status.className = 'mini demo-status demo-bad';
           if (res.code === 'not_configured' || res.status === 404) {
-            status.textContent = 'The demo is not set up yet. The owner must add the provider key as a Supabase secret, run the demo caps migration, and deploy classic-chat.';
+            status.textContent = 'This demo is not on yet. The owner must add the provider key as a Supabase secret, run the demo caps migration, and deploy classic-chat.';
           }
           return;
         }
-        status.textContent = 'Capped demo · ' + (res.used || '?') + ' of ' + (res.limit || '?') + ' calls used today for this browser.';
+        status.textContent = 'Sample call · ' + (res.used || '?') + ' of ' + (res.limit || '?') + ' used today in this browser.';
         status.className = 'mini demo-status demo-ok';
         var card = C.el('div', 'demo-reply');
         var top = C.el('div', 'demo-reply-head');
-        top.appendChild(C.el('span', 'demo-badge', 'DEMO'));
+        top.appendChild(C.el('span', 'demo-badge', 'SAMPLE'));
         top.appendChild(C.el('span', 'mini', res.model || select.value));
         card.appendChild(top);
         card.appendChild(C.el('div', 'demo-text', res.text));
-        var again = C.el('button', 'btn ghost sm', 'Copy reply');
+        var again = C.el('button', 'btn ghost sm', 'Copy');
         again.type = 'button';
         again.onclick = function () { C.copy(res.text); };
         card.appendChild(again);

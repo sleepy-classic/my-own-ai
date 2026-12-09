@@ -30,7 +30,7 @@
     } else {
       row.fail++;
       row.streak++;
-      row.lastError = String(error || 'Request failed').slice(0, 160);
+      row.lastError = String(error || 'The request failed').slice(0, 160);
     }
     store[k] = row;
     save();
@@ -66,8 +66,8 @@
 
   function panel() {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(C.el('h3', null, 'Provider health'));
-    sheet.appendChild(C.el('p', 'sd', 'Classic records each result. A model with two failures in a row is marked failing, and the next request uses a healthy model.'));
+    sheet.appendChild(C.el('h3', null, 'Model status'));
+    sheet.appendChild(C.el('p', 'sd', 'Classic notes every answer. Two failures in a row mark a model as failing, and the next request moves to a model that works.'));
     var list = C.el('div', 'health-list');
     sheet.appendChild(list);
 
@@ -84,7 +84,7 @@
         });
       });
       if (!rows.length) {
-        list.appendChild(C.el('p', 'settings-empty', 'No models are configured yet.'));
+        list.appendChild(C.el('p', 'settings-empty', 'No models are ready. Add a key in Settings to see one here.'));
         return;
       }
       rows.sort(function (a, b) { return Number(b.ready) - Number(a.ready); });
@@ -96,14 +96,14 @@
         row.appendChild(dot);
         var txt = C.el('div', 'health-txt');
         txt.appendChild(C.el('b', null, r.name));
-        txt.appendChild(C.el('span', 'hx-sub', (C.PROVIDERS[r.provider].label || r.provider) + ' · ' + (!r.ready ? 'needs a key' : st === 'failing' ? 'failing' : st === 'warning' ? 'last call failed' : st === 'healthy' ? 'healthy' : 'no calls yet')));
+        txt.appendChild(C.el('span', 'hx-sub', (C.PROVIDERS[r.provider].label || r.provider) + ' · ' + (!r.ready ? 'no key yet' : st === 'failing' ? 'failing' : st === 'warning' ? 'the last call failed' : st === 'healthy' ? 'working' : 'not used yet')));
         var i = info(r.provider, r.model);
         if (i && i.lastError) txt.appendChild(C.el('span', 'health-err', i.lastError));
         row.appendChild(txt);
         var right = C.el('div', 'health-right');
         if (i && i.lastMs) right.appendChild(C.el('span', 'health-ms', i.lastMs + ' ms'));
         if (st === 'failing') {
-          var use = C.el('button', 'btn sm', cfg.provider === r.provider && cfg.model === r.model ? 'In use' : 'Use');
+          var use = C.el('button', 'btn sm', cfg.provider === r.provider && cfg.model === r.model ? 'Active' : 'Switch');
           use.type = 'button';
           use.disabled = cfg.provider === r.provider && cfg.model === r.model;
           use.onclick = function () {
@@ -111,7 +111,7 @@
             C.state.cfg.model = r.model;
             C.persist();
             if (C.UI && C.UI.updateChip) C.UI.updateChip();
-            C.toast('Model set to ' + r.name + '.');
+            C.toast('Now on ' + r.name + '.');
             paint();
           };
           right.appendChild(use);
@@ -119,11 +119,11 @@
         row.appendChild(right);
         list.appendChild(row);
       });
-      list.appendChild(C.el('p', 'lm-foot', 'Health is stored in this browser. A success clears the warning.'));
+      list.appendChild(C.el('p', 'lm-foot', 'Results stay in this browser. One success clears a warning.'));
     }
     paint();
     var off = onChange(paint);
-    var done = C.el('button', 'btn', 'Done');
+    var done = C.el('button', 'btn', 'Close');
     done.type = 'button';
     done.onclick = function () { off(); C.UI.closeSheet(); };
     var acts = C.el('div', 'sact');

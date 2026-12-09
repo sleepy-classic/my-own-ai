@@ -63,7 +63,7 @@
       }).catch(function (err) {
         entry.status = 0;
         entry.ms = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - started);
-        entry.error = 'Network error';
+        entry.error = 'The request did not complete';
         add(entry);
         throw err;
       });
@@ -85,8 +85,8 @@
 
   function panel() {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(C.el('h3', null, 'Trust log'));
-    sheet.appendChild(C.el('p', 'sd', 'Every network call from this browser: host, status, time and size. Keys, prompts, headers and query strings are never recorded.'));
+    sheet.appendChild(C.el('h3', null, 'Network log'));
+    sheet.appendChild(C.el('p', 'sd', 'Every request this browser sends, with its host, status, time and size. Classic never records keys, prompts, headers or query strings.'));
     var body = C.el('div', 'trust-list');
     sheet.appendChild(body);
     var entries = log.slice().reverse();
@@ -94,12 +94,12 @@
     function paint() {
       body.textContent = '';
       if (!entries.length) {
-        body.appendChild(C.el('p', 'settings-empty', 'No calls logged yet. Send a message or refresh a tool.'));
+        body.appendChild(C.el('p', 'settings-empty', 'Nothing logged yet. Send a message or run a tool to fill the first row.'));
         return;
       }
       var table = C.el('div', 'trust-table');
       var head = C.el('div', 'trust-row head');
-      ['Time', 'Host', 'Status', 'Time', 'Size'].forEach(function (h) { head.appendChild(C.el('span', null, h)); });
+      ['At', 'Host', 'Code', 'Took', 'Size'].forEach(function (h) { head.appendChild(C.el('span', null, h)); });
       table.appendChild(head);
       entries.slice(0, 120).forEach(function (e) {
         var row = C.el('div', 'trust-row' + (e.status ? '' : ' bad'));
@@ -111,24 +111,24 @@
         table.appendChild(row);
       });
       body.appendChild(table);
-      body.appendChild(C.el('p', 'lm-foot', 'Showing the last ' + Math.min(120, entries.length) + ' of ' + entries.length + ' calls. The log keeps ' + MAX + ' entries in this browser.'));
+      body.appendChild(C.el('p', 'lm-foot', 'Last ' + Math.min(120, entries.length) + ' of ' + entries.length + ' calls. This browser keeps the newest ' + MAX + '.'));
     }
     paint();
 
     var acts = C.el('div', 'sact');
-    var exp = C.el('button', 'btn sm', 'Export log');
+    var exp = C.el('button', 'btn sm', 'Save log');
     exp.type = 'button';
     exp.onclick = function () { C.Trust.exportLog(); };
-    var clear = C.el('button', 'btn ghost sm', 'Clear log');
+    var clear = C.el('button', 'btn ghost sm', 'Erase log');
     clear.type = 'button';
     clear.onclick = function () {
       log = [];
       save();
       entries = [];
       paint();
-      C.toast('Trust log cleared.');
+      C.toast('Log erased.');
     };
-    var done = C.el('button', 'btn ghost sm', 'Done');
+    var done = C.el('button', 'btn ghost sm', 'Close');
     done.type = 'button';
     done.onclick = C.UI.closeSheet;
     acts.appendChild(exp);
@@ -143,7 +143,7 @@
         app: 'Classic',
         kind: 'trust-log',
         exportedAt: new Date().toISOString(),
-        note: 'Host, path, status, time and size only. No keys, prompts, headers or query strings.',
+        note: 'Host, path, status, time and size. No keys, prompts, headers or query strings are stored.',
         entries: log
       };
       var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -153,9 +153,9 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-      C.toast('Trust log exported.');
+      C.toast('Log saved to a file.');
     } catch (e) {
-      C.toast('Could not export the trust log.');
+      C.toast('The log could not be saved.');
     }
   }
 

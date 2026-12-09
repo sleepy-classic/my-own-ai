@@ -45,8 +45,8 @@
 
   function plain(error) {
     var m = String((error && error.message) || 'GitHub request failed.');
-    if (/not_connected|\b401\b/.test(m)) return 'GitHub is not connected, so nothing was sent. Connect GitHub in Settings, then try again.';
-    if (/\b403\b/.test(m)) return 'GitHub refused this request. Check that the Classic GitHub App can use this repository.';
+    if (/not_connected|\b401\b/.test(m)) return 'GitHub is not connected, so nothing was sent. Connect it in Settings and try again.';
+    if (/\b403\b/.test(m)) return 'GitHub refused the request. Check that the Classic GitHub App can use this repository.';
     return m;
   }
 
@@ -58,10 +58,10 @@
     var files = publishable(project && project.files ? project.files : (C.state.files || {}));
     var projectName = String((project && project.name) || (C.state && C.state.proj) || 'Classic project').trim() || 'Classic project';
     var sheet = C.UI.openSheet();
-    sheet.appendChild(el('h3', null, mode === 'pages' ? 'Publish to GitHub Pages' : 'Open a pull request'));
+    sheet.appendChild(el('h3', null, mode === 'pages' ? 'Put it on GitHub Pages' : 'Send a pull request'));
     sheet.appendChild(el('p', 'sd', mode === 'pages'
-      ? 'This uses the Classic GitHub App. Nothing is sent until you review the file list and tap Send. After the merge, GitHub Pages builds the site.'
-      : 'This uses the Classic GitHub App. Nothing is sent until you review the file list and tap Send. Your default branch is not written directly.'));
+      ? 'This uses the Classic GitHub App. Nothing leaves until you check the file list and tap Send. Once you merge, GitHub Pages builds the site.'
+      : 'This uses the Classic GitHub App. Nothing leaves until you check the file list and tap Send. Your default branch is never written directly.'));
     var host = el('div', 'pub-body');
     sheet.appendChild(host);
 
@@ -71,7 +71,7 @@
       installUrl: '',
       repo: '',
       branch: newBranch(),
-      message: 'Publish ' + projectName,
+      message: 'Add ' + projectName,
       base: '',
       changes: null,
       same: 0,
@@ -108,7 +108,7 @@
 
     function connectNow() {
       if (!window.GH) return;
-      try { window.GH.login(); } catch (e) { C.toast('The GitHub sign-in page could not open.'); }
+      try { window.GH.login(); } catch (e) { C.toast('The GitHub sign-in page did not open.'); }
     }
 
     function loadRepos() {
@@ -117,14 +117,14 @@
       render();
       if (!window.GH) {
         state.step = 'offline';
-        state.error = 'The GitHub connector did not load. Refresh Classic and try again.';
+        state.error = 'The GitHub connector did not load. Refresh the page and try again.';
         render();
         return;
       }
       window.GH.status().then(function (user) {
         if (!user) {
           state.step = 'disconnected';
-          state.error = 'GitHub is not connected, so nothing was sent. Connect GitHub in Settings, then try again.';
+          state.error = 'GitHub is not connected, so nothing was sent. Connect it in Settings and try again.';
           render();
           return null;
         }
@@ -209,7 +209,7 @@
       var total = state.changes.reduce(function (n, f) { return n + f.size; }, 0);
       if (state.changes.length > MAX_FILES || total > MAX_CHARS) return;
       if (!BRANCH.test(state.branch) || state.branch.indexOf('..') >= 0) {
-        state.error = 'The branch name must start with ai/ and use only letters, numbers, dots, dashes or underscores.';
+        state.error = 'A branch name starts with ai/ and uses only letters, numbers, dots, dashes or underscores.';
         render();
         return;
       }
@@ -230,7 +230,7 @@
         repo: state.repo,
         branch: state.branch,
         title: String(state.message).slice(0, 200),
-        body: 'Project files sent from Classic. Review this branch and merge the pull request to publish. Environment files are excluded.',
+        body: 'Project files sent from Classic. Review this branch and merge the pull request to publish. Environment files are left out.',
         files: payload
       }).then(function (result) {
         state.result = result || {};
@@ -271,14 +271,14 @@
       host.textContent = '';
 
       if (!files.length) {
-        host.appendChild(el('p', 'sd', 'There are no files to send. Build a project first, then try again.'));
+        host.appendChild(el('p', 'sd', 'No files to send. Build a project first, then come back.'));
         var emptyRow = row();
         emptyRow.appendChild(btn('Close', C.UI.closeSheet, 'ghost'));
         return;
       }
 
       if (state.step === 'checking') {
-        host.appendChild(el('p', 'mini', 'Checking the GitHub connection…'));
+        host.appendChild(el('p', 'mini', 'Checking GitHub…'));
         var waitRow = row();
         waitRow.appendChild(btn('Cancel', C.UI.closeSheet, 'ghost'));
         return;
@@ -293,7 +293,7 @@
       }
 
       if (state.step === 'norepos') {
-        host.appendChild(el('p', 'sd', 'No repositories are available. Install the Classic GitHub App on a repository, then try again.'));
+        host.appendChild(el('p', 'sd', 'No repository is available. Install the Classic GitHub App on one, then try again.'));
         var noRepoRow = row();
         if (state.installUrl) {
           noRepoRow.appendChild(btn('Open the install page', function () {
@@ -317,10 +317,10 @@
         messageInput.maxLength = 200;
         messageInput.oninput = function () { state.message = messageInput.value; };
         host.appendChild(field('Commit message', messageInput));
-        host.appendChild(el('p', 'mini', state.base ? 'Base branch: ' + state.base + ' · ' + files.length + ' project file' + (files.length === 1 ? '' : 's') + ' in this project.' : ''));
+        host.appendChild(el('p', 'mini', state.base ? 'Base branch: ' + state.base + ' · ' + files.length + ' project file' + (files.length === 1 ? '' : 's') + '.' : ''));
         if (state.error) host.appendChild(el('p', 'pub-error', state.error));
         var formRow = row();
-        formRow.appendChild(btn(state.busy ? 'Reading the repository…' : 'Review changes', loadPlan, '', state.busy));
+        formRow.appendChild(btn(state.busy ? 'Reading the repository…' : 'Review the changes', loadPlan, '', state.busy));
         formRow.appendChild(btn('Close', C.UI.closeSheet, 'ghost'));
         return;
       }
@@ -328,9 +328,9 @@
       if (state.step === 'review' || state.step === 'sending') {
         var changes = state.changes || [];
         var total = changes.reduce(function (n, f) { return n + f.size; }, 0);
-        host.appendChild(el('p', 'sd', 'Check this list. It is the exact set of files that will change in ' + state.repo + ' on branch ' + state.branch + '.'));
+        host.appendChild(el('p', 'sd', 'This is the exact set of files that will change in ' + state.repo + ' on branch ' + state.branch + '.'));
         var list = el('div', 'pub-list');
-        if (!changes.length) list.appendChild(el('p', 'mini', 'No files differ from ' + state.base + '. Nothing needs to be sent.'));
+        if (!changes.length) list.appendChild(el('p', 'mini', 'Nothing differs from ' + state.base + '. There is nothing to send.'));
         changes.forEach(function (change) {
           var item = el('div', 'pub-file');
           var name = el('span', 'pub-path', change.path);
@@ -343,19 +343,19 @@
         });
         host.appendChild(list);
         var parts = [];
-        parts.push(changes.length + ' file' + (changes.length === 1 ? '' : 's') + ' will change');
-        if (state.same) parts.push(state.same + ' already the same');
-        parts.push(size(total) + ' total');
+        parts.push(changes.length + ' file' + (changes.length === 1 ? '' : 's') + ' change');
+        if (state.same) parts.push(state.same + ' already match');
+        parts.push(size(total) + ' in all');
         host.appendChild(el('p', 'mini', parts.join(' · ')));
-        if (changes.length > MAX_FILES) host.appendChild(el('p', 'pub-error', 'This is more than ' + MAX_FILES + ' files. Send a smaller project, or export the project ZIP. Nothing was sent.'));
-        if (total > MAX_CHARS) host.appendChild(el('p', 'pub-error', 'This is more than 400,000 characters. Export the project ZIP instead. Nothing was sent.'));
-        if (state.same) host.appendChild(el('p', 'lm-foot', 'Files that are already the same on ' + state.base + ' are left out, so this pull request holds only real changes.'));
+        if (changes.length > MAX_FILES) host.appendChild(el('p', 'pub-error', 'That is more than ' + MAX_FILES + ' files. Send a smaller project or export a ZIP. Nothing was sent.'));
+        if (total > MAX_CHARS) host.appendChild(el('p', 'pub-error', 'That is more than 400,000 characters. Export a ZIP instead. Nothing was sent.'));
+        if (state.same) host.appendChild(el('p', 'lm-foot', 'Files that already match ' + state.base + ' are left out, so the pull request holds only real changes.'));
         if (state.error) host.appendChild(el('p', 'pub-error', state.error));
         host.appendChild(el('p', 'lm-foot', mode === 'pages'
-          ? 'This opens a pull request. After you merge it, GitHub Pages builds the site. The address appears when Pages is on.'
-          : 'This opens a pull request on the new branch. Your default branch is not changed until you merge it.'));
+          ? 'This opens a pull request. After you merge it, GitHub Pages builds the site. The address shows once Pages is on.'
+          : 'This opens a pull request on the new branch. The default branch changes only when you merge.'));
         var reviewRow = row();
-        reviewRow.appendChild(btn(state.step === 'sending' ? 'Sending…' : 'Send pull request', send, '',
+        reviewRow.appendChild(btn(state.step === 'sending' ? 'Sending…' : 'Send the pull request', send, '',
           state.step === 'sending' || !changes.length || changes.length > MAX_FILES || total > MAX_CHARS));
         reviewRow.appendChild(btn('Back', function () { state.changes = null; state.error = ''; state.step = 'form'; render(); }, 'ghost'));
         reviewRow.appendChild(btn('Close', C.UI.closeSheet, 'ghost'));
@@ -365,7 +365,7 @@
       if (state.step === 'done') {
         var prUrl = (state.result && state.result.url) || '';
         var liveUrl = (mode === 'pages' && state.pages && state.pages.enabled && state.pages.url) || '';
-        host.appendChild(el('p', 'sd', 'Pull request opened on branch ' + state.branch + '. Nothing was written to ' + state.base + ' directly.'));
+        host.appendChild(el('p', 'sd', 'The pull request is open on branch ' + state.branch + '. ' + state.base + ' was not touched.'));
         if (prUrl) {
           var prInput = el('input', 'share-link');
           prInput.readOnly = true;
@@ -381,9 +381,9 @@
             live.value = liveUrl;
             live.onfocus = function () { live.select(); };
             host.appendChild(live);
-            host.appendChild(el('p', 'mini', 'GitHub Pages can take a minute to update. Merge the pull request, then open the address.'));
+            host.appendChild(el('p', 'mini', 'Pages can take a minute. Merge the pull request, then open the address.'));
           } else {
-            host.appendChild(el('p', 'sd', 'GitHub Pages is not on for this repository yet, so there is no live address to show. After you merge the pull request, open the repository on GitHub, then Settings → Pages, and set the source to the ' + state.base + ' branch and the / root folder.'));
+            host.appendChild(el('p', 'sd', 'GitHub Pages is off for this repository, so there is no address yet. Merge the pull request, then open the repository on GitHub, go to Settings → Pages and set the source to the ' + state.base + ' branch, / root folder.'));
             var expected = pageUrl(state.repo);
             if (expected) {
               host.appendChild(el('p', 'mini', 'The address will be'));
@@ -393,7 +393,7 @@
               expect.onfocus = function () { expect.select(); };
               host.appendChild(expect);
             }
-            if (state.pages && state.pages.error) host.appendChild(el('p', 'mini', 'GitHub Pages check: ' + state.pages.error));
+            if (state.pages && state.pages.error) host.appendChild(el('p', 'mini', 'Pages check: ' + state.pages.error));
           }
         }
         var doneRow = row();

@@ -11,44 +11,44 @@
 
   var CATALOG = [
     {
-      id: 'review', name: 'Code review', ic: 'code',
-      what: 'Reads a file or a diff and lists bugs, risks and the order to fix them.',
-      prompt: 'Review the code I paste next. List real bugs first, then risks, then a short fix order. Quote the line for each point. Do not rewrite the whole file.'
+      id: 'review', name: 'Code check', ic: 'code',
+      what: 'Finds the bugs that would break the code you paste, worst first.',
+      prompt: 'Look at the code I paste next. Name the bugs that would really break it, worst first, and give the line for each one. Then show the smallest change that fixes each bug. Do not rewrite the file.'
     },
     {
-      id: 'release', name: 'Release notes', ic: 'file',
-      what: 'Turns a list of changes into short release notes a person can read.',
-      prompt: 'Write release notes from the changes I paste next. Use one short heading, then plain bullets. Say what changed for the person who uses the app, not how it was built.'
+      id: 'release', name: 'What changed', ic: 'file',
+      what: 'Turns a list of changes into notes a user can read.',
+      prompt: 'Take the changes I paste next and write notes for the people who use the app. One short heading, then a few plain lines about what is different for them. Leave the internal detail out.'
     },
     {
-      id: 'debug', name: 'Debug helper', ic: 'warn',
-      what: 'Asks for the error and the smallest example, then finds the cause.',
-      prompt: 'Help me debug this. First ask for the exact error text and the smallest example if I did not give them. Then give the most likely cause and one test that proves it.'
+      id: 'debug', name: 'Find the fault', ic: 'warn',
+      what: 'Asks for the error, then checks one cause and fixes it.',
+      prompt: 'Help me find a fault. Ask for the exact error text and the smallest example if I have not given them. Give the most likely cause, one test that proves it, and a fix for it.'
     },
     {
-      id: 'landing', name: 'Landing page', ic: 'globe',
-      what: 'Writes one landing page with real copy and a clear next step.',
-      prompt: 'Write a landing page for this product. Give a headline, one short subhead, three benefit blocks and one call to action. Real copy only, no placeholders.'
+      id: 'landing', name: 'Page words', ic: 'globe',
+      what: 'Writes the words for one page, from the headline to the button.',
+      prompt: 'Write the words for one page about this product. Give a headline, one short line under it, three short blocks and one button. Use real text only, no placeholders.'
     },
     {
-      id: 'brief', name: 'Meeting brief', ic: 'file',
-      what: 'Makes a short agenda, the questions to ask and the decision to reach.',
-      prompt: 'Make a meeting brief for this topic. Give a three-line agenda, four questions to ask and the one decision the meeting must reach. Keep it short.'
+      id: 'brief', name: 'Meeting plan', ic: 'file',
+      what: 'Sets the agenda, the questions and the call to make at the end.',
+      prompt: 'Plan a short meeting on this subject. Give three agenda lines, four questions to ask, and the one decision the group must make before the meeting ends.'
     },
     {
-      id: 'study', name: 'Study guide', ic: 'brain',
-      what: 'Explains a topic in plain words with one example and a short quiz.',
-      prompt: 'Teach me this topic. Explain it in plain words, give one worked example, then five quiz questions with answers at the end.'
+      id: 'study', name: 'Learn it', ic: 'brain',
+      what: 'Teaches one topic in plain words, then tests you on it.',
+      prompt: 'Teach me this topic in plain words. Start with the core idea, show one worked example, then ask me five questions and put the answers at the end.'
     },
     {
-      id: 'reply', name: 'Email reply', ic: 'chat',
-      what: 'Writes a calm, clear reply to a message you paste.',
-      prompt: 'Write a reply to the message I paste next. Keep it calm and clear, answer every question, and say what happens next. No filler.'
+      id: 'reply', name: 'Answer this', ic: 'chat',
+      what: 'Writes a calm answer to a message you paste.',
+      prompt: 'Write an answer to the message I paste next. Keep it calm and plain, reply to every question in it, and say what happens next. Do not pad it.'
     },
     {
-      id: 'tidy', name: 'Tidy data', ic: 'grid',
-      what: 'Turns messy pasted data into a clean table with short column names.',
-      prompt: 'Turn the data I paste next into one clean table. Use short column names, one row per item, and note any value you had to guess.'
+      id: 'tidy', name: 'Clean table', ic: 'grid',
+      what: 'Turns messy pasted data into one clean table.',
+      prompt: 'Turn the data I paste next into one table. Use short column names, one row per item, and mark any value you had to guess.'
     }
   ];
 
@@ -82,18 +82,18 @@
       input.focus();
       try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) { }
     }
-    C.toast('Skill ready in the message box.');
+    C.toast('Ready in the message box.');
   }
 
   function open() {
     var sheet = C.UI.openSheet();
     sheet.classList.add('skills-sheet');
-    sheet.appendChild(C.el('h3', null, 'Skill gallery'));
-    sheet.appendChild(C.el('p', 'sd', 'A short list chosen by Classic. No public submissions. Install a skill with one tap, then use it from here.'));
+    sheet.appendChild(C.el('h3', null, 'Ready skills'));
+    sheet.appendChild(C.el('p', 'sd', 'A short shelf, picked for Classic. No public uploads. Add one with a tap, then use it here.'));
 
     var mine = installed();
     if (mine.length) {
-      sheet.appendChild(C.el('div', 'sectlabel mono', 'INSTALLED'));
+      sheet.appendChild(C.el('div', 'sectlabel mono', 'ON YOUR SHELF'));
       mine.forEach(function (id) {
         var skill = byId(id);
         var row = C.el('div', 'skill-row');
@@ -109,7 +109,7 @@
         rm.type = 'button';
         rm.onclick = function () {
           remove(id);
-          C.toast('Skill removed.');
+          C.toast('Taken off the shelf.');
           open();
         };
         acts.appendChild(useBtn);
@@ -119,7 +119,7 @@
       });
     }
 
-    sheet.appendChild(C.el('div', 'sectlabel mono', 'ALL SKILLS'));
+    sheet.appendChild(C.el('div', 'sectlabel mono', 'EVERY SKILL'));
     CATALOG.forEach(function (skill) {
       var card = C.el('div', 'skill-card' + (has(skill.id) ? ' on' : ''));
       var head = C.el('div', 'skill-head');
@@ -127,21 +127,21 @@
       ic.innerHTML = C.iconHTML(skill.ic);
       head.appendChild(ic);
       head.appendChild(C.el('b', null, skill.name));
-      if (has(skill.id)) head.appendChild(C.el('span', 'skill-pill', 'INSTALLED'));
+      if (has(skill.id)) head.appendChild(C.el('span', 'skill-pill', 'ADDED'));
       card.appendChild(head);
       card.appendChild(C.el('p', 'skill-what', skill.what));
       var row = C.el('div', 'sact');
-      var installBtn = C.el('button', has(skill.id) ? 'btn ghost sm' : 'btn sm', has(skill.id) ? 'Installed' : 'Install');
+      var installBtn = C.el('button', has(skill.id) ? 'btn ghost sm' : 'btn sm', has(skill.id) ? 'Added' : 'Add');
       installBtn.type = 'button';
       installBtn.disabled = has(skill.id);
       installBtn.onclick = function () {
         install(skill.id);
-        C.toast(skill.name + ' installed.');
+        C.toast(skill.name + ' is on your shelf.');
         open();
       };
       row.appendChild(installBtn);
       if (has(skill.id)) {
-        var go = C.el('button', 'btn ghost sm', 'Use skill');
+        var go = C.el('button', 'btn ghost sm', 'Use it');
         go.type = 'button';
         go.onclick = function () { use(skill.id); };
         row.appendChild(go);
@@ -151,7 +151,7 @@
     });
 
     var foot = C.el('div', 'sact');
-    var close = C.el('button', 'btn ghost', 'Close');
+    var close = C.el('button', 'btn ghost', 'Done');
     close.type = 'button';
     close.onclick = function () { C.UI.closeSheet(); };
     foot.appendChild(close);

@@ -38,9 +38,9 @@
   }
 
   function inflate(bytes) {
-    if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot open compressed links.');
+    if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot open this kind of link.');
     try { return pipe(bytes, new DecompressionStream('deflate-raw')); }
-    catch (e) { throw new Error('This browser cannot open compressed links.'); }
+    catch (e) { throw new Error('This browser cannot open this kind of link.'); }
   }
 
   function baseUrl() {
@@ -49,8 +49,8 @@
 
   function encode(text, title) {
     var body = String(text || '');
-    if (!body.trim()) return Promise.resolve({ error: 'There is nothing to share.' });
-    if (body.length > MAX_TEXT) return Promise.resolve({ error: 'This answer is too large to share as a link.' });
+    if (!body.trim()) return Promise.resolve({ error: 'Nothing here to share.' });
+    if (body.length > MAX_TEXT) return Promise.resolve({ error: 'This answer is too big to fit in a link.' });
     var payload = JSON.stringify({ v: 1, t: String(title || '').slice(0, 140), m: body, at: new Date().toISOString() });
     var bytes = new TextEncoder().encode(payload);
     return Promise.resolve(deflate(bytes)).then(function (packed) {
@@ -79,19 +79,19 @@
 
   function open(turn) {
     var text = String((turn && turn.text) || '');
-    if (!text.trim()) { C.toast('This answer has no text to share.'); return; }
+    if (!text.trim()) { C.toast('There is no text here to share.'); return; }
     var title = String((C.state && C.state.proj) || 'Classic answer').slice(0, 80);
     encode(text, title).then(function (result) {
       var sheet = C.UI.openSheet();
       if (result.error) {
-        sheet.appendChild(C.el('h3', null, 'Cannot make a link'));
-        sheet.appendChild(C.el('p', 'sd', result.error + ' Copy the answer text instead.'));
+        sheet.appendChild(C.el('h3', null, 'No link this time'));
+        sheet.appendChild(C.el('p', 'sd', result.error + ' Copy the text instead.'));
         var only = C.el('div', 'sact');
-        var cp = C.el('button', 'btn', 'Copy answer');
+        var cp = C.el('button', 'btn', 'Copy the text');
         cp.type = 'button';
         cp.onclick = function () { C.copy(text); };
         only.appendChild(cp);
-        var shut = C.el('button', 'btn ghost', 'Close');
+        var shut = C.el('button', 'btn ghost', 'Done');
         shut.type = 'button';
         shut.onclick = C.UI.closeSheet;
         only.appendChild(shut);
@@ -99,42 +99,42 @@
         return;
       }
       if (result.tooLong) {
-        sheet.appendChild(C.el('h3', null, 'This answer is too long for a link'));
+        sheet.appendChild(C.el('h3', null, 'Too long for a link'));
         sheet.appendChild(C.el('p', 'sd',
-          'The answer is ' + result.original.toLocaleString() + ' characters. The link would be ' +
-          result.length.toLocaleString() + ' characters, which is more than the ' +
-          LIMIT.toLocaleString() + '-character limit for an address bar. Nothing was sent. Copy the answer text instead, or share a shorter reply.'));
+          'This answer is ' + result.original.toLocaleString() + ' characters. The link would be ' +
+          result.length.toLocaleString() + ', and an address bar holds about ' +
+          LIMIT.toLocaleString() + '. Nothing was sent. Copy the text instead, or share a shorter reply.'));
         var longRow = C.el('div', 'sact');
-        var copyLong = C.el('button', 'btn', 'Copy answer');
+        var copyLong = C.el('button', 'btn', 'Copy the text');
         copyLong.type = 'button';
         copyLong.onclick = function () { C.copy(text); };
         longRow.appendChild(copyLong);
-        var longClose = C.el('button', 'btn ghost', 'Close');
+        var longClose = C.el('button', 'btn ghost', 'Done');
         longClose.type = 'button';
         longClose.onclick = C.UI.closeSheet;
         longRow.appendChild(longClose);
         sheet.appendChild(longRow);
         return;
       }
-      sheet.appendChild(C.el('h3', null, 'Share this answer'));
-      sheet.appendChild(C.el('p', 'sd', 'The full answer is inside the link. Anyone who opens it can read it. No account is needed and no server keeps a copy.'));
+      sheet.appendChild(C.el('h3', null, 'Send it as a link'));
+      sheet.appendChild(C.el('p', 'sd', 'The whole answer travels inside the link. Anyone who opens the link can read it. No account, and no server keeps a copy.'));
       var link = C.el('input', 'share-link');
       link.readOnly = true;
       link.value = result.url;
-      link.setAttribute('aria-label', 'Share link');
+      link.setAttribute('aria-label', 'Link to this answer');
       link.onfocus = function () { link.select(); };
       sheet.appendChild(link);
-      sheet.appendChild(C.el('p', 'mini', result.length.toLocaleString() + ' characters · limit ' + LIMIT.toLocaleString()));
+      sheet.appendChild(C.el('p', 'mini', result.length.toLocaleString() + ' characters · the limit is ' + LIMIT.toLocaleString()));
       var row = C.el('div', 'sact');
-      var copyLink = C.el('button', 'btn', 'Copy link');
+      var copyLink = C.el('button', 'btn', 'Copy the link');
       copyLink.type = 'button';
       copyLink.onclick = function () { C.copy(result.url); };
       row.appendChild(copyLink);
-      var copyText = C.el('button', 'btn ghost', 'Copy answer');
+      var copyText = C.el('button', 'btn ghost', 'Copy the text');
       copyText.type = 'button';
       copyText.onclick = function () { C.copy(text); };
       row.appendChild(copyText);
-      var close = C.el('button', 'btn ghost', 'Close');
+      var close = C.el('button', 'btn ghost', 'Done');
       close.type = 'button';
       close.onclick = C.UI.closeSheet;
       row.appendChild(close);
@@ -144,14 +144,14 @@
 
   function showShared(data) {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(C.el('div', 'sectlabel mono', 'SHARED ANSWER · READ-ONLY'));
+    sheet.appendChild(C.el('div', 'sectlabel mono', 'A SHARED ANSWER'));
     if (data.t) sheet.appendChild(C.el('h3', null, data.t));
     var body = C.el('div', 'share-body');
     body.appendChild(C.md(data.m));
     sheet.appendChild(body);
-    note(sheet, 'This answer came inside the link. It is not stored on a server and it was not added to your memory. Open a chat to ask about it.');
+    note(sheet, 'This text came inside the link. No server holds a copy, and it is not in your memory. Open a chat to ask about it.');
     var row = C.el('div', 'sact');
-    var ask = C.el('button', 'btn', 'Ask about this');
+    var ask = C.el('button', 'btn', 'Ask about it');
     ask.type = 'button';
     ask.onclick = function () {
       if (C.UI.closeSheet) C.UI.closeSheet();
@@ -164,11 +164,11 @@
       }
     };
     row.appendChild(ask);
-    var copy = C.el('button', 'btn ghost', 'Copy answer');
+    var copy = C.el('button', 'btn ghost', 'Copy the text');
     copy.type = 'button';
     copy.onclick = function () { C.copy(data.m); };
     row.appendChild(copy);
-    var close = C.el('button', 'btn ghost', 'Close');
+    var close = C.el('button', 'btn ghost', 'Done');
     close.type = 'button';
     close.onclick = function () {
       C.UI.closeSheet();
@@ -182,7 +182,7 @@
     if (!/^#s=[zr][A-Za-z0-9_-]+$/.test(location.hash || '')) return;
     decode(location.hash).then(function (data) {
       if (!data) {
-        C.toast('This shared link is damaged or incomplete.');
+        C.toast('This link is broken or incomplete.');
         return;
       }
       showShared(data);

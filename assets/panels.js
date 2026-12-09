@@ -84,14 +84,14 @@
     layout.side = layout.side === 'left' ? 'right' : 'left';
     save();
     apply();
-    C.toast(layout.side === 'left' ? 'File panel moved to the left.' : 'File panel moved to the right.');
+    C.toast(layout.side === 'left' ? 'Files panel moved left.' : 'Files panel moved right.');
   }
 
   function reset() {
     layout = Object.assign({}, DEFAULT);
     C.save(KEY, null);
     apply();
-    C.toast('Panel layout reset.');
+    C.toast('Layout is back to default.');
   }
 
   function mountGrip() {
@@ -102,9 +102,9 @@
     grip.id = 'panelGrip';
     grip.setAttribute('role', 'separator');
     grip.setAttribute('aria-orientation', 'vertical');
-    grip.setAttribute('aria-label', 'Resize the file panel');
+    grip.setAttribute('aria-label', 'Resize the files panel');
     grip.tabIndex = 0;
-    grip.title = 'Drag to resize. Arrow keys also work.';
+    grip.title = 'Drag to resize. Arrow keys work too.';
     f.appendChild(grip);
 
     grip.addEventListener('pointerdown', function (e) {
@@ -124,7 +124,7 @@
         grip.removeEventListener('pointermove', move);
         grip.removeEventListener('pointerup', up);
         save();
-        C.announce && C.announce('File panel width ' + layout.files + ' pixels.');
+        C.announce && C.announce('Files panel is ' + layout.files + ' pixels wide.');
       }
       grip.addEventListener('pointermove', move);
       grip.addEventListener('pointerup', up);
@@ -153,9 +153,9 @@
     grip.id = 'pvGrip';
     grip.setAttribute('role', 'separator');
     grip.setAttribute('aria-orientation', 'horizontal');
-    grip.setAttribute('aria-label', 'Resize the chat preview');
+    grip.setAttribute('aria-label', 'Resize the preview');
     grip.tabIndex = 0;
-    grip.title = 'Drag to resize. Arrow keys also work.';
+    grip.title = 'Drag to resize. Arrow keys work too.';
     pv.insertBefore(grip, pv.firstChild);
 
     grip.addEventListener('pointerdown', function (e) {
@@ -191,12 +191,12 @@
     var head = document.querySelector('.fileshead');
     if (!head || head.dataset.panelDrag) return;
     head.dataset.panelDrag = '1';
-    head.title = 'Drag across the stage to move this panel to the other side.';
+    head.title = 'Drag this header across the stage to swap sides.';
     head.addEventListener('pointerdown', function (e) {
       if (!wide() || e.button > 0) return;
       var startX = e.clientX;
       var ghost = C.el('div', 'panel-ghost');
-      ghost.textContent = 'File panel';
+      ghost.textContent = 'Files';
       document.body.appendChild(ghost);
       function move(ev) {
         ghost.style.left = ev.clientX + 'px';
@@ -220,7 +220,7 @@
   function mountReset() {
     var acts = document.querySelector('#v-build .hact');
     if (!acts || document.getElementById('btnResetLayout')) return;
-    var b = C.el('button', 'btn ghost sm', 'Reset layout');
+    var b = C.el('button', 'btn ghost sm', 'Reset panels');
     b.id = 'btnResetLayout';
     b.type = 'button';
     b.onclick = reset;

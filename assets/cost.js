@@ -61,21 +61,21 @@
   function line(cost) {
     if (!cost) return '';
     if (!cost.known) {
-      return cost.input || cost.output ? tokens(cost.input) + ' in · ' + tokens(cost.output) + ' out · cost unknown' : '';
+      return cost.input || cost.output ? tokens(cost.input) + ' in · ' + tokens(cost.output) + ' out · no price known' : '';
     }
     if (cost.free || (cost.usd === 0 && cost.input + cost.output > 0)) {
-      return tokens(cost.input) + ' in · ' + tokens(cost.output) + ' out · free on this device';
+      return tokens(cost.input) + ' in · ' + tokens(cost.output) + ' out · no cost on this device';
     }
     return tokens(cost.input) + ' in · ' + tokens(cost.output) + ' out · ' + usd(cost.usd);
   }
 
   function panel() {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(C.el('h3', null, 'Cost meter'));
-    sheet.appendChild(C.el('p', 'sd', 'Costs use the token counts the provider reports and the catalogue price. The local model reports real tokens and costs nothing.'));
+    sheet.appendChild(C.el('h3', null, 'Reply cost'));
+    sheet.appendChild(C.el('p', 'sd', 'Each figure uses the token count your provider reports and the price in the model list. A model on this device reports real tokens and costs nothing.'));
     var sum = C.el('div', 'cost-sum');
     sum.appendChild(C.el('b', null, usd(data.total || 0)));
-    sum.appendChild(C.el('span', 'hx-sub', (data.replies || 0) + ' replies in this browser' + (data.unknown ? ' · ' + data.unknown + ' without a token count' : '')));
+    sum.appendChild(C.el('span', 'hx-sub', (data.replies || 0) + ' replies measured here' + (data.unknown ? ' · ' + data.unknown + ' with no token count' : '')));
     sheet.appendChild(sum);
 
     var list = C.el('div', 'cost-list');
@@ -86,26 +86,26 @@
       row.appendChild(C.el('span', 'cost-usd', r.usd == null ? '—' : usd(r.usd)));
       list.appendChild(row);
     });
-    if (!(data.rows || []).length) list.appendChild(C.el('p', 'settings-empty', 'No replies measured yet.'));
+    if (!(data.rows || []).length) list.appendChild(C.el('p', 'settings-empty', 'No replies measured yet. Send a message to see the first row.'));
     sheet.appendChild(list);
-    sheet.appendChild(C.el('p', 'lm-foot', 'A free or keyless model shows a real $0.00. A reply without a reported token count shows a dash, never a guess.'));
+    sheet.appendChild(C.el('p', 'lm-foot', 'A free or keyless model shows $0.00. If a provider sends no token count, the row shows a dash. Classic never estimates.'));
 
     var acts = C.el('div', 'sact');
-    var reset = C.el('button', 'btn ghost sm', 'Reset total');
+    var reset = C.el('button', 'btn ghost sm', 'Clear total');
     reset.type = 'button';
     reset.onclick = function () {
       data = { total: 0, replies: 0, unknown: 0, rows: [] };
       save();
-      C.toast('Cost total reset.');
+      C.toast('Total cleared.');
       C.UI.closeSheet();
     };
-    var charts = C.el('button', 'btn ghost sm', 'Show charts');
+    var charts = C.el('button', 'btn ghost sm', 'Open charts');
     charts.type = 'button';
     charts.onclick = function () {
       C.UI.closeSheet();
-      if (C.Charts) C.Charts.open(); else C.toast('The charts did not load.');
+      if (C.Charts) C.Charts.open(); else C.toast('Charts could not open.');
     };
-    var done = C.el('button', 'btn sm', 'Done');
+    var done = C.el('button', 'btn sm', 'Close');
     done.type = 'button';
     done.onclick = C.UI.closeSheet;
     acts.appendChild(reset);
@@ -116,7 +116,7 @@
 
   function summary() {
     var n = data.replies || 0;
-    return n ? usd(data.total || 0) + ' · ' + n + ' repl' + (n === 1 ? 'y' : 'ies') + ' in this browser' : 'No replies measured yet';
+    return n ? usd(data.total || 0) + ' · ' + n + ' repl' + (n === 1 ? 'y' : 'ies') + ' measured here' : 'Nothing measured yet';
   }
 
   C.Cost = {

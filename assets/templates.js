@@ -135,8 +135,8 @@
 
   function open() {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(C.el('h3', null, 'Starter templates'));
-    sheet.appendChild(C.el('p', 'sd', 'Pick a small starting point. Each card shows a real mini render of that page. Tap one to put the full files in the workspace.'));
+    sheet.appendChild(C.el('h3', null, 'Small starts'));
+    sheet.appendChild(C.el('p', 'sd', 'Six small projects you can open and change. Each card shows the real page at a small size. Tap one to put its files in the workspace.'));
     var grid = C.el('div', 'tpl-grid');
     sheet.appendChild(grid);
 

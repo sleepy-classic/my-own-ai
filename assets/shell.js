@@ -124,9 +124,11 @@
 
   function greeting() {
     var name = String(S.cfg.name || '').trim();
+    var hour = new Date().getHours();
+    var part = hour < 5 ? 'Late night' : hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening';
     return {
-      a: 'Hello' + (name ? ', ' + name : ''),
-      b: 'Good to see you. What are we building today?'
+      a: part + (name ? ', ' + name : ''),
+      b: 'The desk is open. What should we make?'
     };
   }
 
@@ -234,122 +236,148 @@
   }
 
   var MENU_COMMANDS = [
-    {"id":"new-chat","group":"START","title":"New chat","note":"Open a fresh conversation","icon":"plus"},
-    {"id":"new-project","group":"START","title":"New project","note":"Give a set of chats a home","icon":"box"},
-    {"id":"continue","group":"START","title":"Continue last chat","note":"Pick up your latest work","icon":"refresh"},
-    {"id":"chats","group":"START","title":"All conversations","note":"Browse every saved chat","icon":"chat"},
-    {"id":"search-chats","group":"START","title":"Search conversations","note":"Find a chat by its title or text","icon":"search"},
-    {"id":"daily-kickoff","group":"START","title":"Daily kickoff","note":"Plan your next focused session","icon":"spark","prompt":"Help me plan my next focused session. Ask what matters most today, then turn my answer into three realistic priorities and a simple first step for each."},
-    {"id":"spark-idea","group":"START","title":"Spark an idea","note":"Explore original directions for a rough thought","icon":"spark","prompt":"Help me turn a rough thought into original, practical ideas. Explore different directions before recommending the strongest concept."},
-    {"id":"quick-plan","group":"START","title":"Quick plan","note":"Turn a goal into clear next steps","icon":"file","prompt":"Turn my goal into a practical plan with clear milestones, dependencies, risks and the smallest useful first step. Ask me what the goal is if I have not given it."},
-    {"id":"command-palette","group":"START","title":"Command palette","note":"Jump to a section with a keyboard-friendly search","icon":"search"},
-    {"id":"recent-activity","group":"START","title":"Recent activity","note":"Reopen your latest conversations","icon":"refresh"},
-    {"id":"website","group":"CREATE","title":"Build a website","note":"Start with a complete website brief","icon":"globe"},
-    {"id":"game","group":"CREATE","title":"Make a game","note":"Create a playable browser game","icon":"game"},
-    {"id":"bot","group":"CREATE","title":"Build a Discord bot","note":"Start a bot with real commands","icon":"bot"},
-    {"id":"brainstorm","group":"CREATE","title":"Brainstorm ideas","note":"Turn a rough thought into a plan","icon":"spark"},
-    {"id":"prompts","group":"CREATE","title":"Prompt library","note":"Start from a ready-made brief","icon":"grid"},
-    {"id":"mobile-app","group":"CREATE","title":"Prototype a mobile app","note":"Plan and build a touch-first app experience","icon":"code","prompt":"Help me prototype a mobile-first app. Define the core user journey, screens, interaction states and responsive implementation, then build a working prototype in the workspace."},
-    {"id":"saas-prototype","group":"CREATE","title":"Prototype a SaaS","note":"Create a focused SaaS product prototype","icon":"box","prompt":"Help me prototype a SaaS product. Clarify its target user and core problem, design the main workflows, then create a polished responsive prototype with realistic sample content."},
-    {"id":"landing-page","group":"CREATE","title":"Create a landing page","note":"Build a focused page with clear conversion flow","icon":"globe","prompt":"Create a polished, responsive landing page for this product. Establish the audience, value proposition, proof, page structure and primary call to action, then build the actual files."},
-    {"id":"api-service","group":"CREATE","title":"Build an API service","note":"Design endpoints and a usable service starter","icon":"code","prompt":"Help me design and build an API service. Define the resource model, endpoints, validation, error responses, authentication needs and tests, then create a practical project starter."},
-    {"id":"browser-extension","group":"CREATE","title":"Build a browser extension","note":"Create a useful extension prototype","icon":"plug","prompt":"Help me design and build a browser extension. Choose the correct browser manifest version, define permissions narrowly, create the popup and background/content scripts where needed, and document how to test it."},
-    {"id":"projects","group":"PROJECTS","title":"Your projects","note":"Jump to your project overview","icon":"grid"},
-    {"id":"search-projects","group":"PROJECTS","title":"Find a project","note":"Search your project list","icon":"search"},
-    {"id":"workspace","group":"PROJECTS","title":"Workspace","note":"Open your files and live preview","icon":"code"},
-    {"id":"files","group":"PROJECTS","title":"Browse files","note":"Inspect and edit project files","icon":"file"},
-    {"id":"preview","group":"PROJECTS","title":"Live preview","note":"See what your workspace runs","icon":"play"},
-    {"id":"export-project","group":"PROJECTS","title":"Export project","note":"Download the current workspace","icon":"download"},
-    {"id":"project-audit","group":"PROJECTS","title":"Audit a project","note":"Review structure, quality and missing pieces","icon":"check","prompt":"Audit the current workspace project. Inspect its files and implementation, identify bugs, accessibility and performance issues, explain priorities, then fix only issues that can be verified."},
-    {"id":"project-readme","group":"PROJECTS","title":"Write a README","note":"Document setup, usage and architecture","icon":"file","prompt":"Inspect the current workspace and write a complete README that accurately documents what exists: purpose, features, setup, environment variables, scripts, architecture and deployment. Do not invent capabilities."},
-    {"id":"project-roadmap","group":"PROJECTS","title":"Plan a roadmap","note":"Turn the project into a staged delivery plan","icon":"grid","prompt":"Create a practical roadmap for the current project. Base it on the existing files and functionality, separate bugs from enhancements, and define testable acceptance criteria for each milestone."},
-    {"id":"workspace-summary","group":"PROJECTS","title":"Summarise workspace","note":"Understand the current files and build state","icon":"file","prompt":"Inspect the current workspace files and explain the architecture, what already works, how the pieces connect and what is unfinished. Read files before making claims."},
-    {"id":"research","group":"RESEARCH","title":"Research a topic","note":"Explore a question with sources","icon":"search"},
-    {"id":"compare-sources","group":"RESEARCH","title":"Compare sources","note":"Find agreement, conflicts and source quality","icon":"search","prompt":"Research this question using reliable sources. Compare what each source says, identify disagreement and freshness, then explain which evidence is strongest with links."},
-    {"id":"fact-check","group":"RESEARCH","title":"Fact-check a claim","note":"Separate evidence from assumptions","icon":"check","prompt":"Fact-check the claim I provide. Find primary or high-quality sources, distinguish confirmed facts from uncertainty, and show what would change the conclusion."},
-    {"id":"deep-dive","group":"RESEARCH","title":"Deep research","note":"Build a structured, source-backed briefing","icon":"grid","prompt":"Create a deep research briefing on my topic. Cover background, current state, major viewpoints, evidence, uncertainty and practical implications with source links."},
-    {"id":"market-research","group":"RESEARCH","title":"Market research","note":"Map an audience, alternatives and opportunity","icon":"grid","prompt":"Research the market for my idea. Identify the audience, existing alternatives, unmet needs and evidence-backed opportunities. Clearly label assumptions and cite sources."},
-    {"id":"product-compare","group":"RESEARCH","title":"Compare products","note":"Evaluate options against clear criteria","icon":"check","prompt":"Compare the products I name using current specifications, pricing where available, independent reviews and my stated needs. Make the trade-offs explicit and cite sources."},
-    {"id":"trend-report","group":"RESEARCH","title":"Trend report","note":"Identify meaningful developments and signals","icon":"spark","prompt":"Prepare a current trend report for my topic. Separate durable developments from hype, compare dates and primary evidence, and explain what may matter next."},
-    {"id":"company-research","group":"RESEARCH","title":"Research a company","note":"Understand its products, market and history","icon":"grid","prompt":"Research this company using its official materials and reputable independent sources. Summarise products, business model, recent developments and open questions with citations."},
-    {"id":"explain-topic","group":"RESEARCH","title":"Explain a topic","note":"Get a clear explanation at the right level","icon":"file","prompt":"Explain my topic clearly at my level. Start with the core idea, give a concrete example, define unfamiliar terms and check my understanding with one question."},
-    {"id":"data-summary","group":"RESEARCH","title":"Summarise data","note":"Find patterns and explain the numbers","icon":"grid","prompt":"Help me analyse the data I provide. Explain the fields, clean obvious inconsistencies, calculate useful summaries, identify patterns and state limitations."},
-    {"id":"models","group":"AI & MODELS","title":"Model library","note":"Choose an AI model","icon":"spark"},
-    {"id":"provider","group":"AI & MODELS","title":"Connect an AI provider","note":"Add or update an API key","icon":"key"},
-    {"id":"connection","group":"AI & MODELS","title":"Connection status","note":"Check the selected model and key","icon":"check"},
-    {"id":"connectors","group":"AI & MODELS","title":"Connectors","note":"Manage your MCP servers","icon":"plug"},
-    {"id":"tools","group":"AI & MODELS","title":"Tool directory","note":"Browse built-in and connected tools","icon":"grid"},
-    {"id":"free-models","group":"AI & MODELS","title":"Find free models","note":"Compare current free model options","icon":"search","prompt":"Find currently available free AI models for coding and general use. Check provider terms, tool-calling support, context limits, rate limits and whether a card or credits are required. Cite current sources."},
-    {"id":"choose-model","group":"AI & MODELS","title":"Choose a model","note":"Open the model picker","icon":"spark"},
-    {"id":"test-connection","group":"AI & MODELS","title":"Test model connection","note":"Run a minimal provider check safely","icon":"check","prompt":"Help me test the currently selected model connection with a small, harmless request. Do not reveal, print or transmit my API key in the response or project files. Explain provider errors precisely."},
-    {"id":"build-mcp","group":"AI & MODELS","title":"Build an MCP connector","note":"Design a safe connector for a real service","icon":"plug","prompt":"Help me create an MCP connector for the service I describe. Inspect its official documentation, define the smallest useful tool set, validate inputs, handle errors, and keep credentials out of source control."},
-    {"id":"prompt-engineering","group":"AI & MODELS","title":"Improve a prompt","note":"Turn unclear requests into strong instructions","icon":"spark","prompt":"Improve the prompt I provide. Preserve the goal, resolve ambiguity, add useful constraints and verifiable success criteria, and return a ready-to-use version."},
-    {"id":"debug-code","group":"DEVELOPER TOOLS","title":"Debug code","note":"Trace a bug and verify its fix","icon":"code","prompt":"Debug the problem I describe. Inspect the relevant code and execution path first, identify the root cause, make the smallest robust fix and run relevant checks before reporting."},
-    {"id":"code-review","group":"DEVELOPER TOOLS","title":"Review code","note":"Find correctness, security and maintainability issues","icon":"check","prompt":"Review the code I provide for correctness, security, performance and maintainability. Prioritise actionable findings by severity and cite exact files or lines when available."},
-    {"id":"refactor-code","group":"DEVELOPER TOOLS","title":"Refactor code","note":"Improve structure without changing behaviour","icon":"code","prompt":"Refactor the code I identify for clarity and maintainability without changing its external behaviour. Explain the intended invariants and run relevant tests."},
-    {"id":"write-tests","group":"DEVELOPER TOOLS","title":"Write tests","note":"Cover important behaviour and edge cases","icon":"check","prompt":"Inspect the current implementation and write useful tests for expected behaviour, edge cases and regressions. Use the project's existing test framework."},
-    {"id":"explain-code","group":"DEVELOPER TOOLS","title":"Explain code","note":"Understand a function, file or system","icon":"file","prompt":"Explain the code or repository I point to. Trace how data flows, explain important functions and dependencies, and distinguish observed behaviour from assumptions."},
-    {"id":"design-api","group":"DEVELOPER TOOLS","title":"Design an API","note":"Define a consistent API contract","icon":"code","prompt":"Design an API for my use case. Define resources, methods, schemas, authentication, validation, status codes, errors and example requests. Keep the contract consistent."},
-    {"id":"design-database","group":"DEVELOPER TOOLS","title":"Design a database","note":"Model entities, relations and safe migrations","icon":"grid","prompt":"Design a relational database for my use case. Explain entities, keys, constraints, indexes, access rules and a safe migration strategy before writing SQL."},
-    {"id":"performance-audit","group":"DEVELOPER TOOLS","title":"Audit performance","note":"Find measurable bottlenecks","icon":"check","prompt":"Audit this app for performance issues. Inspect bundle and asset sizes, rendering and network patterns where available, identify measurable bottlenecks and propose low-risk fixes."},
-    {"id":"accessibility-audit","group":"DEVELOPER TOOLS","title":"Accessibility audit","note":"Check keyboard, contrast and screen-reader flows","icon":"check","prompt":"Audit this interface for accessibility: semantic structure, keyboard navigation, focus states, contrast, labels, touch targets, motion preferences and error communication. Fix clear issues."},
-    {"id":"security-review","group":"DEVELOPER TOOLS","title":"Security review","note":"Inspect trust boundaries and secret handling","icon":"key","prompt":"Review this project for security risks such as exposed secrets, unsafe rendering, insecure storage, excessive permissions and weak validation. Do not expose or copy credentials; propose safe fixes."},
-    {"id":"writing","group":"WRITING","title":"Write something","note":"Draft, explain or refine text","icon":"file"},
-    {"id":"draft-email","group":"WRITING","title":"Draft an email","note":"Write a clear email for the situation","icon":"file","prompt":"Draft a clear, natural email for the situation I describe. Match the intended tone, keep it concise and include a useful subject line."},
-    {"id":"blog-outline","group":"WRITING","title":"Plan a blog post","note":"Create a focused outline with a strong angle","icon":"file","prompt":"Create a strong blog post outline for my topic. Define the audience and angle, propose a clear structure, and list the evidence or examples each section needs."},
-    {"id":"technical-docs","group":"WRITING","title":"Write technical docs","note":"Document a real implementation accurately","icon":"file","prompt":"Write technical documentation for the implementation I provide. Explain purpose, architecture, setup, configuration, behaviour, errors and examples without inventing features."},
-    {"id":"rewrite-tone","group":"WRITING","title":"Rewrite the tone","note":"Change voice while preserving meaning","icon":"spark","prompt":"Rewrite my text in the tone I describe while preserving its meaning, facts and important details."},
-    {"id":"proofread","group":"WRITING","title":"Proofread text","note":"Correct grammar, clarity and flow","icon":"check","prompt":"Proofread my text. Fix grammar, spelling, clarity and flow while preserving my voice. Highlight any ambiguous statement instead of guessing."},
-    {"id":"summarize-doc","group":"WRITING","title":"Summarise a document","note":"Extract decisions, findings and action items","icon":"file","prompt":"Summarise the document I provide. Extract its purpose, key points, decisions, action items and unresolved questions, preserving important qualifications."},
-    {"id":"translate","group":"WRITING","title":"Translate text","note":"Translate naturally and preserve context","icon":"file","prompt":"Translate the text I provide into the language I specify. Preserve meaning, tone, names and formatting, and flag phrases that have no direct equivalent."},
-    {"id":"presentation","group":"WRITING","title":"Plan a presentation","note":"Create a compelling slide-by-slide story","icon":"grid","prompt":"Build a presentation plan for my topic. Define the audience and key takeaway, then create a slide-by-slide narrative with concise content and visual direction."},
-    {"id":"social-caption","group":"WRITING","title":"Write a social caption","note":"Create platform-ready social copy","icon":"file","prompt":"Write social captions for the platform and audience I specify. Offer a strong opening, clear message and appropriate call to action without fake claims."},
-    {"id":"image-concept","group":"MEDIA","title":"Create an image concept","note":"Develop a clear visual direction","icon":"spark","prompt":"Create a detailed visual concept for the image I describe. Define subject, composition, lighting, colour, material and intended use; provide a polished generation prompt."},
-    {"id":"concept-art","group":"MEDIA","title":"Create concept art","note":"Explore a visual world and style","icon":"spark","prompt":"Develop concept art directions for my idea. Explore composition, environment, material and mood, then provide a coherent prompt and reference checklist."},
-    {"id":"logo-brief","group":"MEDIA","title":"Design a logo brief","note":"Define a distinctive identity direction","icon":"grid","prompt":"Create a professional logo brief for my project. Define audience, brand traits, required uses, visual constraints and several distinct concept directions."},
-    {"id":"icon-system","group":"MEDIA","title":"Design an icon system","note":"Create consistent interface icon rules","icon":"grid","prompt":"Define a consistent interface icon system for my app, including grid, stroke weight, corner logic, optical sizing, variants and usage rules."},
-    {"id":"storyboard","group":"MEDIA","title":"Create a storyboard","note":"Plan a scene sequence visually","icon":"file","prompt":"Create a storyboard for my idea. Break it into clear shots with camera framing, action, transitions, continuity and notes for production."},
-    {"id":"video-plan","group":"MEDIA","title":"Plan a short video","note":"Build a concise shot-by-shot video plan","icon":"play","prompt":"Plan a short video for my goal and platform. Provide a hook, shot list, timing, on-screen text, transitions and sound direction."},
-    {"id":"thumbnail","group":"MEDIA","title":"Design a thumbnail","note":"Create a clear, readable visual hierarchy","icon":"image","prompt":"Create a thumbnail concept for my video. Make the subject immediately readable, define focal hierarchy and contrast, and avoid misleading clickbait."},
-    {"id":"product-visual","group":"MEDIA","title":"Create a product visual","note":"Plan a polished product showcase","icon":"grid","prompt":"Create a polished product-visual direction for my item. Define camera angle, lighting, background, material detail, composition and the exact message the image should communicate."},
-    {"id":"three-d-render","group":"MEDIA","title":"Plan a 3D render","note":"Define form, materials, lighting and camera","icon":"spark","prompt":"Create a detailed 3D render brief for my subject. Define geometry, proportions, materials, lighting, camera lens, environment and realistic finishing details."},
-    {"id":"audio-script","group":"MEDIA","title":"Write an audio script","note":"Create narration with clear pacing","icon":"file","prompt":"Write a spoken-word script for the audio or video I describe. Use natural phrasing, clear pacing, useful pauses and a strong opening and close."},
-    {"id":"memory","group":"PERSONAL","title":"Your memory","note":"Review what Classic remembers","icon":"brain"},
-    {"id":"refine-memory","group":"PERSONAL","title":"Refine memory","note":"Improve saved preferences","icon":"spark"},
-    {"id":"profile","group":"PERSONAL","title":"Account & profile","note":"Manage your Classic identity","icon":"check"},
-    {"id":"edit-name","group":"PERSONAL","title":"Edit your name","note":"Change your welcome greeting","icon":"save"},
-    {"id":"themes","group":"PERSONAL","title":"Appearance & themes","note":"Choose the look of Classic","icon":"palette"},
-    {"id":"backup","group":"PERSONAL","title":"Download a backup","note":"Keep a copy of chats and files","icon":"download"},
-    {"id":"pair-device","group":"PERSONAL","title":"Pair Home Screen app","note":"Connect this iPhone app with a one-time code","icon":"plug"},
-    {"id":"sync-device","group":"PERSONAL","title":"Sync this device","note":"Open account sync controls","icon":"refresh"},
-    {"id":"privacy-review","group":"PERSONAL","title":"Privacy review","note":"Understand what stays local and what syncs","icon":"key","prompt":"Review Classic's privacy boundaries with me. Explain what data stays on this device, what account data may sync, and how to manage it using the actual controls visible in this app. Do not ask me to paste secrets."},
-    {"id":"manage-data","group":"PERSONAL","title":"Manage my data","note":"Review account, backup and local data options","icon":"file","prompt":"Help me review the data I have in Classic. Explain the available account, sync, local storage and backup controls, and guide me through the exact settings without deleting anything."},
-    {"id":"guides","group":"LEARN","title":"Guides & tutorials","note":"Learn how to connect and build","icon":"file"},
-    {"id":"learn-python","group":"LEARN","title":"Learn Python","note":"Start with a practical Python lesson","icon":"code","prompt":"Teach me Python step by step at my current level. Start with one small concept, show a runnable example, give me a short exercise and wait for my attempt before moving on."},
-    {"id":"learn-web","group":"LEARN","title":"Learn web development","note":"Understand HTML, CSS and JavaScript","icon":"code","prompt":"Teach me web development step by step. Explain how HTML, CSS and JavaScript work together, then guide me through a small project with practical exercises."},
-    {"id":"coding-challenge","group":"LEARN","title":"Coding challenge","note":"Practise with a focused exercise","icon":"code","prompt":"Give me a coding challenge at my level. State the goal and constraints, provide examples but not the solution, then review my attempt and explain improvements."},
-    {"id":"explain-concept","group":"LEARN","title":"Explain a concept","note":"Understand a difficult idea simply","icon":"brain","prompt":"Explain the concept I name in simple language. Build from the basics, use an analogy and example, and then check my understanding."},
-    {"id":"study-plan","group":"LEARN","title":"Create a study plan","note":"Build a realistic learning schedule","icon":"file","prompt":"Create a realistic study plan for the topic and timeframe I give you. Break it into short sessions, practice tasks and review checkpoints."},
-    {"id":"interview-practice","group":"LEARN","title":"Interview practice","note":"Practise questions with useful feedback","icon":"chat","prompt":"Help me practise for the interview I describe. Ask one question at a time, wait for my answer, then give specific and constructive feedback."},
-    {"id":"vocabulary","group":"LEARN","title":"Build vocabulary","note":"Learn and revisit useful words","icon":"file","prompt":"Help me learn vocabulary for the language and level I specify. Teach a small set with examples, then quiz me and revisit words I miss."},
-    {"id":"learn-api","group":"LEARN","title":"Learn an API","note":"Follow official docs with a working example","icon":"plug","prompt":"Teach me how to use the API I name. Start from official documentation, explain authentication and key endpoints, and build a small working example without exposing secrets."},
-    {"id":"guided-tutorial","group":"LEARN","title":"Guided tutorial","note":"Learn by completing a small project","icon":"grid","prompt":"Create a guided tutorial for my topic. Divide it into small steps, explain why each matters, and let me complete one step before moving to the next."}
+    /* ---------- start ---------- */
+    {"id":"chats","group":"START","title":"All chats","note":"Every conversation you kept","icon":"chat"},
+    {"id":"search-chats","group":"START","title":"Find a chat","note":"Search by title or by words","icon":"search"},
+    {"id":"recent-activity","group":"START","title":"Latest chats","note":"Jump back to what you touched","icon":"refresh"},
+    {"id":"command-palette","group":"START","title":"Quick jump","note":"Move anywhere with the keyboard","icon":"list"},
+    {"id":"new-project","group":"START","title":"New project","note":"Give a project its own space","icon":"plus"},
+    {"id":"prompts","group":"START","title":"Prompt shelf","note":"Short starts you can change","icon":"spark"},
+    {"id":"daily-kickoff","group":"START","title":"Focus for today","note":"Pick three things that matter","icon":"spark","prompt":"Help me choose what to work on today. Ask me two short questions, then give me three priorities and one small first step for each."},
+    {"id":"quick-plan","group":"START","title":"Steps for a goal","note":"Turn a wish into a short plan","icon":"file","prompt":"I will name a goal. Break it into milestones, name what each one needs, and point out the risks. Start with one step I can do today."},
+    {"id":"spark-idea","group":"START","title":"Open up an idea","note":"Get past the first obvious answer","icon":"spark","prompt":"Give me five different directions for this idea: one safe, two odd, two bold. For each, say what would make it work and what could sink it."},
+
+    /* ---------- build ---------- */
+    {"id":"website","group":"BUILD","title":"One-page site","note":"A real page with a working preview","icon":"globe"},
+    {"id":"landing-page","group":"BUILD","title":"Landing page","note":"A page that asks for one action","icon":"globe","prompt":"Build a landing page for this product. Ask me who it is for, then set one clear headline, three short blocks and one call to action. Write the real files."},
+    {"id":"mobile-app","group":"BUILD","title":"Phone app screen","note":"A touch-first prototype","icon":"code","prompt":"Design and build a phone-first app screen for this idea. Keep one job per screen, large touch targets and a clear way back. Show it at phone width."},
+    {"id":"saas-prototype","group":"BUILD","title":"Product prototype","note":"A working slice, not a slide deck","icon":"box","prompt":"Prototype the smallest useful slice of this product. Name the one user, the one task and the one screen that proves it, then build that with sample data."},
+    {"id":"game","group":"BUILD","title":"Small game","note":"Playable with one hand","icon":"game"},
+    {"id":"bot","group":"BUILD","title":"Chat bot","note":"Commands, checks and a setup note","icon":"bot"},
+    {"id":"browser-extension","group":"BUILD","title":"Browser extension","note":"A small add-on with narrow permissions","icon":"plug","prompt":"Build a browser extension for this job. Use the current manifest version, ask only for the permissions it needs, and write the short install note."},
+    {"id":"api-service","group":"BUILD","title":"API service","note":"Endpoints, errors and a test call","icon":"code","prompt":"Design a small API for this job. List the endpoints, the request and response shapes, the error cases and one test call. Then write the starter code."},
+    {"id":"workspace","group":"BUILD","title":"Build room","note":"Files, preview and versions","icon":"code"},
+    {"id":"preview","group":"BUILD","title":"Live preview","note":"See what the files do","icon":"play"},
+
+    /* ---------- code ---------- */
+    {"id":"debug-code","group":"CODE","title":"Fix a bug","note":"Find the cause before the patch","icon":"code","prompt":"Something is broken here. Read the code first, say what you think the cause is, then make the smallest fix and run the checks. Do not guess."},
+    {"id":"code-review","group":"CODE","title":"Review my code","note":"Correctness first, then style","icon":"check","prompt":"Review this code. List the real problems by severity, say why each one matters, and leave the style notes for last. Point to the exact line, not the file."},
+    {"id":"refactor-code","group":"CODE","title":"Tidy the code","note":"Same behaviour, clearer shape","icon":"code","prompt":"Tidy this code without changing what it does. Rename what is unclear, remove what is unused, keep the public parts the same, and run the tests after."},
+    {"id":"write-tests","group":"CODE","title":"Write tests","note":"Cover the edges, not the lines","icon":"check","prompt":"Write tests for this code. Cover the normal path, the empty case, the odd input and one old bug. Use the test runner this project already has."},
+    {"id":"explain-code","group":"CODE","title":"Explain this code","note":"Follow the data from start to end","icon":"file","prompt":"Explain this code to me. Follow one request from start to end, name the parts that matter, and say plainly where it could fail."},
+    {"id":"design-api","group":"CODE","title":"Shape an API","note":"Names, inputs and error cases","icon":"code","prompt":"Help me shape an API for this. Propose the names, the inputs, the outputs and the errors, then show one example call and one example failure."},
+    {"id":"design-database","group":"CODE","title":"Design the tables","note":"Keys, links and safe changes","icon":"grid","prompt":"Design the database for this feature. Show the tables, the keys, the links and the indexes, and describe a safe way to change it later."},
+    {"id":"security-review","group":"CODE","title":"Security check","note":"Keys, inputs and trust edges","icon":"key","prompt":"Check this project for security problems: secrets in the code, unescaped output, loose permissions and unchecked input. Do not repeat any key you find."},
+    {"id":"performance-audit","group":"CODE","title":"Speed check","note":"Find the slow part, then measure","icon":"check","prompt":"Look for what makes this slow. Name the likely cause, say how to measure it, and only then change it. Give me the number before and after."},
+    {"id":"accessibility-audit","group":"CODE","title":"Accessibility pass","note":"Keyboard, labels and contrast","icon":"check","prompt":"Go through this interface for accessibility: keyboard order, focus, labels, contrast, touch size and motion. Fix the clear problems and list the rest."},
+    {"id":"project-audit","group":"CODE","title":"Project audit","note":"What works, what is missing","icon":"check"},
+    {"id":"project-readme","group":"CODE","title":"Write the README","note":"Setup, use and limits","icon":"file","prompt":"Read this project, then write a README that matches it: what it does, how to run it, what it needs, and what it does not do yet. Do not describe features that are absent."},
+
+    /* ---------- words ---------- */
+    {"id":"writing","group":"WORDS","title":"Write with me","note":"Draft, then make it better","icon":"file"},
+    {"id":"draft-email","group":"WORDS","title":"An email","note":"Short, clear, ready to send","icon":"file","prompt":"Draft an email for this. Ask me who reads it and what they need to do, then write the subject and the body. Keep it short and plain."},
+    {"id":"blog-outline","group":"WORDS","title":"Article plan","note":"A read that earns its length","icon":"file","prompt":"Plan an article on this. Give me the reader, the one point, the order of the sections and the example each section needs. No padding."},
+    {"id":"rewrite-tone","group":"WORDS","title":"Change the tone","note":"Same facts, new voice","icon":"spark","prompt":"Rewrite this in the tone I name. Keep every fact, name and number. Where the tone would change the meaning, stop and ask me."},
+    {"id":"proofread","group":"WORDS","title":"Proofread","note":"Fix errors, keep my voice","icon":"check","prompt":"Proofread this. Fix grammar, spelling and flow, keep my voice, and mark any sentence whose meaning is unclear instead of guessing."},
+    {"id":"summarize-doc","group":"WORDS","title":"Summarise a document","note":"Decisions, facts, open questions","icon":"file","prompt":"Summarise this document. Keep its decisions, its numbers, its open questions and anything with a date. Leave out the rest."},
+    {"id":"translate","group":"WORDS","title":"Translate","note":"Same meaning, natural wording","icon":"file","prompt":"Translate this into the language I name. Keep names and formatting, use natural wording, and note any phrase that has no direct match."},
+    {"id":"presentation","group":"WORDS","title":"Talk outline","note":"One idea per slide","icon":"grid","prompt":"Plan a short talk on this for the audience I name. Give the opening line, one point per slide, and the line I should end on."},
+    {"id":"social-caption","group":"WORDS","title":"Post text","note":"Plain words, no hype","icon":"file","prompt":"Write three short posts about this for the platform I name. No hashtag spam, no fake urgency, no claims I cannot support."},
+    {"id":"technical-docs","group":"WORDS","title":"How it works","note":"Docs that match the code","icon":"file","prompt":"Write the docs for this piece. Explain what it does, how to set it up, what can go wrong and one worked example. Stay inside what the code actually does."},
+
+    /* ---------- research ---------- */
+    {"id":"research","group":"RESEARCH","title":"Research a question","note":"Sources first, opinion last","icon":"search"},
+    {"id":"deep-dive","group":"RESEARCH","title":"Deep briefing","note":"Background, now, open questions","icon":"grid","prompt":"Give me a deep briefing on this topic: the background, the current state, the main views, what is still uncertain and what it means in practice. Link each claim."},
+    {"id":"compare-sources","group":"RESEARCH","title":"Compare sources","note":"Where they agree and differ","icon":"search","prompt":"Compare these sources. Show where they agree, where they conflict, how current each one is and which evidence is strongest. Link everything."},
+    {"id":"fact-check","group":"RESEARCH","title":"Check a claim","note":"Evidence, not vibes","icon":"check","prompt":"Check this claim. Find the best primary source, say what is confirmed and what is not, and name the fact that would change the answer."},
+    {"id":"market-research","group":"RESEARCH","title":"Who else does this","note":"Alternatives and the open gap","icon":"grid","prompt":"Research the field around this idea. List the closest alternatives, what each does well, what people still lack, and label every guess as a guess."},
+    {"id":"product-compare","group":"RESEARCH","title":"Compare options","note":"Same criteria for each","icon":"check","prompt":"Compare these options on the same short list of criteria. Use current facts and prices from official pages, and say which one fits my case."},
+    {"id":"trend-report","group":"RESEARCH","title":"What is changing","note":"Signals, dates and noise","icon":"spark","prompt":"Tell me what is actually changing in this area. Keep to dated, checkable signals, separate them from hype, and say what to watch next."},
+    {"id":"company-research","group":"RESEARCH","title":"Study a company","note":"Products, model, recent news","icon":"grid","prompt":"Research this company from its own pages and independent reporting. Cover what it sells, how it earns, what changed lately and what is unclear."},
+    {"id":"explain-topic","group":"RESEARCH","title":"Explain it to me","note":"From the basics, with an example","icon":"file","prompt":"Explain this to me from the start. Use one everyday example, define the words I would not know, then ask me one question to check I followed."},
+    {"id":"data-summary","group":"RESEARCH","title":"Read my data","note":"Patterns, limits, next question","icon":"grid","prompt":"Look at this data. Explain the fields, name the patterns, point out anything odd, and say what the data cannot tell us."},
+
+    /* ---------- pictures ---------- */
+    {"id":"image-concept","group":"PICTURES","title":"Plan an image","note":"Subject, light, colour, use","icon":"image","prompt":"Plan an image for this. Give me the subject, the framing, the light, the colours and the material, then one prompt I can paste into an image tool."},
+    {"id":"concept-art","group":"PICTURES","title":"Concept art","note":"A world with one rule","icon":"spark","prompt":"Explore three concept directions for this world. For each, give the setting, the mood, the main shapes and the colour range. Then say which one is clearest."},
+    {"id":"logo-brief","group":"PICTURES","title":"Logo brief","note":"What the mark must do","icon":"grid","prompt":"Write a logo brief for this project. Cover who sees it, where it appears, the shapes to avoid, and three directions worth drawing."},
+    {"id":"icon-system","group":"PICTURES","title":"Icon rules","note":"One grid, one stroke, one weight","icon":"grid","prompt":"Set the rules for an icon set for this product: the grid, the stroke width, the corners, the sizes and the few shapes that repeat. Keep it small enough to draw."},
+    {"id":"storyboard","group":"PICTURES","title":"Storyboard","note":"Shot by shot","icon":"file","prompt":"Storyboard this scene. Give each shot its framing, what moves, how it cuts to the next, and the one detail the viewer must notice."},
+    {"id":"video-plan","group":"PICTURES","title":"Short video plan","note":"Hook, shots, timing, sound","icon":"play","prompt":"Plan a short video for this. Give me the first three seconds, the shot list with timing, the text on screen and the sound. No filler shots."},
+    {"id":"thumbnail","group":"PICTURES","title":"Thumbnail idea","note":"Readable at a glance","icon":"image","prompt":"Design a thumbnail for this. Name the one thing the eye should hit first, keep the text to a few words, and do not promise more than the content gives."},
+    {"id":"product-visual","group":"PICTURES","title":"Product shot","note":"Angle, light and message","icon":"grid","prompt":"Plan a product shot for this item. Describe the angle, the light, the surface, the background and the single thing the picture should say."},
+    {"id":"three-d-render","group":"PICTURES","title":"3D render brief","note":"Form, material, camera","icon":"spark","prompt":"Write a 3D render brief for this. Describe the shape and size, the material, the light, the lens and the setting, in enough detail to build it."},
+    {"id":"audio-script","group":"PICTURES","title":"Voice script","note":"Written to be spoken","icon":"file","prompt":"Write this as a script to be read aloud. Use short sentences, mark the pauses, and cut anything that only works on a page."},
+
+    /* ---------- plan ---------- */
+    {"id":"week-plan","group":"PLAN","title":"Plan the week","note":"Real hours, real order","icon":"file","prompt":"Plan my week for the work I list. Use the hours I really have, put the hard thing first, leave space for the unexpected, and mark what can wait."},
+    {"id":"meeting-brief","group":"PLAN","title":"Meeting brief","note":"Agenda, questions, decision","icon":"file","prompt":"Write a brief for this meeting. Give a short agenda, the questions to ask, the decision we must reach and what happens if we do not."},
+    {"id":"decision-note","group":"PLAN","title":"Decision note","note":"Options, reasons, cost of being wrong","icon":"check","prompt":"Help me write a decision note. List the real options, the reason for each, what it costs if we are wrong, and the one detail that decides it."},
+    {"id":"project-plan","group":"PLAN","title":"Project plan","note":"Order, owners, checks","icon":"grid","prompt":"Turn this project into a plan. Give the order of work, what each step produces, who decides, and how we will know each step is done."},
+    {"id":"launch-checklist","group":"PLAN","title":"Launch checklist","note":"Nothing skipped at the end","icon":"check","prompt":"Write the checklist for shipping this. Cover the content, the links, the tests, the rollback and the first hour after launch. Keep it to things a person can tick."},
+    {"id":"estimate-work","group":"PLAN","title":"Size the work","note":"Split it before you guess","icon":"grid","prompt":"Help me size this work. Split it into parts I can finish, say what each part depends on, and give a range, not one number. Say what would move it most."},
+    {"id":"week-review","group":"PLAN","title":"Look back at the week","note":"What moved, what stalled","icon":"refresh","prompt":"Help me review the week. Ask me what I planned and what I finished, then name the pattern, the cause and one change for next week."},
+    {"id":"risk-list","group":"PLAN","title":"Risk list","note":"What could go wrong, and when","icon":"warn","prompt":"List the real risks in this plan. For each, give how likely it is, how bad it would be, the early sign and the cheap action to reduce it."},
+    {"id":"brief-for-someone","group":"PLAN","title":"Brief for a person","note":"Enough to start without me","icon":"file","prompt":"Write a brief for the person doing this. Give the goal, the limits, the example of good work, the deadline and what to ask me if stuck."},
+
+    /* ---------- desk ---------- */
+    {"id":"projects","group":"DESK","title":"Projects","note":"Chats and files in one place","icon":"grid"},
+    {"id":"search-projects","group":"DESK","title":"Find a project","note":"Search your projects","icon":"search"},
+    {"id":"files","group":"DESK","title":"Files","note":"Read and edit the project files","icon":"file"},
+    {"id":"export-project","group":"DESK","title":"Save a copy","note":"Download the files you built","icon":"download"},
+    {"id":"shortcuts","group":"DESK","title":"My shortcuts","note":"Your own one-tap starts","icon":"spark"},
+    {"id":"library","group":"DESK","title":"Sources","note":"PDFs, links and pasted text","icon":"file"},
+    {"id":"skills","group":"DESK","title":"Ready skills","note":"Short prompts that do one job","icon":"spark"},
+    {"id":"templates","group":"DESK","title":"Templates","note":"Small projects to start from","icon":"box"},
+    {"id":"schedules","group":"DESK","title":"Scheduled runs","note":"The same task, at a set time","icon":"refresh"},
+    {"id":"reminders","group":"DESK","title":"Timed notes","note":"One note, one moment","icon":"bell"},
+    {"id":"memory","group":"DESK","title":"What Classic keeps","note":"Facts and rules you saved","icon":"brain"},
+    {"id":"refine-memory","group":"DESK","title":"Tidy the notes","note":"Merge what repeats","icon":"spark"},
+    {"id":"models","group":"DESK","title":"Model list","note":"What each model does well","icon":"spark"},
+    {"id":"choose-model","group":"DESK","title":"Pick a model","note":"Swap the engine for this chat","icon":"spark"},
+    {"id":"provider","group":"DESK","title":"Add a key","note":"Connect a provider","icon":"key"},
+    {"id":"connection","group":"DESK","title":"Key check","note":"Is this chat ready to send","icon":"check"},
+    {"id":"connectors","group":"DESK","title":"Connections","note":"Tools Classic can call","icon":"plug"},
+    {"id":"tools","group":"DESK","title":"Tool list","note":"Every tool, and how it helps","icon":"grid"},
+    {"id":"guides","group":"DESK","title":"Setup help","note":"Connect a model, step by step","icon":"file"},
+    {"id":"themes","group":"DESK","title":"Colours","note":"Light, dark and the accent","icon":"palette"},
+    {"id":"profile","group":"DESK","title":"Account","note":"Name, sign-in and devices","icon":"check"},
+    {"id":"edit-name","group":"DESK","title":"Your name","note":"What the home screen says","icon":"save"},
+    {"id":"backup","group":"DESK","title":"Backup","note":"One file with your data","icon":"download"},
+    {"id":"pair-device","group":"DESK","title":"Link a phone","note":"One code, ten minutes","icon":"plug"},
+    {"id":"sync-device","group":"DESK","title":"Sync","note":"Move this work to a device","icon":"refresh"},
+    {"id":"privacy-review","group":"DESK","title":"What leaves this device","note":"Plain facts about data","icon":"key","prompt":"Explain what happens to my data in Classic. Cover what stays in this browser, what an account adds, and where a model request goes. Use only what the app shows me; do not guess."},
+    {"id":"manage-data","group":"DESK","title":"Manage my data","note":"Export, clear, or start clean","icon":"file"},
+    {"id":"free-models","group":"DESK","title":"Free models today","note":"Check terms before you use one","icon":"search","prompt":"Find models that are free to use this week. Check each provider's own page for limits and tool support, and link every claim. Say plainly when you cannot confirm something."},
+    {"id":"prompt-engineering","group":"DESK","title":"Sharper prompt","note":"Say exactly what you want","icon":"spark","prompt":"Make this prompt sharper. Keep my goal, cut the vague parts, add the limits that matter and end with how I will judge the answer."},
+    {"id":"build-mcp","group":"DESK","title":"Connect a service","note":"Build a small MCP tool","icon":"plug","prompt":"Help me connect this service as an MCP tool. Read its public docs, pick the smallest useful set of actions, check the inputs and keep the key out of the code."},
+    {"id":"test-connection","group":"DESK","title":"Test the key","note":"One small safe request","icon":"check","prompt":"Help me test whether my model key works with one small, harmless request. Do not print the key. If it fails, explain the exact error the provider sent."},
+
+    /* ---------- learn ---------- */
+    {"id":"learn-python","group":"LEARN","title":"Learn Python","note":"One idea, one exercise","icon":"code","prompt":"Teach me Python at my level. Give one idea, one small runnable example and one exercise, then wait for my answer before the next step."},
+    {"id":"learn-web","group":"LEARN","title":"Learn the web","note":"HTML, CSS and JavaScript","icon":"code","prompt":"Teach me how a web page works. Show the smallest page that uses HTML, CSS and JavaScript together, then give me one small change to try."},
+    {"id":"learn-api","group":"LEARN","title":"Learn an API","note":"From the official docs","icon":"plug","prompt":"Teach me this API from its official docs. Start with what one call needs, show a working example, then let me change one part myself."},
+    {"id":"explain-concept","group":"LEARN","title":"A hard idea","note":"Plain words, one example","icon":"brain","prompt":"Explain this idea in plain words. Start with what problem it solves, give one example, then check me with one question."},
+    {"id":"coding-challenge","group":"LEARN","title":"Small challenge","note":"A task at my level","icon":"code","prompt":"Set me a coding task at my level. Give the goal, the limits and two examples. Do not give the answer until I send my attempt."},
+    {"id":"interview-practice","group":"LEARN","title":"Interview practice","note":"One question at a time","icon":"chat","prompt":"Practise an interview with me for the role I name. Ask one question, wait, then say what was strong and what was thin. Keep it kind and specific."},
+    {"id":"vocabulary","group":"LEARN","title":"Words to keep","note":"Learn, then be tested","icon":"file","prompt":"Teach me a small set of words for the language and level I name. Use each in a sentence, then quiz me and bring back the ones I miss."},
+    {"id":"guided-tutorial","group":"LEARN","title":"Guided build","note":"Learn by making one thing","icon":"grid","prompt":"Walk me through building a small version of this. Give one step at a time, say why it matters, and wait for me before the next step."},
+    {"id":"study-plan","group":"LEARN","title":"Study plan","note":"Short sessions, real review","icon":"file","prompt":"Plan my study for this topic and deadline. Use short sessions, one practice task each, and a review point at the end of every week."}
   ];
 
   var MENU_CATEGORIES = [
-    { id: 'ALL', label: 'Overview', note: 'All 100 workflows', icon: 'grid' },
-    { id: 'FAVORITES', label: 'Favorites', note: 'Your saved launchers', icon: 'spark' },
-    { id: 'RECENT', label: 'Recent', note: 'Recently used workflows', icon: 'refresh' },
-    { id: 'START', label: 'Start', note: 'Quick actions and navigation', icon: 'plus' },
-    { id: 'CREATE', label: 'Create', note: 'Make something new', icon: 'globe' },
-    { id: 'PROJECTS', label: 'Projects', note: 'Your workspace and files', icon: 'code' },
-    { id: 'RESEARCH', label: 'Research', note: 'Investigate and compare', icon: 'search' },
-    { id: 'AI & MODELS', label: 'AI & models', note: 'Models, providers and tools', icon: 'plug' },
-    { id: 'DEVELOPER TOOLS', label: 'Developer tools', note: 'Build, debug and review', icon: 'check' },
-    { id: 'WRITING', label: 'Writing', note: 'Draft and refine content', icon: 'file' },
-    { id: 'MEDIA', label: 'Media', note: 'Visuals, video and audio', icon: 'play' },
-    { id: 'PERSONAL', label: 'Personal', note: 'Account and preferences', icon: 'brain' },
-    { id: 'LEARN', label: 'Learn', note: 'Skills and guided practice', icon: 'file' }
+    { id: 'ALL', label: 'Everything', note: 'The whole shelf', icon: 'grid' },
+    { id: 'FAVORITES', label: 'Saved', note: 'Your own picks', icon: 'spark' },
+    { id: 'RECENT', label: 'Recent', note: 'Where you were last', icon: 'refresh' },
+    { id: 'START', label: 'Start here', note: 'Small moves and shortcuts', icon: 'plus' },
+    { id: 'BUILD', label: 'Build', note: 'Sites, apps, games, bots', icon: 'globe' },
+    { id: 'CODE', label: 'Code', note: 'Fix, review, test, explain', icon: 'code' },
+    { id: 'WORDS', label: 'Words', note: 'Draft, cut, translate', icon: 'file' },
+    { id: 'RESEARCH', label: 'Research', note: 'Check facts, compare sources', icon: 'search' },
+    { id: 'PICTURES', label: 'Pictures', note: 'Image, art, video, voice', icon: 'image' },
+    { id: 'PLAN', label: 'Planning', note: 'Weeks, meetings, launches', icon: 'check' },
+    { id: 'DESK', label: 'Your desk', note: 'Files, keys, settings', icon: 'gear' },
+    { id: 'LEARN', label: 'Learn', note: 'Practice with feedback', icon: 'brain' }
   ];
 
   function launchPrompt(prompt) {
@@ -446,8 +474,8 @@
     var section = el('section', 'menu-command-center');
     var categoryRail = el('aside', 'menu-category-rail');
     categoryRail.setAttribute('aria-label', 'Menu categories');
-    categoryRail.appendChild(el('div', 'menu-category-heading', 'YOUR MENU'));
-    categoryRail.appendChild(el('p', 'menu-category-caption', 'Find the right place to start.'));
+    categoryRail.appendChild(el('div', 'menu-category-heading', 'THE SHELF'));
+    categoryRail.appendChild(el('p', 'menu-category-caption', 'Pick a start. Change it once it is in the box.'));
     var categoryButtons = {};
     var activeCategory = 'ALL';
     var pageSize = 24;
@@ -455,12 +483,12 @@
     var library = el('div', 'menu-library');
     var head = el('div', 'menu-command-head');
     var intro = el('div', 'menu-command-intro');
-    var heading = el('h2', '', 'Explore all workflows');
-    var subheading = el('p', '', '100 practical launchers for creating, researching, building and learning.');
+    var heading = el('h2', '', 'Every start');
+    var subheading = el('p', '', 'A short prompt for most jobs. Send it, then make it fit.');
     intro.appendChild(heading);
     intro.appendChild(subheading);
     head.appendChild(intro);
-    var total = el('span', 'menu-command-count', '100 WORKFLOWS');
+    var total = el('span', 'menu-command-count', MENU_COMMANDS.length + ' STARTS');
     head.appendChild(total);
     library.appendChild(head);
 
@@ -468,7 +496,7 @@
     searchWrap.appendChild(C.icon('search'));
     var search = el('input');
     search.type = 'search';
-    search.placeholder = 'Search 100 workflows…';
+    search.placeholder = 'Search the shelf…';
     search.setAttribute('aria-label', 'Search Menu workflows');
     search.autocomplete = 'off';
     searchWrap.appendChild(search);
@@ -485,14 +513,14 @@
     library.appendChild(results);
     library.appendChild(empty);
     var footer = el('div', 'menu-results-footer');
-    var count = el('div', 'menu-results-count', 'Showing 100 workflows');
+    var count = el('div', 'menu-results-count', 'Showing ' + MENU_COMMANDS.length + ' starts');
     var clear = el('button', 'menu-clear-search', 'Clear search');
     clear.type = 'button';
     clear.onclick = function () { search.value = ''; setCategory('ALL'); };
     footer.appendChild(count);
     footer.appendChild(clear);
     library.appendChild(footer);
-    var more = el('button', 'menu-load-more', 'Load more workflows');
+    var more = el('button', 'menu-load-more', 'Show more');
     more.type = 'button';
     more.onclick = function () { shownCount += pageSize; paint(); };
     library.appendChild(more);
@@ -558,9 +586,9 @@
         return !query || haystack.indexOf(query) >= 0;
       });
       var category = MENU_CATEGORIES.filter(function (item) { return item.id === activeCategory; })[0];
-      heading.textContent = activeCategory === 'ALL' ? 'Explore all workflows' : (category ? category.label : 'Explore workflows');
-      subheading.textContent = category ? category.note + ' · ' + (activeCategory === 'ALL' ? '100 ready-to-launch actions' : categoryCount(activeCategory) + ' available') : 'Find a useful next step.';
-      total.textContent = activeCategory === 'ALL' ? '100 WORKFLOWS' : String(categoryCount(activeCategory)) + ' IN CATEGORY';
+      heading.textContent = activeCategory === 'ALL' ? 'Every start' : (category ? category.label : 'Explore workflows');
+      subheading.textContent = category ? category.note + ' · ' + (activeCategory === 'ALL' ? MENU_COMMANDS.length + ' starts, ready to send' : categoryCount(activeCategory) + ' available') : 'Find a useful next step.';
+      total.textContent = activeCategory === 'ALL' ? MENU_COMMANDS.length + ' STARTS' : String(categoryCount(activeCategory)) + ' IN CATEGORY';
       MENU_CATEGORIES.forEach(function (item) {
         var badge = categoryButtons[item.id] && categoryButtons[item.id].querySelector('.menu-category-count');
         if (badge) badge.textContent = String(categoryCount(item.id));
@@ -601,7 +629,7 @@
         results.appendChild(card);
       });
       empty.classList.toggle('hide', !!visible.length);
-      count.textContent = 'Showing ' + Math.min(shownCount, visible.length) + ' of ' + visible.length + (visible.length === 1 ? ' workflow' : ' workflows');
+      count.textContent = 'Showing ' + Math.min(shownCount, visible.length) + ' of ' + visible.length;
       more.classList.toggle('hide', visible.length <= shownCount);
       clear.classList.toggle('hide', !query && activeCategory === 'ALL');
     }
@@ -614,7 +642,7 @@
         search.focus();
       }
     });
-    categoryRail.appendChild(el('div', 'menu-category-footer', '100 WORKFLOWS · BUILT TO START'));
+    categoryRail.appendChild(el('div', 'menu-category-footer', MENU_COMMANDS.length + ' STARTS · MAKE THEM YOURS'));
     section.appendChild(categoryRail);
     section.appendChild(library);
     paint();
@@ -684,8 +712,8 @@
 
   function openWorkflowLibrary() {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(el('h3', null, 'Workflow library'));
-    sheet.appendChild(el('p', 'sd', '100 practical launchers for creating, researching, building and learning. Tap one to start.'));
+    sheet.appendChild(el('h3', null, 'Prompt shelf'));
+    sheet.appendChild(el('p', 'sd', 'Short starts for real work. Pick one, then make it yours.'));
     renderMenuCommands(sheet);
   }
 
@@ -700,7 +728,7 @@
 
     /* hero */
     var hero = el('section', 'home-hero');
-    hero.appendChild(el('p', 'home-kicker', 'YOUR WORKSPACE'));
+    hero.appendChild(el('p', 'home-kicker', 'YOUR DESK'));
 
     var h1 = el('h1', 'home-title');
     h1.setAttribute('data-reveal', 'words');
@@ -713,20 +741,20 @@
     });
     hero.appendChild(h1);
 
-    var lede = el('p', 'home-lede', 'One workspace for building, research and writing. Ask for a website, a game or a bot — Classic writes the files and runs them here.');
+    var lede = el('p', 'home-lede', 'Ask for a page, a game, a bot or a plan. Classic writes the files, runs them here and keeps the chat beside them.');
     lede.setAttribute('data-reveal', 'blur');
     hero.appendChild(lede);
 
     var actions = el('div', 'home-actions');
-    var startChat = el('button', 'btn primary magnet', 'Start a chat');
+    var startChat = el('button', 'btn primary magnet', 'Say something');
     startChat.type = 'button';
     startChat.onclick = function () { newThread(S.proj || ''); };
     actions.appendChild(startChat);
-    var studio = el('button', 'btn ghost', 'Open studio');
+    var studio = el('button', 'btn ghost', 'Open the room');
     studio.type = 'button';
     studio.onclick = function () { C.UI.showView('build'); };
     actions.appendChild(studio);
-    var workflows = el('button', 'btn ghost', 'Workflows');
+    var workflows = el('button', 'btn ghost', 'Prompt shelf');
     workflows.type = 'button';
     workflows.onclick = function () { C.UI.showView('workflows'); };
     actions.appendChild(workflows);
@@ -734,9 +762,13 @@
 
     var visual = el('div', 'hero-visual');
     visual.setAttribute('aria-hidden', 'true');
-    visual.appendChild(el('span', 'hv-ring b'));
-    visual.appendChild(el('span', 'hv-ring a'));
-    visual.appendChild(el('span', 'hv-core'));
+    var art = el('img', 'hero-art');
+    art.src = 'assets/hero.jpg';
+    art.alt = '';
+    art.width = 1392;
+    art.height = 752;
+    art.decoding = 'async';
+    visual.appendChild(art);
     hero.appendChild(visual);
 
     var provider = C.PROVIDERS[S.cfg.provider] || {};
@@ -745,8 +777,8 @@
     modelLine.appendChild(el('i', 'dot pulse'));
     modelLine.appendChild(el('b', null, C.modelName(S.cfg)));
     status.appendChild(modelLine);
-    status.appendChild(el('span', null, provider.label || 'Local workspace'));
-    status.appendChild(el('span', null, C.load('seen_at', 0) ? 'saved on this device' : 'private session'));
+    status.appendChild(el('span', null, provider.label || 'This device'));
+    status.appendChild(el('span', null, C.load('seen_at', 0) ? 'kept on this device' : 'nothing saved yet'));
     hero.appendChild(status);
     wrap.appendChild(hero);
 
@@ -757,7 +789,7 @@
       var card = el('button', 'home-continue');
       card.type = 'button';
       var copy = el('span');
-      copy.appendChild(el('span', 'hc-kicker', latest.project ? 'WORK ON YOUR PROJECT' : 'PICK UP WHERE YOU LEFT OFF'));
+      copy.appendChild(el('span', 'hc-kicker', latest.project ? 'BACK TO YOUR PROJECT' : 'WHERE YOU STOPPED'));
       copy.appendChild(el('span', 'hc-title', latest.project || latest.title));
       copy.appendChild(el('span', 'hc-sub', latest.title + ' · ' + ago(latest.updated)));
       card.appendChild(copy);
@@ -771,8 +803,8 @@
     /* launch */
     var launch = el('section', 'home-section');
     var launchHead = el('div', 'home-head');
-    launchHead.appendChild(el('h2', null, 'LAUNCH'));
-    var allWorkflows = el('button', 'linky', 'All 100 workflows');
+    launchHead.appendChild(el('h2', null, 'START HERE'));
+    var allWorkflows = el('button', 'linky', 'See the full shelf');
     allWorkflows.type = 'button';
     allWorkflows.onclick = openWorkflowLibrary;
     launchHead.appendChild(allWorkflows);
@@ -808,8 +840,8 @@
     /* today: the live widget band, same widgets and picker as before */
     var today = el('section', 'home-section');
     var todayHead = el('div', 'home-head');
-    todayHead.appendChild(el('h2', null, 'TODAY'));
-    var custom = el('button', 'linky', 'Customise');
+    todayHead.appendChild(el('h2', null, 'RIGHT NOW'));
+    var custom = el('button', 'linky', 'Choose widgets');
     custom.type = 'button';
     custom.onclick = function () {
       if (C.Widgets && C.Widgets.openPicker) C.Widgets.openPicker();
@@ -825,7 +857,7 @@
     if (recent.length) {
       var sec = el('section', 'home-section');
       var head = el('div', 'home-head');
-      head.appendChild(el('h2', null, 'RECENT'));
+      head.appendChild(el('h2', null, 'PICK UP AGAIN'));
       var all = el('button', 'linky', 'See all');
       all.type = 'button';
       all.onclick = openThreads;
@@ -842,7 +874,7 @@
     var projSec = el('section', 'home-section');
     projSec.id = 'menuProjects';
     var projHead = el('div', 'home-head');
-    projHead.appendChild(el('h2', null, 'PROJECTS'));
+    projHead.appendChild(el('h2', null, 'IN PLAY'));
     var allProjects = el('button', 'linky', 'View all');
     allProjects.type = 'button';
     allProjects.onclick = openProjects;
@@ -850,7 +882,7 @@
     projSec.appendChild(projHead);
     if (!projectItems.length) {
       var empty = el('div', 'home-empty');
-      empty.appendChild(el('span', null, 'No projects yet. A project keeps its chats and files together.'));
+      empty.appendChild(el('span', null, 'No projects yet. A project holds its chats and files in one place.'));
       var makeProject = el('button', 'chip', 'New project');
       makeProject.type = 'button';
       makeProject.onclick = function () {
@@ -868,14 +900,14 @@
 
     /* footer */
     var foot = el('footer', 'home-foot');
-    foot.appendChild(el('span', null, 'Classic · every chat stays in this browser'));
+    foot.appendChild(el('span', null, 'Classic · chats and files stay in this browser'));
     var footActions = el('div', 'home-foot-actions');
     var fx = el('button', 'linky', 'Motion: ' + (C.Lumen && C.Lumen.lite() ? 'lite' : 'full'));
     fx.id = 'fxToggle';
     fx.type = 'button';
-    fx.title = 'Turn heavy motion off on a slower device';
+    fx.title = 'Calm the motion on a slower device';
     footActions.appendChild(fx);
-    var lib = el('button', 'linky', 'Workflow library');
+    var lib = el('button', 'linky', 'Prompt shelf');
     lib.type = 'button';
     lib.onclick = openWorkflowLibrary;
     footActions.appendChild(lib);
@@ -887,7 +919,7 @@
     hint.id = 'homeHint';
     var hintText = el('span');
     hintText.appendChild(el('b', null, 'On iPhone:'));
-    hintText.appendChild(document.createTextNode(' tap Share, then Add to Home Screen. Classic then opens without the browser bars.'));
+    hintText.appendChild(document.createTextNode(' tap Share, then Add to Home Screen. It then opens on its own, with no browser bars.'));
     hint.appendChild(hintText);
     var hintClose = el('button', 'iconbtn xs');
     hintClose.type = 'button';

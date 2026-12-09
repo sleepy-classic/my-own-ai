@@ -526,7 +526,7 @@
 
   function openPicker(state) {
     var sheet = C.UI.openSheet();
-    sheet.appendChild(el('h3', null, 'Widgets'));
+    sheet.appendChild(el('h3', null, 'Home widgets'));
     sheet.appendChild(el('p', 'sd', 'Choose what shows on your home screen. Hidden widgets stay here until you add them back.'));
     var groups = { core: 'CORE', system: 'THIS DEVICE', productivity: 'PRODUCTIVITY', live: 'LIVE' };
     Object.keys(groups).forEach(function (g) {

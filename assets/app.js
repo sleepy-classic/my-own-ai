@@ -25,12 +25,12 @@
      modes + system prompt
      ============================================================ */
   var MODES = [
-    { id: 'auto', label: 'Auto', hint: 'Classic picks the shape of the work.' },
-    { id: 'website', label: 'Website', hint: 'A site or web app, built as real files and previewed live.' },
-    { id: 'game', label: 'Game', hint: 'A playable browser game with a real loop.' },
-    { id: 'discord', label: 'Discord bot', hint: 'A Node + discord.js bot you can host.' },
-    { id: 'research', label: 'Research', hint: 'Reads the web, answers with sources.' },
-    { id: 'writing', label: 'Writing', hint: 'Docs, copy, posts — written, not padded.' }
+    { id: 'auto', label: 'Auto', hint: 'Let Classic choose the shape.' },
+    { id: 'website', label: 'Website', hint: 'Real pages and files, shown in a live preview.' },
+    { id: 'game', label: 'Game', hint: 'A browser game you can play at once.' },
+    { id: 'discord', label: 'Discord bot', hint: 'A Node bot with discord.js, ready to host.' },
+    { id: 'research', label: 'Research', hint: 'Searches the web and names its sources.' },
+    { id: 'writing', label: 'Writing', hint: 'Finished text, not an outline.' }
   ];
 
   var PLAYBOOK = {
@@ -43,9 +43,9 @@
 
   function workspaceSummary() {
     var ps = Object.keys(S.files);
-    if (!ps.length) return 'The workspace is empty.';
+    if (!ps.length) return 'No files in the workspace yet.';
     return ps.map(function (p) {
-      var head = /\.html?$/i.test(p) ? ' (entry, previews live)' : '';
+      var head = /\.html?$/i.test(p) ? ' (start page, runs in the preview)' : '';
       return '- ' + p + ' — ' + S.files[p].length + ' bytes' + head;
     }).join('\n');
   }
@@ -165,7 +165,7 @@
   function avatar() {
     var o = C.el('div', 'avatar');
     var img = C.el('img', 'avatar-mark');
-    img.src = 'favicon.png';
+    img.src = 'assets/orb.png';
     img.alt = '';
     o.appendChild(img);
     return o;
@@ -406,7 +406,27 @@
     t.textContent = '';
     t.scrollTop = 0;
     if (!S.turns.length) return;
+    var lastDay = '';
+    function dayLabel(ts) {
+      var d = new Date(ts);
+      var now = new Date();
+      var start = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+      var diff = Math.round((start(now) - start(d)) / 86400000);
+      if (diff === 0) return 'Today';
+      if (diff === 1) return 'Yesterday';
+      if (diff < 7) return d.toLocaleDateString(undefined, { weekday: 'long' });
+      return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    }
     S.turns.forEach(function (turn) {
+      if (turn.ts) {
+        var label = dayLabel(turn.ts);
+        if (label !== lastDay) {
+          lastDay = label;
+          var line = C.el('div', 'day-line');
+          line.appendChild(C.el('span', null, label));
+          t.appendChild(line);
+        }
+      }
       if (turn.role === 'user') {
         newUserMsg(turn.display || turn.text, turn.images);
       } else if (turn.role === 'assistant') {
@@ -431,17 +451,17 @@
     if (savedJob && (savedJob.status === 'working' || savedJob.status === 'interrupted')) {
       var restored = newAssistantMsg(true);
       restored.md.textContent = '';
-      restored.md.appendChild(C.el('p', null, 'Classic was closed or refreshed before this task finished. Your message and last saved workspace changes are kept. The browser cannot continue an AI request while fully closed.'));
+      restored.md.appendChild(C.el('p', null, 'The tab closed or reloaded before this task ended. Your message and the last saved changes are still here. A browser cannot keep an answer running after it is fully closed.'));
       var activity = restored.activity;
       if (activity) {
         activity.startedAt = savedJob.startedAt || Date.now();
-        activity.title.textContent = 'PAUSED · PROGRESS SAVED';
-        activity.detail.textContent = savedJob.detail || 'Last saved step is available. Retry to continue.';
+        activity.title.textContent = 'PAUSED · KEPT FOR LATER';
+        activity.detail.textContent = savedJob.detail || 'The last saved step is here. Continue when you are ready.';
         activity.clock.textContent = formatElapsed(Date.now() - activity.startedAt);
         activity.root.dataset.state = 'paused';
         (savedJob.steps || []).slice(-8).forEach(function (step) { addStep(activity, step); });
       }
-      var resume = C.el('button', 'btn sm', 'Retry from saved conversation');
+      var resume = C.el('button', 'btn sm', 'Continue from the saved step');
       resume.type = 'button';
       resume.onclick = function () {
         if (busy) return;
@@ -466,10 +486,10 @@
     var meta = [C.modelName(S.cfg), secs].filter(Boolean).join(' · ');
     var note = C.el('div', 'verify-line' + (ok ? ' ok' : (files.length ? ' warn' : '')));
     var head = ok
-      ? 'Verified · ' + files.length + ' file' + (files.length === 1 ? '' : 's') + ' on disk, entry ' + entry
+      ? 'Checked · ' + files.length + ' file' + (files.length === 1 ? '' : 's') + ' in the workspace, starting at ' + entry
       : (missing.length
-        ? 'Not verified · empty files: ' + missing.slice(0, 3).join(', ')
-        : files.length ? 'Not verified · no entry page yet' : 'No files written this turn');
+        ? 'Not checked · empty files: ' + missing.slice(0, 3).join(', ')
+        : files.length ? 'Not checked · no start page yet' : 'No files were written this time');
     note.textContent = head + (meta ? ' — ' + meta : '');
     view.extra.appendChild(note);
   }
@@ -477,14 +497,14 @@
   function errorCard(message) {
     var box = C.el('div', 'error-card');
     box.setAttribute('role', 'alert');
-    box.appendChild(C.el('span', 'error-kicker', 'REQUEST FAILED'));
+    box.appendChild(C.el('span', 'error-kicker', 'NO REPLY CAME BACK'));
     box.appendChild(C.el('p', 'error-copy', message));
-    box.appendChild(C.el('p', 'error-hint', 'Check the provider key in Settings, then retry. This conversation is saved.'));
+    box.appendChild(C.el('p', 'error-hint', 'Open Settings and check the key for this provider, then try again. Nothing in this chat was lost.'));
     var actions = C.el('div', 'error-actions');
-    var retry = C.el('button', 'btn ghost sm', 'Retry');
+    var retry = C.el('button', 'btn ghost sm', 'Try again');
     retry.type = 'button';
     retry.onclick = function () { if (!busy) agent(); };
-    var setup = C.el('button', 'btn sm', 'Settings');
+    var setup = C.el('button', 'btn sm', 'Open settings');
     setup.type = 'button';
     setup.onclick = function () {
       if (C.Settings) C.Settings.open('ai');
@@ -503,16 +523,16 @@
     row.style.marginTop = '2px';
     var up = C.el('button', 'iconbtn xs');
     up.innerHTML = C.iconHTML('check');
-    up.title = 'Good answer — learn from it';
+    up.title = 'This answer is right';
     var down = C.el('button', 'iconbtn xs');
     down.innerHTML = C.iconHTML('warn');
-    down.title = 'Not right — Classic will remember';
+    down.title = 'This answer missed the point';
     up.onclick = function () { learn(turn, false, row); };
     down.onclick = function () { learn(turn, true, row); };
     var share = C.el('button', 'iconbtn xs');
     share.innerHTML = C.iconHTML('globe');
-    share.title = 'Share as a link';
-    share.setAttribute('aria-label', 'Share this answer as a link');
+    share.title = 'Make a link to this answer';
+    share.setAttribute('aria-label', 'Make a link to this answer');
     share.onclick = function () {
       if (C.Share) C.Share.open(turn);
       else C.copy(turn.text || '');
@@ -522,7 +542,7 @@
   }
 
   async function learn(turn, bad, row) {
-    row.textContent = 'Learning…';
+    row.textContent = 'Keeping that…';
     row.style.fontFamily = 'var(--mono)';
     row.style.fontSize = '10px';
     row.style.color = 'var(--dimmer)';
@@ -546,9 +566,9 @@
         S.lessons = S.lessons.slice(-40);
         C.persist();
       }
-      row.textContent = 'Learned ✓';
+      row.textContent = 'Kept ✓';
     } catch (e) {
-      row.textContent = 'Could not learn';
+      row.textContent = 'That rule did not save';
     }
   }
 
@@ -700,7 +720,7 @@
         updateActivity(activity, 'Switching model', note + ' · health board updated', 'working');
       }
     }
-    throw lastError || new Error('No model could complete the request');
+    throw lastError || new Error('No model was able to answer');
   }
 
   async function agent() {
@@ -727,7 +747,7 @@
         activeView = view;
         if (view.activity) activityView = view;
         if (activityView && round > 1) {
-          updateActivity(activityView.activity, 'Returning to model', 'Step ' + round + ' of 20 · tool results are ready…', 'working');
+          updateActivity(activityView.activity, 'Back to the model', 'Step ' + round + ' of 20 · the tool results are ready…', 'working');
         }
         var text = '';
         var receivedText = false;
@@ -739,18 +759,18 @@
           signal: controller.signal,
           onStatus: function (stage, detail) {
             setOrb(stage === 'receiving' ? 'receiving' : 'connecting');
-            var title = stage === 'connecting' ? 'Connecting to model'
-              : stage === 'receiving' ? 'Connected · waiting for response'
-              : stage === 'retrying' ? 'Adjusting request'
-              : 'Working';
-            updateActivity(activityView && activityView.activity, title, detail || ('Selected model: ' + providerName), stage === 'receiving' ? 'streaming' : 'working');
+            var title = stage === 'connecting' ? 'Reaching the model'
+              : stage === 'receiving' ? 'Connected · waiting for the first words'
+              : stage === 'retrying' ? 'Trying another route'
+              : 'At work';
+            updateActivity(activityView && activityView.activity, title, detail || ('Model in use: ' + providerName), stage === 'receiving' ? 'streaming' : 'working');
           },
           onText: function (t) {
             text = t;
             if (!receivedText) {
               receivedText = true;
               view.md.classList.add('streaming');
-              updateActivity(activityView && activityView.activity, 'Generating response', 'Receiving live output from ' + providerName + '…', 'streaming');
+              updateActivity(activityView && activityView.activity, 'Writing the answer', 'Words arrive live from ' + providerName + '…', 'streaming');
             }
             paint(view.md, t);
           }
@@ -783,7 +803,7 @@
         view.md.classList.remove('streaming');
         view.md.textContent = '';
         if (turn.text) view.md.appendChild(C.md(turn.text));
-        else if (!turn.calls.length) view.md.appendChild(C.el('p', null, '(no reply)'));
+        else if (!turn.calls.length) view.md.appendChild(C.el('p', null, '(no words came back)'));
         if (cost && C.Cost && C.Cost.line(cost)) view.extra.appendChild(C.el('div', 'cost-line', C.Cost.line(cost)));
         if (lib && lib.sources && lib.sources.length) view.extra.appendChild(sourcesLine(lib.sources));
         scrollBottom();
@@ -791,18 +811,18 @@
         if (!turn.calls.length) {
           thumbs(view.extra, turn);
           if (S.speak) speak(turn.text);
-          finishActivity(activityView && activityView.activity, 'Completed', 'Response ready · ' + providerName, 'complete');
+          finishActivity(activityView && activityView.activity, 'Finished', 'Answer ready · ' + providerName, 'complete');
           if (C.Notify && C.Notify.completed) {
-            C.Notify.completed('Classic finished your work', String(turn.text || 'Your response is ready.').slice(0, 150), 'chat-' + turn.ts);
+            C.Notify.completed('Classic finished your work', String(turn.text || 'Classic has finished this reply.').slice(0, 150), 'chat-' + turn.ts);
           }
           break;
         }
 
-        updateActivity(activityView && activityView.activity, 'Running tools', 'The model requested ' + turn.calls.length + ' action' + (turn.calls.length === 1 ? '' : 's') + ' · checking each result…', 'tools');
+        updateActivity(activityView && activityView.activity, 'Using tools', 'The model asked for ' + turn.calls.length + ' action' + (turn.calls.length === 1 ? '' : 's') + ' · each result is checked…', 'tools');
         var results = [];
         for (var i = 0; i < turn.calls.length; i++) {
           var call = turn.calls[i];
-          updateActivity(activityView && activityView.activity, 'Executing tool', toolActivityLabel(call.name), 'tools');
+          updateActivity(activityView && activityView.activity, 'Running a tool', toolActivityLabel(call.name), 'tools');
           var chip = toolChip(call.name, call.input);
           view.extra.appendChild(chip);
           scrollBottom();
@@ -811,7 +831,7 @@
             if (call.name === 'write_file' && C.Tiers && C.Tiers.has('diff')) {
               var verdict = await reviewWrite(call.input, view);
               if (!verdict) {
-                out = { content: 'The user rejected this file change. Do not retry it; ask what to change instead.', isError: true };
+                out = { content: 'The user turned down this file change. Do not send it again; ask what to change.', isError: true };
                 chip.className = 'tool bad';
                 results.push({ id: call.id, name: call.name, content: out.content, isError: true });
                 continue;
@@ -819,24 +839,24 @@
             }
             out = await C.Tools.call(call.name, call.input);
           } catch (e) {
-            out = { content: 'Tool failed: ' + e.message, isError: true };
+            out = { content: 'The tool stopped: ' + e.message, isError: true };
           }
           chip.className = 'tool ' + (out.isError ? 'bad' : 'ok');
           if (out.isError) {
-            updateActivity(activityView && activityView.activity, 'Tool needs attention', toolActivityLabel(call.name) + ' · ' + String(out.content || 'The tool returned an error').slice(0, 110), 'error');
+            updateActivity(activityView && activityView.activity, 'Tool needs a look', toolActivityLabel(call.name) + ' · ' + String(out.content || 'The tool came back with an error').slice(0, 110), 'error');
           } else {
-            updateActivity(activityView && activityView.activity, 'Tool completed', toolActivityLabel(call.name) + ' · result received', 'tools');
+            updateActivity(activityView && activityView.activity, 'Tool done', toolActivityLabel(call.name) + ' · result in hand', 'tools');
           }
           results.push({ id: call.id, name: call.name, content: out.content, isError: out.isError });
           C.Home.bump('tools');
         }
-        updateActivity(activityView && activityView.activity, 'Preparing next step', 'Action results collected · sending them back to the model…', 'working');
+        updateActivity(activityView && activityView.activity, 'Getting the next step ready', 'Results gathered · on their way back to the model…', 'working');
         S.turns.push({ role: 'tool', results: results });
         C.persist();
       }
       if (activityView && activityView.activity && !activityView.activity.finished) {
-        finishActivity(activityView.activity, 'Cycle limit reached',
-          'Classic reached the 20-step action limit. Review the current result and send a follow-up to continue.',
+        finishActivity(activityView.activity, 'Step limit reached',
+          'Classic used the 20 steps it allows for one request. Read what it has, then send a follow-up to carry on.',
           'stopped');
       }
     } catch (e) {
@@ -846,8 +866,8 @@
       m.md.classList.remove('streaming');
       m.md.textContent = '';
       if (e && e.name === 'AbortError') {
-        finishActivity(activityView && activityView.activity, 'Stopped', 'Request stopped by you.', 'stopped');
-        m.md.appendChild(C.el('p', null, 'Stopped.'));
+        finishActivity(activityView && activityView.activity, 'Stopped', 'You ended this request.', 'stopped');
+        m.md.appendChild(C.el('p', null, 'You stopped this request.'));
       } else {
         var act = activityView && activityView.activity;
         C.save(ACTIVE_JOB_KEY, null);
@@ -876,18 +896,18 @@
   }
 
   function friendlyError(e) {
-    if (e && e.name === 'AbortError') return 'Stopped.';
-    var msg = (e && e.message) || 'Something went wrong.';
+    if (e && e.name === 'AbortError') return 'You stopped this request.';
+    var msg = (e && e.message) || 'The request did not finish.';
     if (e && e.code === 'net') {
       if (e.offline) return msg;
-      return msg + ' Classic calls providers directly from this browser, so the provider must allow requests from this site.';
+      return msg + ' Classic talks to providers straight from this browser, so the provider has to accept requests from this site.';
     }
     if (S.cfg.provider === 'instant' && (!C.Pollinations || !C.Pollinations.connected())) {
-      return 'Your Pollinations connection is missing or expired. Open Setup and connect your account again.';
+      return 'The Pollinations connection has ended. Open Settings and connect the account again.';
     }
-    if (/no key|key was rejected|401/i.test(msg)) msg += ' Open Setup and check the selected provider connection.';
-    if (/403/.test(msg)) msg += ' Confirm that this model is enabled for your provider account.';
-    if (/402/.test(msg)) msg += ' Review the provider account balance and the spending limit you approved.';
+    if (/no key|key was rejected|401/i.test(msg)) msg += ' Open Settings and check the connection for this provider.';
+    if (/403/.test(msg)) msg += ' Check that the model is enabled on your provider account.';
+    if (/402/.test(msg)) msg += ' Look at the balance and the spending limit you set with the provider.';
     return msg;
   }
 
@@ -915,7 +935,7 @@
       var state = orb && orb.dataset.state;
       if (state !== 'complete' && state !== 'error') setOrb('idle');
     }
-    $('#hint').textContent = on ? 'classic is working — tap stop to interrupt' : 'enter for a new line · use the send button to send';
+    $('#hint').textContent = on ? 'Classic is at work · tap stop to end it' : 'enter adds a line · tap send to post';
   }
 
   var turnFilesStart = 0;
@@ -924,7 +944,7 @@
     turnFilesStart = Object.keys(S.files || {}).length;
     if (!selectedProviderReady()) {
       showModelSetup(true);
-      C.toast('Connect an AI model before sending your first message.');
+      C.toast('Add a model before you send. Open Settings to connect one.');
       return;
     }
     var input = $('#in');
@@ -939,9 +959,9 @@
         return '\n\n[File: ' + f.name + ']\n' + f.txt;
       }).join('');
     }
-    if (!full.trim()) full = 'Look at the attached image and tell me what you see.';
+    if (!full.trim()) full = 'Look at the image I attached and tell me what you see.';
 
-    var shown = text || '(attachment)';
+    var shown = text || '(file)';
     if (att.length) shown += ' · ' + att.length + ' attached';
 
     input.value = '';
@@ -1007,9 +1027,9 @@
           var txt = await f.text();
           att.push({ name: f.name, txt: txt.slice(0, 24000) });
         } else {
-          C.toast(f.name + ' is too big');
+          C.toast(f.name + ' was too large');
         }
-      } catch (e) { C.toast('Could not read ' + f.name); }
+      } catch (e) { C.toast('Could not open ' + f.name); }
     }
     paintAttach();
   }
@@ -1080,7 +1100,7 @@
       var detail = liveDetails[id] || {};
       items.push({
         k: providerKey,
-        m: { id: id, name: detail.name || id, note: detail.note || 'from provider catalogue' },
+        m: { id: id, name: detail.name || id, note: detail.note || 'from the provider list' },
         free: !!detail.free,
         tools: !!detail.tools
       });
@@ -1095,12 +1115,12 @@
       button.appendChild(C.el('span', null, it.m.name));
       if (it.tools) {
         var toolsTag = C.el('span', 'mtag', 'tools');
-        toolsTag.title = 'Supports tool calling';
+        toolsTag.title = 'Can use tools';
         button.appendChild(toolsTag);
       }
       button.title = (provider.label || providerKey) + ' · ' + (it.m.note || '') +
-        (it.tools ? ' · tool calling' : ' · tool support not listed') +
-        (it.free ? ' · free' : ' · check provider pricing');
+        (it.tools ? ' · tools on' : ' · tools not listed') +
+        (it.free ? ' · free' : ' · check the provider price');
       if (on) button.setAttribute('aria-current', 'true');
       button.onclick = function () { switchModel(it.k, it.m.id); };
       host.appendChild(button);
@@ -1119,18 +1139,18 @@
     updateChip();
     renderModelBar();
     if (!prov.keyless && !C.keyFor(S.cfg)) {
-      C.toast('Add a ' + (prov.label || '') + ' key to use this model');
+      C.toast('This model needs a ' + (prov.label || 'provider') + ' key. Add one in Settings.');
       if (C.Settings) C.Settings.open('ai');
       else settings();
       return;
     }
-    C.toast('Switched to ' + C.modelName(S.cfg));
+    C.toast('Now on ' + C.modelName(S.cfg));
   }
 
   function themePicker() {
     var sheet = openSheet();
-    sheet.appendChild(C.el('h3', null, 'Theme'));
-    sheet.appendChild(C.el('p', 'sd', 'Black and grey is the default. Pick a colour and the whole app follows it — glow, glass, orb and buttons.'));
+    sheet.appendChild(C.el('h3', null, 'Colours'));
+    sheet.appendChild(C.el('p', 'sd', 'Graphite is the default. Choose a colour and the whole app follows: glow, glass, orb and buttons.'));
     var grid = C.el('div', 'themegrid');
     var current = C.getTheme();
     C.THEMES.forEach(function (t) {
@@ -1172,7 +1192,7 @@
     C.save('focusMode', next);
     var btn = $('#focusExit');
     if (next && !btn) {
-      btn = C.el('button', 'btn ghost sm focus-exit', 'Exit focus · Esc');
+      btn = C.el('button', 'btn ghost sm focus-exit', 'Leave focus · Esc');
       btn.id = 'focusExit';
       btn.type = 'button';
       btn.onclick = function () { focusMode(false); };
@@ -1180,7 +1200,7 @@
     } else if (!next && btn) {
       btn.parentNode.removeChild(btn);
     }
-    if (!quiet) C.toast(next ? 'Focus mode on · press Esc to exit' : 'Focus mode off');
+    if (!quiet) C.toast(next ? 'Focus mode is on · Esc leaves it' : 'Focus mode is off');
     if (next && !quiet) showView('chat');
     if (next) {
       var input = $('#in');
@@ -1226,7 +1246,7 @@
     host.textContent = '';
     var ps = C.Workspace.paths();
     if (!ps.length) {
-      host.appendChild(C.el('div', 'frow', 'no files'));
+      host.appendChild(C.el('div', 'frow', 'nothing here yet'));
     } else {
       ps.forEach(function (p) {
         var r = C.el('div', 'frow' + (p === C.Workspace.entry() ? ' on' : ''));
@@ -1242,7 +1262,7 @@
     var sub = $('#buildSub');
     if (sub) {
       var bytes = Object.keys(S.files).reduce(function (n, k) { return n + S.files[k].length; }, 0);
-      sub.textContent = (S.proj || 'classic project') + ' · ' + ps.length + ' files · ' + C.fmtBytes(bytes);
+      sub.textContent = (S.proj || 'Classic project') + ' · ' + ps.length + ' files · ' + C.fmtBytes(bytes);
     }
     var dot = $('#buildDot');
     if (dot) dot.classList.toggle('hide', !ps.length);
@@ -1268,16 +1288,16 @@
   function openProjectMap() {
     var sheet = openSheet();
     sheet.appendChild(C.el('h3', null, 'Project map'));
-    sheet.appendChild(C.el('p', 'sd', 'A flat map of the files in this workspace. Drag the ring to turn it. Select a file to open it.'));
+    sheet.appendChild(C.el('p', 'sd', 'A flat picture of every file here. Turn the ring to move around. Choose a file to open it.'));
     var host = C.el('div', 'st4-map');
     sheet.appendChild(host);
     var paths = C.Workspace.paths();
     if (!paths.length) {
-      host.appendChild(C.el('p', 'studio-empty', 'This workspace has no files yet. Build something first.'));
+      host.appendChild(C.el('p', 'studio-empty', 'No files here yet. Build something first.'));
     } else if (C.Orbit) {
       C.Orbit.render(host, {
         files: paths,
-        project: S.proj || 'Current workspace',
+        project: S.proj || 'Workspace in view',
         onOpen: function (path) { closeSheet(); editFile(path); }
       });
     }
@@ -1293,7 +1313,7 @@
     var sheet = openSheet();
     sheet.appendChild(C.el('h3', null, path));
     sheet.appendChild(C.el('p', 'sd', path + ' · ' + C.fmtBytes((S.files[path] || '').length) +
-      ' — edits save straight into the workspace and re-run the preview.'));
+      ' — your edits save into the workspace and the preview runs again.'));
     var ta = C.el('textarea');
     ta.value = S.files[path] || '';
     ta.style.minHeight = '42dvh';
@@ -1310,7 +1330,7 @@
     del.onclick = function () {
       C.Workspace.remove(path);
       closeSheet();
-      C.toast('Deleted ' + path);
+      C.toast('Removed ' + path);
     };
     row.appendChild(save); row.appendChild(del);
     sheet.appendChild(row);
@@ -1320,13 +1340,13 @@
     if (C.Templates) { C.Templates.open(); return; }
     var sheet = openSheet();
     sheet.appendChild(C.el('h3', null, 'Start something'));
-    sheet.appendChild(C.el('p', 'sd', 'Classic will scaffold it, then build it out when you ask.'));
+    sheet.appendChild(C.el('p', 'sd', 'Classic lays the groundwork now and builds it out when you ask.'));
     var list = C.el('div', 'cards');
     list.style.gridTemplateColumns = '1fr';
     [
-      { k: 'website', ic: 'globe', t: 'Website', d: 'index.html, style.css, app.js — previews live.' },
-      { k: 'game', ic: 'game', t: 'Browser game', d: 'A canvas loop, input, score. Playable now.' },
-      { k: 'discordbot', ic: 'bot', t: 'Discord bot', d: 'discord.js v14 + slash commands. Export and host.' }
+      { k: 'website', ic: 'globe', t: 'Website', d: 'index.html, style.css, app.js — all live in the preview.' },
+      { k: 'game', ic: 'game', t: 'Game in the browser', d: 'A canvas loop, keys and taps, a score. Ready to play.' },
+      { k: 'discordbot', ic: 'bot', t: 'Discord bot', d: 'discord.js v14, slash commands. Export it and host it.' }
     ].forEach(function (o) {
       var card = C.el('div', 'card');
       card.style.cursor = 'pointer';
@@ -1371,7 +1391,7 @@
       var foot = C.el('div', 'cfoot');
       foot.appendChild(C.el('span', 'pill', t.name));
       var tg = C.el('div', 'toggle' + (off ? '' : ' on'));
-      tg.title = off ? 'Turned off' : 'On';
+      tg.title = off ? 'Switched off' : 'On';
       tg.onclick = function () {
         if (off) delete S.off[t.name]; else S.off[t.name] = 1;
         C.save('off', S.off);
@@ -1387,7 +1407,7 @@
     ml.textContent = '';
     if (!S.mcp.length) {
       var e = C.el('div', 'note');
-      e.textContent = 'No servers yet. Add any remote MCP server over https — Classic discovers its tools and can call them.';
+      e.textContent = 'Nothing linked yet. Add any remote MCP server over https and Classic finds its tools and can call them.';
       ml.appendChild(e);
     }
     S.mcp.forEach(function (s) {
@@ -1444,23 +1464,23 @@
     var sheet = openSheet();
     sheet.appendChild(C.el('h3', null, 'Add an MCP server'));
     sheet.appendChild(C.el('p', 'sd',
-      'A remote MCP server over https. Classic asks it for its tools and offers them to the model. Many servers need a token — put it in the header.'));
+      'A remote MCP server over https. Classic asks it which tools it has and offers them to the model. Many servers need a token, so put it in the header.'));
     sheet.appendChild(C.el('label', 'fl', 'Name'));
-    var name = C.el('input'); name.placeholder = 'Linear, Notion, my server';
+    var name = C.el('input'); name.placeholder = 'Linear, Notion, my own server';
     sheet.appendChild(name);
-    sheet.appendChild(C.el('label', 'fl', 'Server URL'));
+    sheet.appendChild(C.el('label', 'fl', 'Server address'));
     var url = C.el('input'); url.placeholder = 'https://mcp.example.com/mcp'; url.inputMode = 'url';
     sheet.appendChild(url);
     sheet.appendChild(C.el('label', 'fl', 'Auth header (optional)'));
     var hk = C.el('input'); hk.placeholder = 'Authorization';
     var hv = C.el('input'); hv.placeholder = 'Bearer …'; hv.type = 'password';
     sheet.appendChild(hk); sheet.appendChild(hv);
-    sheet.appendChild(C.el('p', 'mini', 'Nothing is proxied. Calls go from this browser straight to your server, with your header.'));
+    sheet.appendChild(C.el('p', 'mini', 'Nothing goes through a proxy. Calls travel from this browser straight to your server, with your header.'));
     var row = C.el('div', 'sact');
-    var add = C.el('button', 'btn', 'Add & connect');
+    var add = C.el('button', 'btn', 'Add and connect');
     add.onclick = async function () {
       var u = url.value.trim();
-      if (!/^https:\/\//i.test(u)) { C.toast('Only https URLs'); return; }
+      if (!/^https:\/\//i.test(u)) { C.toast('https addresses only'); return; }
       var headers = {};
       if (hk.value.trim()) headers[hk.value.trim()] = hv.value.trim();
       var srv = { id: C.uid('m'), name: name.value.trim() || 'MCP server', url: u, headers: headers, status: 'off', tools: [], _rid: 0 };
@@ -1473,7 +1493,7 @@
         var n = await C.Tools.connect(srv);
         C.toast(n + ' tools from ' + srv.name);
       } catch (e) {
-        C.toast('Could not connect — see the card');
+        C.toast('Could not connect — the card explains why');
       }
       renderConnectors();
       updateChip();
@@ -1548,8 +1568,8 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-      C.toast('Memory exported.');
-    } catch (e) { C.toast('Could not export memory.'); }
+      C.toast('Your memory file is saved.');
+    } catch (e) { C.toast('That memory file did not save.'); }
   }
 
   function importMemory(file) {
@@ -1564,17 +1584,17 @@
         };
         var mem = strings(data.mem !== undefined ? data.mem : data.memories);
         var lessons = strings(data.lessons);
-        if (mem === null || lessons === null) throw new Error('This is not a Classic memory file.');
-        if (!window.confirm('Replace this browser\'s memory with the file? ' + mem.length + ' memories and ' + lessons.length + ' lessons.')) return;
+        if (mem === null || lessons === null) throw new Error('This file is not a Classic memory file.');
+        if (!window.confirm('Swap the memory in this browser for this file? ' + mem.length + ' notes and ' + lessons.length + ' rules.')) return;
         S.mem = mem;
         S.lessons = lessons;
         S.instr = typeof data.instr === 'string' ? data.instr : '';
         memEditing = '';
         C.persist();
         renderMemory();
-        C.toast('Memory imported.');
+        C.toast('Memory loaded from the file.');
       } catch (e) {
-        C.toast('Import failed: ' + ((e && e.message) || 'bad file'));
+        C.toast('The file could not load: ' + ((e && e.message) || 'unknown reason'));
       }
     };
     reader.readAsText(file);
@@ -1584,11 +1604,11 @@
     var host = $('#memBody');
     host.textContent = '';
     var stats = $('#memStats');
-    if (stats) stats.textContent = S.mem.length + ' memories · ' + S.lessons.length + ' lessons · ' +
-      (S.turns.length ? S.turns.length + ' turns in this thread' : 'fresh thread');
+    if (stats) stats.textContent = S.mem.length + ' notes · ' + S.lessons.length + ' rules · ' +
+      (S.turns.length ? S.turns.length + ' turns in this chat' : 'nothing said yet');
 
     var brainStatus = C.el('div', 'note',
-      'SHARED BRAIN ACTIVE · The selected model, your configured specialists and the multi-model council use the same saved memory, feedback rules, standing instructions and relevant conversation context. Models remain separate engines; Classic shares context, not neural weights. Provider API keys stored in Setup are not read into this context; recognizable common key formats in recent conversation text are redacted.');
+      'ONE SHARED MEMORY · The model you picked, the specialists you set and the model council all read the same notes, rules, standing instructions and recent chat context. Each model still answers on its own: Classic shares the context, not the models themselves. Keys saved in Settings are never read into this context, and common key patterns in recent text are blanked out.');
     brainStatus.style.marginBottom = '12px';
     host.appendChild(brainStatus);
 
@@ -1602,20 +1622,20 @@
       if (f) importMemory(f);
     };
     var memTools = C.el('div', 'mem-tools');
-    var memExport = C.el('button', 'btn sm', 'Export memory');
+    var memExport = C.el('button', 'btn sm', 'Save memory to a file');
     memExport.type = 'button';
     memExport.onclick = exportMemory;
-    var memImport = C.el('button', 'btn ghost sm', 'Import memory');
+    var memImport = C.el('button', 'btn ghost sm', 'Load memory from a file');
     memImport.type = 'button';
     memImport.onclick = function () { memFile.click(); };
     memTools.appendChild(memExport);
     memTools.appendChild(memImport);
     host.appendChild(memTools);
     host.appendChild(memFile);
-    host.appendChild(C.el('p', 'lm-foot', 'Memory stays in this browser. It reaches a model only inside the prompt you send. Export writes a JSON file; import replaces this browser\'s memory with that file.'));
+    host.appendChild(C.el('p', 'lm-foot', 'Memory lives in this browser. A model sees it only inside the prompt you send. Saving writes a JSON file; loading swaps this browser\'s memory for that file.'));
 
-    host.appendChild(C.el('div', 'sectlabel mono', 'WHAT CLASSIC KNOWS ABOUT YOU'));
-    if (!S.mem.length) host.appendChild(C.el('div', 'note', 'Nothing yet. Say something worth keeping and Classic will remember it.'));
+    host.appendChild(C.el('div', 'sectlabel mono', 'WHAT CLASSIC KEEPS'));
+    if (!S.mem.length) host.appendChild(C.el('div', 'note', 'Nothing yet. Say something worth keeping and Classic holds on to it.'));
     S.mem.forEach(function (m, i) {
       if (memEditing === 'mem:' + i) { host.appendChild(editMemoryRow('mem', i, m)); return; }
       var row = C.el('div', 'row mem-row');
@@ -1629,7 +1649,8 @@
     addRow.style.gap = '6px';
     addRow.style.margin = '10px 0 0';
     var inp = C.el('input');
-    inp.placeholder = 'Add something Classic should know';
+    inp.placeholder = 'Add a note for Classic';
+    inp.setAttribute('aria-label', 'Add a note for Classic');
     inp.style.fontSize = '14px';
     var add = C.el('button', 'btn sm', 'Add');
     add.onclick = function () {
@@ -1642,8 +1663,8 @@
     addRow.appendChild(inp); addRow.appendChild(add);
     host.appendChild(addRow);
 
-    host.appendChild(C.el('div', 'sectlabel mono', 'LESSONS LEARNED'));
-    if (!S.lessons.length) host.appendChild(C.el('div', 'note', 'Thumbs-up and thumbs-down on a reply teach Classic a rule. So do tools that fail.'));
+    host.appendChild(C.el('div', 'sectlabel mono', 'RULES CLASSIC LEARNT'));
+    if (!S.lessons.length) host.appendChild(C.el('div', 'note', 'A thumbs up or down on a reply teaches a rule. A tool that fails teaches one too.'));
     S.lessons.forEach(function (m, i) {
       if (memEditing === 'lessons:' + i) { host.appendChild(editMemoryRow('lessons', i, m)); return; }
       var row = C.el('div', 'row mem-row');
@@ -1657,7 +1678,8 @@
     addLessonRow.style.gap = '6px';
     addLessonRow.style.margin = '10px 0 0';
     var lessonInp = C.el('input');
-    lessonInp.placeholder = 'Add a rule Classic should follow';
+    lessonInp.placeholder = 'Add a rule to follow';
+    lessonInp.setAttribute('aria-label', 'Add a rule Classic should follow');
     lessonInp.style.fontSize = '14px';
     var addLesson = C.el('button', 'btn sm', 'Add');
     addLesson.type = 'button';
@@ -1672,33 +1694,34 @@
     addLessonRow.appendChild(addLesson);
     host.appendChild(addLessonRow);
 
-    host.appendChild(C.el('div', 'sectlabel mono', 'STANDING INSTRUCTIONS'));
+    host.appendChild(C.el('div', 'sectlabel mono', 'HOW TO WORK WITH ME'));
     var ta = C.el('textarea');
     ta.value = S.instr;
-    ta.placeholder = 'How Classic should work with you. Anything you would keep repeating goes here.';
+    ta.placeholder = 'Say how Classic should work with you. Put anything you keep repeating here.';
+    ta.setAttribute('aria-label', 'Standing instructions');
     host.appendChild(ta);
     var saveRow = C.el('div');
     saveRow.style.display = 'flex';
     saveRow.style.gap = '6px';
     saveRow.style.marginTop = '8px';
-    var save = C.el('button', 'btn sm ghost', 'Save instructions');
-    save.onclick = function () { S.instr = ta.value; C.persist(); C.toast('Saved'); };
+    var save = C.el('button', 'btn sm ghost', 'Keep these instructions');
+    save.onclick = function () { S.instr = ta.value; C.persist(); C.toast('Instructions kept'); };
     saveRow.appendChild(save);
-    var clear = C.el('button', 'btn sm ghost', 'Clear thread');
+    var clear = C.el('button', 'btn sm ghost', 'Empty this chat');
     clear.onclick = function () {
       S.turns = [];
       C.persist();
       renderThread();
       showView('chat');
-      C.toast('Thread cleared');
+      C.toast('This chat is empty again');
     };
     saveRow.appendChild(clear);
     host.appendChild(saveRow);
   }
 
   async function evolve() {
-    if (!S.turns.length) { C.toast('Talk to Classic first'); return; }
-    C.toast('Refining…');
+    if (!S.turns.length) { C.toast('Say something to Classic first'); return; }
+    C.toast('Working on it…');
     try {
       var transcript = S.turns.slice(-24).map(function (t) {
         if (t.role === 'user') return 'USER: ' + un(t.text).slice(0, 400);
@@ -1746,52 +1769,52 @@
   function closeSheet() { $('#modal').classList.add('hide'); }
 
   var ACTIONS = [
-    { id: 'build', group: 'Workspace', ic: 'code', label: 'Go to workspace', run: function () { showView('build'); } },
-    { id: 'conn', group: 'Workspace', ic: 'plug', label: 'Connectors', run: function () { showView('conn'); } },
-    { id: 'mem', group: 'Workspace', ic: 'brain', label: 'Mind & memory', run: function () { showView('mem'); } },
+    { id: 'build', group: 'Studio', ic: 'code', label: 'Open Studio', run: function () { showView('build'); } },
+    { id: 'conn', group: 'Studio', ic: 'plug', label: 'Tools you link', run: function () { showView('conn'); } },
+    { id: 'mem', group: 'Studio', ic: 'brain', label: 'What Classic keeps', run: function () { showView('mem'); } },
     { id: 'settings', group: 'Go', ic: 'gear', label: 'Settings', run: function () { if (C.Settings) C.Settings.open('general'); else showView('settings'); } },
-    { id: 'new', group: 'Workspace', ic: 'plus', label: 'New project', run: function () { showView('build'); newProject(); } },
-    { id: 'zip', group: 'Workspace', ic: 'download', label: 'Export workspace as zip', run: function () { C.Workspace.download(); } },
-    { id: 'clear', group: 'Chat', ic: 'trash', label: 'Clear this thread', run: function () { S.turns = []; C.persist(); renderThread(); showView('chat'); } },
-    { id: 'key', group: 'Go', ic: 'key', label: 'Change API key', run: function () { if (C.Settings) C.Settings.open('ai'); else settings(); } },
-    { id: 'theme', group: 'Appearance', ic: 'palette', label: 'Change theme', run: function () { if (C.Settings) C.Settings.open('appearance'); else themePicker(); } },
-    { id: 'lightdark', group: 'Appearance', ic: 'palette', label: 'Switch light or dark', run: function () { C.toggleLightDark(); } },
+    { id: 'new', group: 'Studio', ic: 'plus', label: 'New project', run: function () { showView('build'); newProject(); } },
+    { id: 'zip', group: 'Studio', ic: 'download', label: 'Save the workspace as a zip', run: function () { C.Workspace.download(); } },
+    { id: 'clear', group: 'Chat', ic: 'trash', label: 'Empty this chat', run: function () { S.turns = []; C.persist(); renderThread(); showView('chat'); } },
+    { id: 'key', group: 'Go', ic: 'key', label: 'Change the API key', run: function () { if (C.Settings) C.Settings.open('ai'); else settings(); } },
+    { id: 'theme', group: 'Look', ic: 'palette', label: 'Change the colours', run: function () { if (C.Settings) C.Settings.open('appearance'); else themePicker(); } },
+    { id: 'lightdark', group: 'Look', ic: 'palette', label: 'Swap light and dark', run: function () { C.toggleLightDark(); } },
     { id: 'focus', group: 'Chat', ic: 'grid', label: 'Focus mode', run: function () { focusMode(); } },
-    { id: 'sound', group: 'Appearance', ic: 'volume', label: 'Sound on or off', hint: 'toggle', run: function () { var on = C.Sound.toggle(); C.toast(on ? 'Sound on' : 'Sound off'); } },
-    { id: 'newchat', group: 'Chat', ic: 'plus', label: 'New chat', run: function () { if (C.Shell) C.Shell.newThread(''); } },
-    { id: 'automations', group: 'Workspace', ic: 'bolt', label: 'Automations & reminders', run: function () { if (C.Automations) C.Automations.open(); } },
-    { id: 'arena', group: 'AI', ic: 'brain', label: 'Model arena', run: function () { if (C.Arena) C.Arena.open(); else C.toast('The arena did not load.'); } },
-    { id: 'schedules', group: 'Workspace', ic: 'refresh', label: 'Schedules', run: function () { if (C.Schedules) C.Schedules.open(); else C.toast('Schedules did not load.'); } },
-    { id: 'remind', group: 'Chat', ic: 'bolt', label: 'Remind me…', run: function () { if (C.Reminders) C.Reminders.open({ focus: true }); else C.toast('Reminders did not load.'); } },
-    { id: 'reminders', group: 'Workspace', ic: 'bell', label: 'Reminders', run: function () { if (C.Reminders) C.Reminders.open(); else C.toast('Reminders did not load.'); } },
-    { id: 'demo', group: 'Chat', ic: 'spark', label: 'Try the capped demo', run: function () { if (C.Demo) C.Demo.open(); else C.toast('The demo did not load.'); } },
-    { id: 'skills', group: 'Workspace', ic: 'grid', label: 'Skill gallery', run: function () { if (C.Skills) C.Skills.open(); else C.toast('Skills did not load.'); } },
-    { id: 'rooms', group: 'Workspace', ic: 'globe', label: 'Rooms', run: function () { if (C.Rooms) C.Rooms.open(); else C.toast('Rooms did not load.'); } },
-    { id: 'recap', group: 'Workspace', ic: 'file', label: 'Weekly recap', run: function () { if (C.Recap) C.Recap.open(); else C.toast('Recap did not load.'); } },
-    { id: 'charts', group: 'Workspace', ic: 'grid', label: 'Usage charts', run: function () { if (C.Charts) C.Charts.open(); else C.toast('The charts did not load.'); } },
-    { id: 'resetPanels', group: 'Workspace', ic: 'refresh', label: 'Reset panel layout', run: function () { if (C.Panels) C.Panels.reset(); else C.toast('The panel layout did not load.'); } },
-    { id: 'tour', group: 'Help', ic: 'spark', label: 'Show the first-run tour', run: function () { if (C.Tour) C.Tour.start(); else C.toast('The tour did not load.'); } }
+    { id: 'sound', group: 'Look', ic: 'volume', label: 'Sound', hint: 'toggle', run: function () { var on = C.Sound.toggle(); C.toast(on ? 'Sound is on' : 'Sound is off'); } },
+    { id: 'newchat', group: 'Chat', ic: 'plus', label: 'Start a new chat', run: function () { if (C.Shell) C.Shell.newThread(''); } },
+    { id: 'automations', group: 'Studio', ic: 'bolt', label: 'Things that run on their own', run: function () { if (C.Automations) C.Automations.open(); } },
+    { id: 'arena', group: 'AI', ic: 'brain', label: 'Model duel', run: function () { if (C.Arena) C.Arena.open(); else C.toast('The duel did not open.'); } },
+    { id: 'schedules', group: 'Studio', ic: 'refresh', label: 'Scheduled runs', run: function () { if (C.Schedules) C.Schedules.open(); else C.toast('Scheduled runs did not open.'); } },
+    { id: 'remind', group: 'Chat', ic: 'bolt', label: 'Remind me…', run: function () { if (C.Reminders) C.Reminders.open({ focus: true }); else C.toast('Timed notes did not open.'); } },
+    { id: 'reminders', group: 'Studio', ic: 'bell', label: 'Timed notes', run: function () { if (C.Reminders) C.Reminders.open(); else C.toast('Timed notes did not open.'); } },
+    { id: 'demo', group: 'Chat', ic: 'spark', label: 'Try a hosted answer', run: function () { if (C.Demo) C.Demo.open(); else C.toast('The hosted answer did not open.'); } },
+    { id: 'skills', group: 'Studio', ic: 'grid', label: 'Ready skills', run: function () { if (C.Skills) C.Skills.open(); else C.toast('Skills did not open.'); } },
+    { id: 'rooms', group: 'Studio', ic: 'globe', label: 'Rooms', run: function () { if (C.Rooms) C.Rooms.open(); else C.toast('Rooms did not open.'); } },
+    { id: 'recap', group: 'Studio', ic: 'file', label: 'Your week', run: function () { if (C.Recap) C.Recap.open(); else C.toast('Your week did not open.'); } },
+    { id: 'charts', group: 'Studio', ic: 'grid', label: 'Numbers so far', run: function () { if (C.Charts) C.Charts.open(); else C.toast('The numbers did not open.'); } },
+    { id: 'resetPanels', group: 'Studio', ic: 'refresh', label: 'Reset the panel layout', run: function () { if (C.Panels) C.Panels.reset(); else C.toast('The panel layout did not open.'); } },
+    { id: 'tour', group: 'Help', ic: 'spark', label: 'Take the short tour', run: function () { if (C.Tour) C.Tour.start(); else C.toast('The tour did not start.'); } }
   ];
 
   function openCategories() {
     var items = [
-      { icon: 'grid', title: 'Home', detail: 'Dashboard, recent chats and projects', run: function () { if (C.Shell) C.Shell.goHome(); } },
-      { icon: 'chat', title: 'Chats & threads', detail: 'Search and reopen conversations', run: function () { if (C.Shell) C.Shell.openThreads(); } },
-      { icon: 'folder', title: 'Projects', detail: 'Group conversations by project', run: function () { if (C.Shell) C.Shell.openProjects(); } },
-      { icon: 'plus', title: 'New chat', detail: 'Start a clean conversation', run: function () { if (C.Shell) C.Shell.newThread(''); } },
-      { icon: 'code', title: 'Workspace', detail: 'Files and live preview', run: function () { showView('build'); } },
-      { icon: 'plug', title: 'Connectors', detail: 'External tools and MCP servers', run: function () { showView('conn'); } },
-      { icon: 'list', title: 'Guides', detail: 'Learn how to use Classic', run: function () { showView('guide'); } },
-      { icon: 'brain', title: 'Mind & memory', detail: 'Saved preferences and lessons', run: function () { showView('mem'); } },
-      { icon: 'gear', title: 'Settings', detail: 'Models, appearance and workspace preferences', run: function () { if (C.Settings) C.Settings.open('general'); else showView('settings'); } },
-      { icon: 'search', title: 'Search commands', detail: 'Find an action quickly', run: function () { openPal(); } }
+      { icon: 'grid', title: 'Home', detail: 'Where you left off, plus recent chats and projects', run: function () { if (C.Shell) C.Shell.goHome(); } },
+      { icon: 'chat', title: 'Every chat', detail: 'Find and reopen a conversation', run: function () { if (C.Shell) C.Shell.openThreads(); } },
+      { icon: 'folder', title: 'Projects', detail: 'Chats put together by project', run: function () { if (C.Shell) C.Shell.openProjects(); } },
+      { icon: 'plus', title: 'New chat', detail: 'Begin with a clean page', run: function () { if (C.Shell) C.Shell.newThread(''); } },
+      { icon: 'code', title: 'Studio', detail: 'Files and the live preview', run: function () { showView('build'); } },
+      { icon: 'plug', title: 'Linked tools', detail: 'Tools and MCP servers you added', run: function () { showView('conn'); } },
+      { icon: 'list', title: 'Guides', detail: 'Connect a model, step by step', run: function () { showView('guide'); } },
+      { icon: 'brain', title: 'What Classic keeps', detail: 'Your notes and the rules it learnt', run: function () { showView('mem'); } },
+      { icon: 'gear', title: 'Settings', detail: 'Models, look and how the app behaves', run: function () { if (C.Settings) C.Settings.open('general'); else showView('settings'); } },
+      { icon: 'search', title: 'Find a command', detail: 'Jump straight to an action', run: function () { openPal(); } }
     ];
     var sheet = openSheet();
-    sheet.appendChild(C.el('h3', null, 'Categories'));
-    sheet.appendChild(C.el('p', 'sd', 'Everything in Classic, in one place.'));
+    sheet.appendChild(C.el('h3', null, 'Places to go'));
+    sheet.appendChild(C.el('p', 'sd', 'Every room in Classic, on one page.'));
     var input = C.el('input', 'category-search');
     input.type = 'search';
-    input.placeholder = 'Search categories…';
+    input.placeholder = 'Search places…';
     sheet.appendChild(input);
     var list = C.el('div', 'category-list');
     sheet.appendChild(list);
@@ -1812,7 +1835,7 @@
         row.onclick = function () { closeSheet(); item.run(); };
         list.appendChild(row);
       });
-      if (!list.children.length) list.appendChild(C.el('p', 'mini', 'No matching categories.'));
+      if (!list.children.length) list.appendChild(C.el('p', 'mini', 'Nothing here fits that word.'));
     }
     input.oninput = function () { paint(input.value); };
     paint('');
@@ -1852,7 +1875,7 @@
       }).filter(Boolean);
       push('Recent', recent);
     }
-    ['Go', 'Workspace', 'Chat', 'Appearance'].forEach(function (group) {
+    ['Go', 'Chat', 'Studio', 'AI', 'Look', 'Help'].forEach(function (group) {
       var items = ACTIONS.filter(function (a) { return (a.group || 'Go') === group; })
         .map(function (a) { return { a: a, score: fuzzyScore(a.label, q) }; })
         .filter(function (x) { return x.score >= 0; })
@@ -1924,7 +1947,7 @@
       });
     });
     if (!palState.items.length) {
-      host.appendChild(C.el('div', 'palitem', 'Nothing matches. Try “theme”, “focus” or “settings”.'));
+      host.appendChild(C.el('div', 'palitem', 'Nothing here. Try “theme”, “focus” or “settings”.'));
     }
     selectPal(0);
   }
@@ -1934,10 +1957,10 @@
      ============================================================ */
   function settings() {
     var sheet = openSheet();
-    sheet.appendChild(C.el('h3', null, 'Connect your AI'));
-    sheet.appendChild(C.el('p', 'sd', 'Choose a provider and add its API key. Classic keeps the key in this browser and sends it only to that provider.'));
+    sheet.appendChild(C.el('h3', null, 'Link a model'));
+    sheet.appendChild(C.el('p', 'sd', 'Pick a provider, then paste its API key. The key stays in this browser and goes only to that provider.'));
 
-    var providerLabel = C.el('label', 'fl', 'AI provider');
+    var providerLabel = C.el('label', 'fl', 'Provider');
     sheet.appendChild(providerLabel);
     var provider = C.el('select');
     Object.keys(C.PROVIDERS).forEach(function (k) {
@@ -1968,16 +1991,16 @@
     key.autocomplete = 'off';
     key.spellcheck = false;
     key.value = p.oauth ? (S.cfg.pollinationsAppKey || '') : (C.keyFor(S.cfg) || '');
-    key.placeholder = p.oauth ? 'pk_…' : (p.keyless ? 'No key needed' : (p.hint || 'Paste your API key'));
+    key.placeholder = p.oauth ? 'pk_…' : (p.keyless ? 'No key needed here' : (p.hint || 'Paste the API key'));
     key.disabled = !!p.keyless;
     sheet.appendChild(key);
 
     var keyHelp = C.el('p', 'mini', p.oauth
-      ? 'This is a public app key, not a secret API key.'
-      : p.keyless ? 'This provider does not need an API key.' : 'Your key stays on this device. Check the provider’s pricing and limits before using paid models.');
+      ? 'This is a public app key, not a private key.'
+      : p.keyless ? 'Nothing to paste here. This provider needs no key.' : 'The key stays on this device. Check the provider’s prices and limits before you use a paid model.');
     sheet.appendChild(keyHelp);
     if (p.keys) {
-      var keyLink = C.el('a', 'setup-key-link', 'Get a key from ' + p.label);
+      var keyLink = C.el('a', 'setup-key-link', 'Get a key: ' + p.label);
       keyLink.href = p.keys;
       keyLink.target = '_blank';
       keyLink.rel = 'noopener noreferrer';
@@ -1990,7 +2013,7 @@
     var modelSeen = {};
     (p.models || []).forEach(function (m) {
       modelSeen[m.id] = true;
-      var option = C.el('option', null, m.name + (m.free ? ' · Free tier' : ' · Paid key') + (m.tools ? ' · tools' : ''));
+      var option = C.el('option', null, m.name + (m.free ? ' · free tier' : ' · paid key') + (m.tools ? ' · tools' : ''));
       option.value = m.id;
       if (m.id === S.cfg.model) option.selected = true;
       model.appendChild(option);
@@ -2012,35 +2035,35 @@
     sheet.appendChild(model);
 
     var advanced = C.el('details', 'setup-advanced');
-    var summary = C.el('summary', null, 'Advanced settings');
+    var summary = C.el('summary', null, 'More options');
     advanced.appendChild(summary);
-    var nameLabel = C.el('label', 'fl', 'Name (optional)');
+    var nameLabel = C.el('label', 'fl', 'Your name (optional)');
     var nameInput = C.el('input');
     nameInput.value = S.cfg.name || '';
-    nameInput.placeholder = 'Shown in your welcome message';
+    nameInput.placeholder = 'Used in the welcome line';
     nameInput.maxLength = 32;
     advanced.appendChild(nameLabel);
     advanced.appendChild(nameInput);
 
-    var customLabel = C.el('label', 'fl', 'Custom model ID (optional)');
+    var customLabel = C.el('label', 'fl', 'Model ID (optional)');
     var customModel = C.el('input');
     customModel.value = '';
-    customModel.placeholder = 'Leave empty to use the model above';
+    customModel.placeholder = 'Leave it empty to keep the model above';
     advanced.appendChild(customLabel);
     advanced.appendChild(customModel);
 
-    var baseLabel = C.el('label', 'fl', 'Custom API URL (optional)');
+    var baseLabel = C.el('label', 'fl', 'API address (optional)');
     var base = C.el('input');
     base.value = S.cfg.base || '';
     base.placeholder = p.base || 'https://provider.example/v1';
     advanced.appendChild(baseLabel);
     advanced.appendChild(base);
 
-    var loadModels = C.el('button', 'btn ghost sm setup-load-models', 'Load available models');
+    var loadModels = C.el('button', 'btn ghost sm setup-load-models', 'List the models this key can use');
     loadModels.type = 'button';
     loadModels.onclick = async function () {
       var apiKey = key.value.trim();
-      if (!apiKey) { C.toast('Add your API key first'); key.focus(); return; }
+      if (!apiKey) { C.toast('Add the key first'); key.focus(); return; }
       loadModels.disabled = true;
       loadModels.textContent = 'Loading…';
       try {
@@ -2063,7 +2086,7 @@
           });
         } else {
           var endpoint = (base.value.trim() || p.base || '').replace(/\/+$/, '');
-          if (!endpoint) throw new Error('This provider needs an API URL.');
+          if (!endpoint) throw new Error('This provider needs an API address.');
           var headers = { accept: 'application/json' };
           if (apiKey) headers.authorization = 'Bearer ' + apiKey;
           var response2 = await fetch(endpoint + '/models', { headers: headers, cache: 'no-store' });
@@ -2074,7 +2097,7 @@
             if (id) { ids.push(id); names[id] = { name: item.name || id }; }
           });
         }
-        if (!ids.length) throw new Error('No chat models were returned.');
+        if (!ids.length) throw new Error('No chat models came back.');
         S.cfg.lists = S.cfg.lists || {};
         S.cfg.modelDetails = S.cfg.modelDetails || {};
         S.cfg.lists[S.cfg.provider] = ids;
@@ -2082,17 +2105,17 @@
         C.persist();
         closeSheet();
         settings();
-        C.toast(ids.length + ' models loaded');
+        C.toast(ids.length + ' models added to the list');
       } catch (error) {
-        C.toast('Could not load models: ' + (error.message || 'unknown error'));
+        C.toast('The model list did not load: ' + (error.message || 'unknown reason'));
       } finally {
         loadModels.disabled = false;
-        loadModels.textContent = 'Load available models';
+        loadModels.textContent = 'List the models this key can use';
       }
     };
     advanced.appendChild(loadModels);
 
-    var searchLabel = C.el('label', 'fl', 'Web search provider');
+    var searchLabel = C.el('label', 'fl', 'Search provider');
     var searchProvider = C.el('select');
     [['', 'Free built-in search'], ['firecrawl', 'Firecrawl Search'], ['tavily', 'Tavily'], ['brave', 'Brave Search']].forEach(function (item) {
       var option = C.el('option', null, item[1]);
@@ -2129,7 +2152,7 @@
     voiceRow.appendChild(voiceToggle);
     advanced.appendChild(voiceRow);
 
-    var backup = C.el('button', 'btn ghost sm', 'Export a backup');
+    var backup = C.el('button', 'btn ghost sm', 'Save a backup');
     backup.type = 'button';
     backup.onclick = function () {
       var blob = new Blob([JSON.stringify({
@@ -2145,15 +2168,15 @@
     advanced.appendChild(backup);
 
     var githubBox = C.el('div', 'setup-github-box');
-    githubBox.appendChild(C.el('label', 'fl', 'GitHub publishing'));
-    var githubStatus = C.el('p', 'mini', 'Connect GitHub to let Classic inspect repositories and prepare pull requests on new branches. Main is not written directly.');
+    githubBox.appendChild(C.el('label', 'fl', 'Send code to GitHub'));
+    var githubStatus = C.el('p', 'mini', 'Link GitHub so Classic can read your repositories and open pull requests on new branches. It never writes to main on its own.');
     githubBox.appendChild(githubStatus);
-    var githubButton = C.el('button', 'btn ghost sm', 'Connect GitHub');
+    var githubButton = C.el('button', 'btn ghost sm', 'Link GitHub');
     githubButton.type = 'button';
     githubButton.onclick = async function () {
-      if (!window.GH) { C.toast('GitHub integration did not load. Refresh and retry.'); return; }
+      if (!window.GH) { C.toast('The GitHub link did not load. Reload the page and try again.'); return; }
       if (location.hostname === 'sleepy-classic.github.io') {
-        C.toast('Opening the secure GitHub connection on the Classic Render app.');
+        C.toast('Opening the secure GitHub link in the Classic web app.');
         GH.login();
         return;
       }
@@ -2161,33 +2184,33 @@
         var connected = await GH.status();
         if (connected) {
           await GH.logout();
-          githubStatus.textContent = 'GitHub disconnected.';
-          githubButton.textContent = 'Connect GitHub';
-          C.toast('GitHub disconnected');
+          githubStatus.textContent = 'GitHub is no longer linked.';
+          githubButton.textContent = 'Link GitHub';
+          C.toast('GitHub not linked');
         } else {
           GH.login();
         }
       } catch (error) {
-        C.toast('GitHub connection failed: ' + (error.message || 'unknown error'));
+        C.toast('The GitHub link failed: ' + (error.message || 'unknown error'));
       }
     };
     githubBox.appendChild(githubButton);
     if (location.hostname === 'sleepy-classic.github.io') {
-      githubStatus.textContent = 'For secure publishing, connect from the Classic Render app. The iPhone Home Screen app will open it when you tap Connect.';
-      githubButton.textContent = 'Continue on Render';
+      githubStatus.textContent = 'Linking needs the Classic web app, where the sign-in stays secure. The iPhone Home Screen app opens it when you tap Connect.';
+      githubButton.textContent = 'Continue in the web app';
     } else if (window.GH) {
       GH.status().then(function (connected) {
         githubStatus.textContent = connected
-          ? 'Connected as ' + (GH.user.login || 'GitHub user') + '. Classic can prepare reviewable pull requests.'
-          : 'Not connected. Your GitHub token stays in an encrypted, HttpOnly server cookie.';
-        githubButton.textContent = connected ? 'Disconnect GitHub' : 'Connect GitHub';
+          ? 'Linked as ' + (GH.user.login || 'a GitHub user') + '. Classic can prepare pull requests for you to review.'
+          : 'Not linked. The GitHub token stays in an encrypted cookie the page cannot read.';
+        githubButton.textContent = connected ? 'Unlink GitHub' : 'Link GitHub';
       }).catch(function () {});
     }
     advanced.appendChild(githubBox);
     sheet.appendChild(advanced);
 
     var actions = C.el('div', 'sact');
-    var save = C.el('button', 'btn', 'Save connection');
+    var save = C.el('button', 'btn', 'Keep the connection');
     save.type = 'button';
     save.onclick = function () {
       if (p.oauth) S.cfg.pollinationsAppKey = key.value.trim();
@@ -2201,22 +2224,22 @@
       closeSheet();
       renderModelBar();
       updateChip();
-      C.toast('Connection saved');
+      C.toast('Connection kept');
     };
     actions.appendChild(save);
 
     if (p.oauth) {
-      var connect = C.el('button', 'btn ghost', C.Pollinations.connected() ? 'Reconnect account' : 'Connect account');
+      var connect = C.el('button', 'btn ghost', C.Pollinations.connected() ? 'Link the account again' : 'Link the account');
       connect.type = 'button';
       connect.onclick = async function () {
         var appKey = key.value.trim();
-        if (!/^pk_[A-Za-z0-9_-]+$/.test(appKey)) { C.toast('Enter a valid public App Key first'); key.focus(); return; }
+        if (!/^pk_[A-Za-z0-9_-]+$/.test(appKey)) { C.toast('Add a valid public app key first'); key.focus(); return; }
         S.cfg.pollinationsAppKey = appKey;
         C.persist();
         connect.disabled = true;
-        connect.textContent = 'Opening sign-in…';
+        connect.textContent = 'Opening the sign-in…';
         try { await C.Pollinations.authorize(); }
-        catch (error) { connect.disabled = false; connect.textContent = 'Connect account'; C.toast(error.message || 'Could not start sign-in'); }
+        catch (error) { connect.disabled = false; connect.textContent = 'Link the account'; C.toast(error.message || 'The sign-in did not start'); }
       };
       actions.appendChild(connect);
     }
@@ -2234,7 +2257,7 @@
       chip.textContent = C.modelName(S.cfg);
       chip.classList.toggle('free', free);
       chip.title = provider.label + ' · ' + S.cfg.model +
-        (provider.oauth ? ' · uses your account balance' : free ? ' · free' : ' · paid, billed by provider');
+        (provider.oauth ? ' · billed to your account' : free ? ' · free' : ' · paid, billed by the provider');
     }
     var sub = $('#tbSub');
     if (sub) {
@@ -2243,7 +2266,7 @@
         ? (provider.oauth ? 'connected · ' : C.isFree(S.cfg) ? 'free · ' : 'paid · ') +
           C.Tools.count() + ' tools · ' +
           S.mcp.filter(function (s) { return s.status === 'on'; }).length + ' connectors · ready'
-        : provider.oauth ? 'connect Pollinations in Settings' : 'no key yet — open Settings';
+        : provider.oauth ? 'link Pollinations in Settings' : 'no key yet · open Settings';
     }
   }
 
@@ -2332,26 +2355,26 @@
 
     var p = C.PROVIDERS[onProvider] || C.PROVIDERS.google;
     var keyLabel = $('#onKeyLabel');
-    if (keyLabel) keyLabel.textContent = p.oauth ? 'Public app key' : 'API key';
+    if (keyLabel) keyLabel.textContent = p.oauth ? 'Public app key' : 'Your key';
     var key = $('#onKey');
     key.style.display = '';
     key.disabled = !!p.keyless;
     key.value = p.oauth ? (S.cfg.pollinationsAppKey || '') :
       (C.keyFor({ provider: onProvider, key: S.cfg.key, keys: S.cfg.keys }) || '');
-    key.placeholder = p.oauth ? 'pk_…' : p.keyless ? 'No key needed' : 'Paste your API key';
+    key.placeholder = p.oauth ? 'pk_…' : p.keyless ? 'No key needed here' : 'Paste the API key';
     key.autocomplete = 'off';
     key.spellcheck = false;
 
     var keyHint = $('#keyHint');
     if (keyHint) keyHint.textContent = p.keyless
-      ? 'No key required'
-      : p.oauth ? 'Used to identify the app' : 'Stored only in this browser';
+      ? 'No key needed'
+      : p.oauth ? 'Shows the provider which app is asking' : 'Kept in this browser only';
 
     var link = $('#onKeyLink');
     if (link) {
       if (p.keys) {
         link.href = p.keys;
-        link.textContent = 'Get a key from ' + p.label;
+        link.textContent = 'Get a key: ' + p.label;
         link.classList.remove('hide');
       } else {
         link.classList.add('hide');
@@ -2370,7 +2393,7 @@
     else if (p.models && p.models.length) model.value = p.models[0].id;
 
     var go = $('#onGo');
-    if (go && go.firstChild) go.firstChild.nodeValue = p.oauth ? 'Connect account' : 'Connect and continue';
+    if (go && go.firstChild) go.firstChild.nodeValue = p.oauth ? 'Link this account' : 'Keep going';
   }
 
   function wireOnboarding() {
@@ -2382,7 +2405,7 @@
       S.cfg.model = model || C.defaultModel(onProvider);
       if (provider.oauth) {
         if (!/^pk_[A-Za-z0-9_-]+$/.test(key)) {
-          C.toast('Enter a valid public App Key first');
+          C.toast('Add a valid public app key first');
           $('#onKey').focus();
           return;
         }
@@ -2405,7 +2428,7 @@
       $('#onboard').classList.add('hide');
       updateChip();
       renderModelBar();
-      C.toast('Classic is ready');
+      C.toast('Classic is set up');
       setTimeout(function () { $('#in').focus(); }, 180);
     };
     $('#onSkip').onclick = function () {
@@ -2436,7 +2459,7 @@
     if (C.Pollinations) {
       C.Pollinations.handleRedirect().catch(function (error) {
         console.error('Pollinations redirect could not be completed:', error);
-        C.toast('Provider sign-in could not be completed. You can retry it in Setup.');
+        C.toast('The provider sign-in did not finish. You can try again in Settings.');
       });
     }
 
@@ -2483,7 +2506,7 @@
       console.error('Classic startup failed:', error);
       var panel = $('#onboard');
       if (panel) panel.classList.add('hide');
-      C.toast('Classic could not finish loading: ' + (error && error.message ? error.message : 'unknown error') + '. Refresh to retry.');
+              C.toast('Classic did not finish loading: ' + (error && error.message ? error.message : 'unknown reason') + '. Reload the page to try again.');
     }
   }
 
@@ -2609,8 +2632,8 @@
           send();
         };
         r.start();
-        C.toast('Listening…');
-      } catch (e) { C.toast('Mic not available'); }
+        C.toast('Listening now…');
+      } catch (e) { C.toast('No microphone here'); }
     };
     var cam = $('#cam');
     if (cam) cam.onclick = function () { if (C.Camera) C.Camera.open(); };
@@ -2622,10 +2645,10 @@
         refreshPreview();
         showView('chat');
         input.value = k === 'website'
-          ? 'I scaffolded a website — build it out into something real. Pick a strong direction and write the files.'
+          ? 'I started a website skeleton. Take it further: choose one strong direction and write the real files.'
           : k === 'game'
-            ? 'I scaffolded a game — turn it into something genuinely fun with a real loop, scoring and polish.'
-            : 'I scaffolded a Discord bot — build it out with proper slash commands and a README.';
+            ? 'I started a game skeleton. Make it properly fun: a real loop, a score and some finish.'
+            : 'I started a Discord bot skeleton. Finish it with real slash commands and a README.';
         input.focus();
       };
     });
@@ -2633,17 +2656,17 @@
     $('#btnNewProj').onclick = newProject;
     var visualEditButton = $('#btnVisualEdit');
     if (visualEditButton && C.Studio) {
-      visualEditButton.textContent = C.Studio.visualEditEnabled ? 'Exit visual edit' : 'Visual edit';
+      visualEditButton.textContent = C.Studio.visualEditEnabled ? 'Leave visual edit' : 'Edit on the page';
       visualEditButton.classList.toggle('on', C.Studio.visualEditEnabled);
       visualEditButton.onclick = function () { C.Studio.toggleVisualEdit(); };
     }
-    $('#btnRefresh').onclick = function () { refreshPreview(); C.toast('Preview reloaded'); };
+    $('#btnRefresh').onclick = function () { refreshPreview(); C.toast('Preview started again'); };
     $('#btnZip').onclick = function () { C.Workspace.download(); };
     var mapBtn = $('#btnProjectMap');
     if (mapBtn) mapBtn.onclick = openProjectMap;
     $('#btnOpenPage').onclick = function () {
       var html = C.Workspace.assemble();
-      if (!html) { C.toast('Nothing to open'); return; }
+      if (!html) { C.toast('Nothing to open yet'); return; }
       var blob = new Blob([html], { type: 'text/html' });
       window.open(URL.createObjectURL(blob), '_blank');
     };

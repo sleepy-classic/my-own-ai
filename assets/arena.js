@@ -57,14 +57,14 @@
     };
     return C.Providers.run({
       cfg: cfg,
-      system: 'You are ' + (m.name || m.model) + ', one model engine in a fair comparison. Answer the prompt directly and completely. No preamble, no mention of other models.',
+      system: 'You are ' + (m.name || m.model) + ', taking part in a side-by-side test. Answer the prompt fully and directly. Do not mention other models.',
       turns: [{ role: 'user', text: prompt }],
       tools: [],
       onText: null
     }).then(function (res) {
       return { text: String((res && res.text) || '').trim() };
     }).catch(function (error) {
-      return { error: String((error && error.message) || 'The request failed.') };
+      return { error: String((error && error.message) || 'The request did not complete.') };
     });
   }
 
@@ -72,13 +72,13 @@
     var list = models();
     var sheet = C.UI.openSheet();
     sheet.classList.add('arena-sheet');
-    sheet.appendChild(C.el('h3', null, 'Model arena'));
-    sheet.appendChild(C.el('p', 'sd', 'Send one prompt to two models. Read both answers, then pick the better one. Wins stay in this browser.'));
+    sheet.appendChild(C.el('h3', null, 'Model duel'));
+    sheet.appendChild(C.el('p', 'sd', 'Give two models the same prompt. Read both answers, then choose the better one. The score stays on this device.'));
 
     if (list.length < 2) {
-      sheet.appendChild(C.el('p', 'sd', 'The arena needs two models. Add a key for another provider, or pick another model, then open the arena again.'));
+      sheet.appendChild(C.el('p', 'sd', 'This needs two models. Add a key for a second provider, or choose another model, then come back.'));
       var only = C.el('div', 'sact');
-      var manage = C.el('button', 'btn', 'Manage AI models');
+      var manage = C.el('button', 'btn', 'Open AI settings');
       manage.type = 'button';
       manage.onclick = function () { C.UI.closeSheet(); if (C.Settings) C.Settings.open('ai'); };
       only.appendChild(manage);
@@ -94,7 +94,7 @@
     var selA = C.el('select');
     var selB = C.el('select');
     [selA, selB].forEach(function (sel) {
-      sel.setAttribute('aria-label', 'Choose a model');
+      sel.setAttribute('aria-label', 'Pick a model');
       list.forEach(function (m) {
         var o = C.el('option', null, m.name + (m.label ? ' · ' + m.label : ''));
         o.value = key(m);
@@ -112,10 +112,10 @@
     selB.onchange = function () { ensureDistinct(selA); };
     var pair = C.el('div', 'arena-pair');
     var colA = C.el('label', 'arena-pick');
-    colA.appendChild(C.el('span', 'fl', 'Model A'));
+    colA.appendChild(C.el('span', 'fl', 'First model'));
     colA.appendChild(selA);
     var colB = C.el('label', 'arena-pick');
-    colB.appendChild(C.el('span', 'fl', 'Model B'));
+    colB.appendChild(C.el('span', 'fl', 'Second model'));
     colB.appendChild(selB);
     pair.appendChild(colA);
     pair.appendChild(colB);
@@ -124,11 +124,11 @@
 
     var prompt = C.el('textarea', 'arena-prompt');
     prompt.rows = 3;
-    prompt.placeholder = 'One prompt for both models, e.g. "Write a short launch note for a note-taking app."';
+    prompt.placeholder = 'One prompt for both, like “Write three lines about rain.”';
     sheet.appendChild(prompt);
 
     var bar = C.el('div', 'sact');
-    var sendBtn = C.el('button', 'btn', 'Send to both');
+    var sendBtn = C.el('button', 'btn', 'Ask both');
     sendBtn.type = 'button';
     var closeBtn = C.el('button', 'btn ghost', 'Close');
     closeBtn.type = 'button';
@@ -142,19 +142,19 @@
 
     var grid = C.el('div', 'arena-grid');
     var cols = {};
-    [['a', 'Model A'], ['b', 'Model B']].forEach(function (side) {
+    [['a', 'First model'], ['b', 'Second model']].forEach(function (side) {
       var col = C.el('div', 'arena-col');
       var head = C.el('div', 'arena-head');
       var name = C.el('b', null, side[1]);
       head.appendChild(name);
-      var better = C.el('button', 'btn ghost sm', 'Better');
+      var better = C.el('button', 'btn ghost sm', 'This one is better');
       better.type = 'button';
       better.disabled = true;
       better.onclick = function () { vote(side[0]); };
       head.appendChild(better);
       col.appendChild(head);
       var body = C.el('div', 'arena-answer');
-      body.appendChild(C.el('p', 'mini', 'Waiting for a prompt.'));
+      body.appendChild(C.el('p', 'mini', 'No answer yet.'));
       col.appendChild(body);
       grid.appendChild(col);
       cols[side[0]] = { col: col, name: name, better: better, body: body, model: null, text: '' };
@@ -162,7 +162,7 @@
     sheet.appendChild(grid);
 
     var tieRow = C.el('div', 'arena-tie');
-    var tie = C.el('button', 'btn ghost sm', 'Both are equal');
+    var tie = C.el('button', 'btn ghost sm', 'Neither is better');
     tie.type = 'button';
     tie.disabled = true;
     tie.onclick = function () { vote('tie'); };
@@ -202,14 +202,14 @@
       var c = cols[side];
       c.body.textContent = '';
       if (result.error) {
-        c.body.appendChild(C.el('p', 'arena-error', 'This model failed: ' + result.error));
+        c.body.appendChild(C.el('p', 'arena-error', 'This model did not answer: ' + result.error));
         c.col.classList.add('bad');
         return;
       }
       c.text = result.text;
       c.col.classList.remove('bad');
-      c.body.appendChild(C.md(result.text.length > MAX_CHARS ? result.text.slice(0, MAX_CHARS) + '\n\n[shortened in the arena]' : result.text));
-      if (result.text.length > MAX_CHARS) c.body.appendChild(C.el('p', 'mini', 'The answer is longer than the arena shows. Pick a winner from what you can read.'));
+      c.body.appendChild(C.md(result.text.length > MAX_CHARS ? result.text.slice(0, MAX_CHARS) + '\n\n[cut for length here]' : result.text));
+      if (result.text.length > MAX_CHARS) c.body.appendChild(C.el('p', 'mini', 'The answer is longer than this panel. Choose from what you can read.'));
     }
 
     function vote(winner) {
@@ -222,37 +222,37 @@
       tie.disabled = true;
       cols.a.col.classList.toggle('win', winner === 'a');
       cols.b.col.classList.toggle('win', winner === 'b');
-      status.textContent = winner === 'tie' ? 'Saved as a tie.' : (winner === 'a' ? pairNow.a.name : pairNow.b.name) + ' gets the win.';
+      status.textContent = winner === 'tie' ? 'Saved as a tie.' : (winner === 'a' ? pairNow.a.name : pairNow.b.name) + ' takes the win.';
       paintBoard(board);
-      C.toast('Vote saved on this device.');
+      C.toast('Your pick is saved here.');
     }
 
     sendBtn.onclick = function () {
       if (busy) return;
       var text = prompt.value.trim();
-      if (!text) { prompt.focus(); status.textContent = 'Write a prompt first.'; return; }
+      if (!text) { prompt.focus(); status.textContent = 'Write the prompt first.'; return; }
       var pairNow = chosen();
-      if (!pairNow.a || !pairNow.b) { status.textContent = 'Pick two different models.'; return; }
-      if (key(pairNow.a) === key(pairNow.b)) { status.textContent = 'Pick two different models.'; return; }
+      if (!pairNow.a || !pairNow.b) { status.textContent = 'Choose two different models.'; return; }
+      if (key(pairNow.a) === key(pairNow.b)) { status.textContent = 'Choose two different models.'; return; }
       busy = true;
       resetVote();
       sendBtn.disabled = true;
-      status.textContent = 'Asking both models…';
+      status.textContent = 'Asking both…';
       cols.a.col.classList.remove('win', 'bad');
       cols.b.col.classList.remove('win', 'bad');
       cols.a.body.textContent = '';
       cols.b.body.textContent = '';
-      cols.a.body.appendChild(C.el('p', 'mini', 'Working…'));
-      cols.b.body.appendChild(C.el('p', 'mini', 'Working…'));
+      cols.a.body.appendChild(C.el('p', 'mini', 'Thinking…'));
+      cols.b.body.appendChild(C.el('p', 'mini', 'Thinking…'));
       Promise.all([ask(pairNow.a, text), ask(pairNow.b, text)]).then(function (res) {
         fill('a', res[0]);
         fill('b', res[1]);
         busy = false;
         sendBtn.disabled = false;
         var okA = !res[0].error, okB = !res[1].error;
-        status.textContent = okA && okB ? 'Both answers are in. Pick the better one.'
-          : okA || okB ? 'One model failed. You can still pick the model that answered, or try again.'
-          : 'Both models failed. Check the keys in Settings, then try again.';
+        status.textContent = okA && okB ? 'Both answers are here. Choose the better one.'
+          : okA || okB ? 'One model did not answer. You can still choose the other one, or try again.'
+          : 'Neither model answered. Check your keys in settings, then try again.';
         cols.a.better.disabled = !okA;
         cols.b.better.disabled = !okB;
         tie.disabled = !(okA && okB);
@@ -270,20 +270,20 @@
     }).filter(function (r) { return r.w + r.l + r.t > 0; })
       .sort(function (a, b) { return (b.w - a.w) || (a.l - b.l) || a.name.localeCompare(b.name); });
 
-    var head = C.el('div', 'sectlabel mono', 'LOCAL LEADERBOARD');
+    var head = C.el('div', 'sectlabel mono', 'SCORES ON THIS DEVICE');
     var clear = C.el('button', 'linky', 'Clear');
     clear.type = 'button';
     clear.onclick = function () {
-      if (!window.confirm('Clear every arena win in this browser?')) return;
+      if (!window.confirm('Clear every score on this device?')) return;
       saveScores({});
       paintBoard(host);
-      C.toast('Leaderboard cleared.');
+      C.toast('Scores cleared.');
     };
     head.appendChild(clear);
     host.appendChild(head);
-    host.appendChild(C.el('p', 'lm-foot', 'Wins stay in this browser. The arena works with no account and sends nothing to a server.'));
+    host.appendChild(C.el('p', 'lm-foot', 'Scores never leave this device. No account is needed, and nothing is sent to a server.'));
     if (!rows.length) {
-      host.appendChild(C.el('p', 'mini', 'No votes yet. Pick a winner after the first pair of answers.'));
+      host.appendChild(C.el('p', 'mini', 'No picks yet. Choose a winner after the first pair of answers.'));
       return;
     }
     var list = C.el('div', 'arena-rows');

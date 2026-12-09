@@ -8,15 +8,15 @@
   };
 
   var FEATURES = {
-    diff: { tier: 'pro', name: 'Review file changes', note: 'Accept or reject each file before it is written.' },
-    projects: { tier: 'pro', name: 'Unlimited projects', note: 'Free includes one project.' },
-    publish: { tier: 'pro', name: 'One-tap publish', note: 'Publish a build to a shareable link.' },
-    history: { tier: 'pro', name: 'Long version history', note: 'Free keeps the last three snapshots.' },
-    router: { tier: 'pro', name: 'Auto model routing', note: 'Choose a model per task automatically.' },
+    diff: { tier: 'pro', name: 'Review each file change', note: 'Accept or reject a file before it is saved.' },
+    projects: { tier: 'pro', name: 'Unlimited projects', note: 'Free holds one project.' },
+    publish: { tier: 'pro', name: 'Publish in one tap', note: 'Put a build on a link you can share.' },
+    history: { tier: 'pro', name: 'Long version history', note: 'Free keeps the last three versions.' },
+    router: { tier: 'pro', name: 'Automatic model choice', note: 'Classic picks a model for each task.' },
     cost: { tier: 'pro', name: 'Cost meter and daily cap', note: 'Track spend and set a daily limit.' },
-    enhancer: { tier: 'pro', name: 'Prompt enhancer', note: 'Rewrite a vague request into a precise brief.' },
-    brief: { tier: 'pro', name: 'Project brief file', note: 'A BRIEF.md each project reads first.' },
-    presets: { tier: 'pro', name: 'Team presets', note: 'Fast, balanced and max-quality model teams.' }
+    enhancer: { tier: 'pro', name: 'Prompt helper', note: 'Turn a vague request into a clear brief.' },
+    brief: { tier: 'pro', name: 'Project brief file', note: 'A BRIEF.md that each project reads first.' },
+    presets: { tier: 'pro', name: 'Model teams', note: 'Fast, balanced and top-quality teams.' }
   };
 
   var FREE_PROJECT_LIMIT = 1;
@@ -41,7 +41,7 @@
 
   function setTier(tier) {
     if (source === 'server') {
-      C.toast('Your plan is set by your account, not this browser');
+      C.toast('Your account sets the plan, not this browser.');
       return false;
     }
     if (!TIERS[tier]) return false;
@@ -62,12 +62,24 @@
   function gate(feature, onBlocked) {
     if (has(feature)) return true;
     var f = FEATURES[feature] || { name: feature, note: '' };
-    C.toast(f.name + ' is a Pro feature. ' + f.note);
+    C.toast(f.name + ' is part of Pro. ' + f.note);
     if (onBlocked) onBlocked(f);
     return false;
   }
 
+  /* Static hosts (GitHub Pages, the Freebuff site, a local file) have no API
+     behind /api. Asking anyway only fills the console with 404s, so the plan
+     stays local there and nothing is requested. */
+  function hasApi() {
+    var host = location.hostname;
+    if (location.protocol === 'file:') return false;
+    if (/(^|\.)github\.io$/.test(host)) return false;
+    if (/(^|\.)freebuff\.site$/.test(host)) return false;
+    return true;
+  }
+
   function refresh() {
+    if (!hasApi()) return Promise.resolve(current());
     return fetch('api/entitlement', { headers: { accept: 'application/json' } })
       .then(function (r) {
         if (!r.ok) throw new Error(String(r.status));
@@ -104,13 +116,15 @@
     isOwner: function () { return source === 'server' && ownerFlag; },
     isPaid: function () { return source === 'server' && (paidFlag || ownerFlag); },
     licence: function () { return licenceFlag; },
+    hasApi: hasApi,
     redeem: function (value) {
+      if (!hasApi()) return Promise.reject(new Error('Codes need the hosted version of Classic. This copy has no server for them.'));
       return fetch('api/license', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(/^cs_/.test(value) ? { session_id: value } : { code: value })
       }).then(function (r) { return r.json(); }).then(function (j) {
-        if (!j || !j.pro) throw new Error((j && j.error) || 'That did not unlock Pro');
+        if (!j || !j.pro) throw new Error((j && j.error) || 'That code did not unlock Pro');
         return refresh();
       });
     },

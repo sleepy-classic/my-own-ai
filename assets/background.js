@@ -38,19 +38,19 @@
     var button = $('#backgroundModeBtn');
     if (!button) return;
     button.classList.toggle('active', routing);
-    button.textContent = routing ? 'Background on' : (enabled ? 'Enable background' : 'Set up background');
-    button.title = routing ? 'Background routing is on' : enabled ? 'Turn on background routing' : 'Set up optional background mode';
+    button.textContent = routing ? 'Background active' : (enabled ? 'Turn on' : 'Set up');
+    button.title = routing ? 'Tasks go to a worker' : enabled ? 'Start background mode' : 'Set up background mode';
     button.setAttribute('aria-pressed', routing ? 'true' : 'false');
     button.title = routing
-      ? 'Background mode is on. Tap to turn it off.'
-      : (enabled ? 'Background key is saved. Tap to route new requests in background.' : 'Set up background mode');
+      ? 'Background mode is on. Press to stop it.'
+      : (enabled ? 'The key is saved. Press to send new requests to a worker.' : 'Set up background mode');
   }
 
   async function accessToken() {
-    if (!C.Auth || !C.Auth.current || !C.Auth.current()) throw new Error('Sign in to Classic before enabling background mode.');
-    if (!C.Auth.getAccessToken) throw new Error('Refresh Classic to load secure account access.');
+    if (!C.Auth || !C.Auth.current || !C.Auth.current()) throw new Error('Sign in to Classic first. Background mode uses your account.');
+    if (!C.Auth.getAccessToken) throw new Error('Reload Classic to load account access.');
     var token = await C.Auth.getAccessToken();
-    if (!token) throw new Error('Your sign-in session expired. Sign in again.');
+    if (!token) throw new Error('Your session ended. Sign in again.');
     return token;
   }
 
@@ -66,7 +66,7 @@
       body: JSON.stringify(Object.assign({ action: action }, payload || {}))
     });
     var data = await response.json().catch(function () { return {}; });
-    if (!response.ok) throw new Error(data.error || 'Background service returned HTTP ' + response.status + '.');
+    if (!response.ok) throw new Error(data.error || 'The background service answered with HTTP ' + response.status + '.');
     return data;
   }
 
@@ -74,8 +74,8 @@
     routing = !!value && enabled;
     C.save('background_routing', routing);
     updateButton();
-    if (routing) toast('New text requests will run in background.');
-    else toast('Background routing is off. New requests run in this browser.');
+    if (routing) toast('New text requests now go to a worker.');
+    else toast('Background mode is off. Requests run in this browser again.');
   }
 
   function closeModal(modal) {
@@ -94,47 +94,47 @@
 
     var sheet = el('div', 'bg-settings-sheet');
     var head = el('div', 'bg-settings-head');
-    var kicker = el('div', 'bg-kicker mono', 'CLASSIC / BACKGROUND');
+    var kicker = el('div', 'bg-kicker mono', 'BACKGROUND · WORKER');
     var close = el('button', 'iconbtn', '×');
     close.type = 'button';
-    close.setAttribute('aria-label', 'Close');
+    close.setAttribute('aria-label', 'Close panel');
     close.onclick = function () { closeModal(modal); };
     head.appendChild(kicker);
     head.appendChild(close);
     sheet.appendChild(head);
 
-    sheet.appendChild(el('h2', null, 'Keep tasks running'));
+    sheet.appendChild(el('h2', null, 'Tasks that outlast the tab'));
     sheet.appendChild(el('p', 'bg-settings-copy',
-      'Classic can save a task to Supabase and continue it in scheduled worker runs after you close the app. Each run checkpoints its progress, so a task can take longer than one 150-second function window.'
+      'Classic can hand a task to Supabase and let worker runs carry it on after you close the app. Each run saves its progress, so a long task can span more than one 150-second run.'
     ));
 
     var disclosure = el('div', 'bg-disclosure');
-    disclosure.appendChild(el('b', null, 'Your key stays local unless you enable this.'));
+    disclosure.appendChild(el('b', null, 'Your key stays here until you turn this on.'));
     disclosure.appendChild(el('p', null,
-      'Pressing the button below sends the selected OpenRouter key over HTTPS. The server encrypts it with AES-GCM and stores it in a private Supabase table; the encryption key is held in Supabase Vault. When you submit a background task, its text conversation/context and current workspace snapshot are also uploaded to your Supabase project so the worker can continue after you close Classic. Review files first and remove private content. Disable background mode to delete the saved encrypted key.'
+      'The button below sends the selected OpenRouter key over HTTPS. The server encrypts it with AES-GCM and keeps it in a private Supabase table; the encryption key lives in Supabase Vault. When you send a background task, its text history and the current workspace snapshot also go to your Supabase project, so a worker can continue after you close Classic. Check your files first and remove anything private. Turn background mode off to erase the saved key.'
     ));
     sheet.appendChild(disclosure);
 
     var restrictions = el('ul', 'bg-restrictions');
     [
-      'Only OpenRouter free models: openrouter/free or model IDs ending :free.',
-      'No paid models and no automatic paid fallback.',
-      'Free models have provider rate limits; long tasks may pause between worker cycles.',
-      'Background tasks can create, read, edit and delete workspace files.',
+      'Free OpenRouter models only: openrouter/free, or model IDs that end in :free.',
+      'No paid model and no paid fallback, ever.',
+      'Free models have rate limits, so a long task can wait between worker runs.',
+      'A background task can create, read, edit and delete workspace files.',
       'Browser actions, MCP tools, local device access and attachments cannot run while the app is closed.'
     ].forEach(function (item) { restrictions.appendChild(el('li', null, item)); });
     sheet.appendChild(restrictions);
 
     var selected = currentModel();
     var choice = el('div', 'bg-model-choice');
-    choice.appendChild(el('span', 'mono', 'CURRENT MODEL'));
+    choice.appendChild(el('span', 'mono', 'MODEL NOW'));
     choice.appendChild(el('b', null, (C.PROVIDERS[selected.provider] || {}).label || selected.provider || 'None'));
-    choice.appendChild(el('code', null, selected.model || 'No model selected'));
+    choice.appendChild(el('code', null, selected.model || 'No model yet'));
     var ready = eligibleModel() && !!C.keyFor(C.state.cfg);
-    choice.appendChild(el('small', null, ready ? 'Free model and local key detected.' : 'Select a free OpenRouter model and save its key in Setup first.'));
+    choice.appendChild(el('small', null, ready ? 'Free model and saved key found.' : 'Pick a free OpenRouter model and save its key in Setup first.'));
     sheet.appendChild(choice);
 
-    var save = el('button', 'btn wide bg-save-key', enabled ? 'Update encrypted background key' : 'Enable with this free model');
+    var save = el('button', 'btn wide bg-save-key', enabled ? 'Update the saved key' : 'Enable with this free model');
     save.type = 'button';
     save.disabled = !ready;
     save.onclick = async function () {
@@ -142,22 +142,22 @@
       var model = currentModel();
       var key = C.keyFor(C.state.cfg);
       if (!eligibleModel() || !key) {
-        toast('Choose a free OpenRouter model and connect its key in Setup first.');
+        toast('Pick a free OpenRouter model and connect its key in Setup first.');
         return;
       }
       busy = true;
       save.disabled = true;
-      save.textContent = 'Encrypting and saving…';
+      save.textContent = 'Saving the key…';
       try {
         await api('enable', { provider: model.provider, model: model.model, key: key });
         enabled = true;
         credential = { provider: model.provider, model: model.model };
         setRouting(true);
         closeModal(modal);
-        toast('Background mode enabled. Your key was saved encrypted.');
+        toast('Background mode is on. The key is saved encrypted.');
         await refresh();
       } catch (error) {
-        toast(error.message || 'Could not enable background mode.');
+        toast(error.message || 'Background mode could not start.');
         save.disabled = false;
         save.textContent = 'Try again';
       } finally {
@@ -167,13 +167,13 @@
     sheet.appendChild(save);
 
     if (enabled) {
-      var disable = el('button', 'btn ghost wide bg-disable', 'Disable and delete saved key');
+      var disable = el('button', 'btn ghost wide bg-disable', 'Turn off and remove the key');
       disable.type = 'button';
       disable.onclick = async function () {
         if (busy) return;
         busy = true;
         disable.disabled = true;
-        disable.textContent = 'Deleting…';
+        disable.textContent = 'Removing…';
         try {
           await api('disable');
           enabled = false;
@@ -181,9 +181,9 @@
           setRouting(false);
           closeModal(modal);
           await refresh();
-          toast('Saved background key deleted.');
+          toast('The saved key is gone.');
         } catch (error) {
-          toast(error.message || 'Could not disable background mode.');
+          toast(error.message || 'Background mode could not stop.');
           disable.disabled = false;
           disable.textContent = 'Try again';
         } finally {
@@ -194,7 +194,7 @@
     }
 
     sheet.appendChild(el('p', 'bg-settings-foot',
-      'Supabase Free: each Edge Function run is limited to 150 seconds. The worker saves a checkpoint and continues on later scheduled runs. Free projects may pause after prolonged inactivity.'
+      'On Supabase Free, each Edge Function run stops at 150 seconds. The worker saves a checkpoint and picks up on a later run. A free project can also pause after a long quiet spell.'
     ));
     modal.appendChild(sheet);
     modal.addEventListener('click', function (event) {
@@ -236,7 +236,7 @@
     panel.classList.remove('hide');
 
     var header = el('div', 'bg-panel-head');
-    header.appendChild(el('span', 'mono', 'BACKGROUND QUEUE'));
+    header.appendChild(el('span', 'mono', 'TASKS IN BACKGROUND'));
     header.appendChild(el('span', 'bg-panel-count mono', shown.length + ' / 3'));
     panel.appendChild(header);
 
@@ -244,10 +244,10 @@
       var card = el('div', 'bg-job-card');
       var main = el('div', 'bg-job-main');
       var top = el('div', 'bg-job-top');
-      top.appendChild(el('b', null, job.title || 'Classic task'));
+      top.appendChild(el('b', null, job.title || 'Untitled task'));
       top.appendChild(el('span', 'bg-job-state ' + String(job.status || ''), String(job.status || 'queued').toUpperCase()));
       main.appendChild(top);
-      main.appendChild(el('p', null, job.error || job.stage || 'Waiting for a worker…'));
+      main.appendChild(el('p', null, job.error || job.stage || 'Waiting for a worker'));
 
       var track = el('div', 'bg-job-track');
       var fill = el('i');
@@ -265,7 +265,7 @@
             await api('cancel', { id: job.id });
             await refresh();
           } catch (error) {
-            toast(error.message || 'Could not cancel this task.');
+            toast(error.message || 'The task could not be stopped.');
             cancel.disabled = false;
           }
         };
@@ -297,7 +297,7 @@
     avatar.appendChild(img);
     var body = el('div', 'body');
     var meta = el('div', 'meta');
-    meta.appendChild(el('span', null, 'CLASSIC · BACKGROUND'));
+    meta.appendChild(el('span', null, 'CLASSIC · WORKER'));
     body.appendChild(meta);
     var markdown = el('div', 'md');
     if (C.md) markdown.appendChild(C.md(text));
@@ -337,9 +337,9 @@
     C.persist();
     if (C.Shell && C.Shell.saveActive) C.Shell.saveActive();
     if (C.Notify && C.Notify.completed) {
-      C.Notify.completed('Background work is finished', (job.title || 'Your Classic task') + ' is ready. Workspace and result restored.', 'background-' + job.id, { system: true });
+      C.Notify.completed('Background work is finished', (job.title || 'A Classic task') + ' is ready. Files and answer are back.', 'background-' + job.id, { system: true });
     } else {
-      toast('Background task completed. Workspace and result restored.');
+      toast('The task is done. Files and answer are back.');
     }
   }
 
@@ -376,18 +376,18 @@
     }
     if (!eligibleModel()) {
       setRouting(false);
-      toast('Background mode accepts only OpenRouter free models. Switch models or use normal chat.');
+      toast('Background mode takes free OpenRouter models only. Switch model, or chat as usual.');
       return;
     }
     if (credential && (credential.provider !== currentModel().provider || credential.model !== currentModel().model)) {
       setRouting(false);
       openSettings();
-      toast('Your saved background model changed. Update the encrypted key for the selected free model.');
+      toast('The model changed since you saved the key. Update the key for the free model you picked.');
       return;
     }
     var attach = $('#attach');
     if (attach && !attach.classList.contains('hide')) {
-      toast('Background mode supports text only. Turn BG off to send attachments.');
+      toast('Background mode takes text only. Turn background off to send attachments.');
       return;
     }
 
@@ -442,10 +442,10 @@
       C.persist();
       if (C.Shell && C.Shell.saveActive) C.Shell.saveActive();
       addUserBubble(text);
-      toast('Background task queued. You can close Classic.');
+      toast('Task queued. You can close Classic now.');
       await refresh();
     } catch (error) {
-      toast(error.message || 'Could not queue the background task.');
+      toast(error.message || 'The task could not be queued.');
     } finally {
       busy = false;
     }
@@ -458,16 +458,16 @@
     var input = $('#in');
     var text = input && input.value.trim();
     if (busy) {
-      toast('A background task is already being queued. Try again in a moment.');
+      toast('A task is already on its way. Give it a moment.');
       return;
     }
     var attach = $('#attach');
     if (attach && !attach.classList.contains('hide')) {
-      toast('Background mode supports text only. Turn BG off to send attachments.');
+      toast('Background mode takes text only. Turn background off to send attachments.');
       return;
     }
     if (!text) {
-      toast('Background mode currently supports text requests only.');
+      toast('Background mode needs text. Add a line and send again.');
       return;
     }
     createJob(text);

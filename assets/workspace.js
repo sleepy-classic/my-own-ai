@@ -19,13 +19,13 @@
     var rows = W.versions();
     var encoded = JSON.stringify(files);
     if (rows.length && JSON.stringify(rows[rows.length - 1].files || {}) === encoded) return rows[rows.length - 1];
-    var row = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), label: String(label || 'Saved version'), files: files, project: C.state.proj || 'Untitled project' };
+    var row = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), label: String(label || 'Checkpoint'), files: files, project: C.state.proj || 'Untitled project' };
     rows.push(row);
     try {
       C.save(versionKey(), rows.slice(-12));
     } catch (error) {
       try { C.save(versionKey(), rows.slice(-4)); }
-      catch (storageError) { C.toast('Version history is full. Export a backup from Studio before continuing.'); }
+      catch (storageError) { C.toast('Version history is full. Export a backup from Studio.'); }
     }
     return row;
   };
@@ -33,7 +33,7 @@
     var row = W.versions(projectName).filter(function (item) { return item.id === id; })[0];
     if (!row) return false;
     if (projectName) C.state.proj = projectName;
-    W.saveVersion('Before restoring ' + row.label);
+    W.saveVersion('Before restore: ' + row.label);
     C.state.files = JSON.parse(JSON.stringify(row.files || {}));
     C.persist();
     if (C.onFilesChanged) C.onFilesChanged();
@@ -42,20 +42,20 @@
   };
   W.compareVersion = function (id, projectName) {
     var row = W.versions(projectName).filter(function (item) { return item.id === id; })[0];
-    if (!row) return 'That version is no longer available.';
+    if (!row) return 'That version is gone.';
     var before = row.files || {}, after = C.state.files || {};
     var paths = Array.from(new Set(Object.keys(before).concat(Object.keys(after)))).sort();
     var changed = paths.filter(function (path) { return before[path] !== after[path]; });
-    if (!changed.length) return 'This version matches the current workspace.';
+    if (!changed.length) return 'This version is the same as the workspace.';
     return changed.map(function (path) {
-      if (before[path] == null) return '+ ' + path + ' (new file)';
-      if (after[path] == null) return '− ' + path + ' (removed file)';
+      if (before[path] == null) return '+ ' + path + ' (added)';
+      if (after[path] == null) return '− ' + path + ' (removed)';
       return '~ ' + path + ' (' + before[path].length + ' → ' + after[path].length + ' characters)';
     }).join('\n');
   };
   W.test = function () {
     var paths = W.paths(), entry = W.entry(), issues = [], checked = 0;
-    if (!entry) issues.push('No HTML entry file was found.');
+    if (!entry) issues.push('There is no HTML entry file.');
     paths.forEach(function (path) {
       var source = String(C.state.files[path] || '');
       if (/\.m?js$/i.test(path)) {
@@ -69,7 +69,7 @@
           if (source.charAt(i) === '}') braces--;
           if (braces < 0) break;
         }
-        if (braces !== 0) issues.push(path + ': unbalanced CSS braces.');
+        if (braces !== 0) issues.push(path + ': CSS braces do not match.');
       }
     });
     if (entry) {
@@ -80,7 +80,7 @@
         if (/^(?:https?:|data:|\/\/|#|mailto:|tel:)/i.test(ref)) return;
         var clean = ref.split('?')[0].split('#')[0].replace(/^\.\//, '');
         if (clean && C.state.files[clean] == null && !Object.keys(C.state.files).some(function (p) { return p.split('/').pop() === clean.split('/').pop(); })) {
-          issues.push(entry + ': missing local asset ' + clean);
+          issues.push(entry + ': missing file ' + clean);
         }
       });
     }
@@ -89,28 +89,28 @@
 
   W.write = function (path, content) {
     var next = String(content);
-    if (C.state.files[path] != null && C.state.files[path] !== next) W.saveVersion('Before editing ' + path);
+    if (C.state.files[path] != null && C.state.files[path] !== next) W.saveVersion('Before edit: ' + path);
     C.state.files[path] = next;
     C.save('touched', Date.now());
     C.persist();
-    W.saveVersion('Updated ' + path);
+    W.saveVersion('After edit: ' + path);
     if (C.Studio && C.Studio.recordProject) C.Studio.recordProject(path);
     if (C.onFilesChanged) C.onFilesChanged();
     return path;
   };
   W.read = function (path) { return C.state.files[path]; };
   W.remove = function (path) {
-    if (C.state.files[path] != null) W.saveVersion('Before removing ' + path);
+    if (C.state.files[path] != null) W.saveVersion('Before delete: ' + path);
     delete C.state.files[path];
     C.persist();
-    W.saveVersion('Removed ' + path);
+    W.saveVersion('Deleted: ' + path);
     if (C.onFilesChanged) C.onFilesChanged();
   };
   W.clear = function () {
-    if (Object.keys(C.state.files || {}).length) W.saveVersion('Before clearing workspace');
+    if (Object.keys(C.state.files || {}).length) W.saveVersion('Before clearing');
     C.state.files = {};
     C.persist();
-    W.saveVersion('Cleared workspace');
+    W.saveVersion('Workspace cleared');
     if (C.onFilesChanged) C.onFilesChanged();
   };
   W.paths = function () {
@@ -276,7 +276,7 @@
 
   W.downloadStandalone = function () {
     var html = W.assemble();
-    if (!html) { C.toast('Nothing to export yet'); return; }
+    if (!html) { C.toast('There is nothing to export yet.'); return; }
     var name = C.slug(C.state.proj || 'classic-project') + '.html';
     var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     var a = document.createElement('a');
@@ -285,12 +285,12 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-    C.toast('Playable HTML exported');
+    C.toast('HTML file saved');
   };
 
   W.download = function () {
     var blob = W.zip();
-    if (!blob) { C.toast('Nothing to export yet'); return; }
+    if (!blob) { C.toast('There is nothing to export yet.'); return; }
     var name = C.slug(C.state.proj || 'classic-project') + '.zip';
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -298,7 +298,7 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-    C.toast('Exported ' + name);
+    C.toast('Saved ' + name);
   };
 
   /* ---------------- scaffolds ---------------- */
@@ -309,14 +309,14 @@
       '<head>',
       '<meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width,initial-scale=1">',
-      '<title>New site</title>',
+      '<title>A new site</title>',
       '<link rel="stylesheet" href="style.css">',
       '</head>',
       '<body>',
       '  <main class="wrap">',
-      '    <h1>Hello from Classic</h1>',
-      '    <p>Edit these files in the workspace, or ask Classic to build it out.</p>',
-      '    <button id="go">Click me</button>',
+      '    <h1>Your site starts here</h1>',
+      '    <p>Edit these files in the workspace, or ask Classic to build them out.</p>',
+      '    <button id="go">Try the button</button>',
       '  </main>',
       '  <script src="app.js"></' + 'script>',
       '</body>',
@@ -336,7 +336,7 @@
     ].join('\n'),
     'app.js': [
       'document.getElementById("go").addEventListener("click", function () {',
-      '  this.textContent = "It works";',
+      '  this.textContent = "It works.";',
       '});'
     ].join('\n')
   };
@@ -348,7 +348,7 @@
       '<head>',
       '<meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">',
-      '<title>New game</title>',
+      '<title>A new game</title>',
       '<style>',
       'html,body{margin:0;height:100%;background:#06070d;overflow:hidden;touch-action:none}',
       'canvas{display:block;width:100%;height:100%}',
@@ -358,7 +358,7 @@
       '</head>',
       '<body>',
       '<canvas id="c"></canvas>',
-      '<div id="hud"><span id="score">score 0</span><span>tap / space</span></div>',
+      '<div id="hud"><span id="score">points 0</span><span>tap or space</span></div>',
       '<script src="game.js"></' + 'script>',
       '</body>',
       '</html>'
@@ -377,7 +377,7 @@
       'reset();',
       'function tap() {',
       '  score++;',
-      '  document.getElementById("score").textContent = "score " + score;',
+      '  document.getElementById("score").textContent = "points " + score;',
       '  p.x = 40 + Math.random() * Math.max(1, W - 80);',
       '  p.y = 60 + Math.random() * Math.max(1, H - 160);',
       '}',
@@ -412,7 +412,7 @@
       dependencies: { 'discord.js': '^14.16.3', dotenv: '^16.4.5' }
     }, null, 2),
     '.env.example': [
-      '# copy to .env and fill in',
+      '# copy to .env, then fill in',
       'DISCORD_TOKEN=your-bot-token',
       'CLIENT_ID=your-application-id',
       'GUILD_ID=optional-test-server-id'
@@ -463,11 +463,11 @@
     'README.md': [
       '# Classic Discord bot',
       '',
-      '1. Create an app at https://discord.com/developers/applications and add a Bot.',
+      '1. Make an app at https://discord.com/developers/applications and add a Bot.',
       '2. Copy `.env.example` to `.env` and paste the bot token and application id.',
       '3. `npm install`',
-      '4. `npm run deploy` — registers the slash commands.',
-      '5. `npm start` — the bot comes online.',
+      '4. `npm run deploy` — this registers the slash commands.',
+      '5. `npm start` — the bot goes online.',
       '',
       'Invite it with the `bot` and `applications.commands` scopes.'
     ].join('\n')
@@ -475,22 +475,22 @@
 
   W.scaffold = function (kind, name) {
     var set, label;
-    if (kind === 'game') { set = GAME; label = 'Browser game'; }
+    if (kind === 'game') { set = GAME; label = 'Game project'; }
     else if (kind === 'discordbot' || kind === 'bot') { set = BOT; label = 'Discord bot'; }
-    else if (kind === 'website' || kind === 'site') { set = SITE; label = 'Website'; }
-    else return { error: 'Unknown kind: ' + kind };
+    else if (kind === 'website' || kind === 'site') { set = SITE; label = 'Site project'; }
+    else return { error: 'Unknown project type: ' + kind };
 
     Object.keys(set).forEach(function (k) { C.state.files[k] = set[k]; });
     C.state.proj = name || label;
     C.persist();
-    W.saveVersion('Created ' + label);
+    W.saveVersion('Created: ' + label);
     if (C.Studio && C.Studio.recordProject) C.Studio.recordProject();
     if (C.onFilesChanged) C.onFilesChanged();
     return {
-      message: label + ' scaffolded in the workspace: ' + Object.keys(set).join(', ') +
+      message: label + ' created in the workspace: ' + Object.keys(set).join(', ') +
         (kind === 'discordbot'
-          ? '. A bot runs on Node, not in the browser — build it here, export the zip, then `npm install && npm start` on a host.'
-          : '. It runs live in the preview.')
+          ? '. A bot runs on Node, not in the browser. Build it here, export the zip, then run `npm install && npm start` on a host.'
+          : '. It runs in the preview.')
     };
   };
 })(window.C);
