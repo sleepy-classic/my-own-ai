@@ -1,0 +1,50 @@
+name: Sync piece three final
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sync-piece3b.yml
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the published files
+        run: |
+          set -e
+          base="https://classic-ai-dtogy6.freebuff.site"
+          stamp="$(date +%s)"
+          for f in index.html version.json notify-sw.js assets/app.js assets/auth.js assets/classic.css assets/lumen.js assets/plus.js assets/shell.js; do
+            mkdir -p "$(dirname "$f")"
+            curl -fsSL "$base/$f?v=$stamp" -o "$f"
+          done
+          grep -c final-4 index.html
+          grep -c "Stays in this browser" assets/app.js
+
+      - name: Commit to main
+        run: |
+          git config user.name "Classic sync"
+          git config user.email "sync@classic.local"
+          git add -A
+          git commit -m "Piece three: final copy and cache stamps" || echo "nothing to commit"
+          git push
+
+      - name: Remove this workflow
+        if: always()
+        run: |
+          git rm .github/workflows/sync-piece3b.yml
+          git commit -m "Remove the one-time sync workflow"
+          git push
+
+      - name: Rebuild the pages
+        if: always()
+        run: gh workflow run deploy-pages.yml --ref main || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
