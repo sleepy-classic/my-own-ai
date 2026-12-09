@@ -25,7 +25,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -e
-          for file in assets/core.js assets/brain.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/background.js assets/notify.js assets/settings.js assets/studio.js assets/votes.js assets/council.js assets/tiers.js assets/automations.js github-connect.js server.js api/auth/handoff.js api/_lib.js api/github.js api/entitlement.js api/license.js api/gift.js; do
+          for file in assets/core.js assets/brain.js assets/providers.js assets/tools.js assets/workspace.js assets/app.js assets/shell.js assets/auth.js assets/background.js assets/notify.js assets/settings.js assets/studio.js assets/votes.js assets/council.js assets/tiers.js assets/automations.js assets/share.js assets/github-publish.js assets/arena.js assets/schedules.js assets/reminders.js assets/demo.js assets/skills.js assets/rooms.js assets/recap.js assets/panels.js assets/charts.js assets/tour.js github-connect.js server.js api/auth/handoff.js api/_lib.js api/github.js api/entitlement.js api/license.js api/gift.js; do
             node --check "$file"
           done
       - name: Check app shell references
@@ -46,6 +46,18 @@ jobs:
             'assets/notify.js',
             'assets/settings.js',
             'assets/studio.js',
+            'assets/share.js',
+            'assets/github-publish.js',
+            'assets/arena.js',
+            'assets/schedules.js',
+            'assets/reminders.js',
+            'assets/demo.js',
+            'assets/skills.js',
+            'assets/rooms.js',
+            'assets/recap.js',
+            'assets/panels.js',
+            'assets/charts.js',
+            'assets/tour.js',
             'github-connect.js'
           ]) {
             if (!html.includes('src="' + file)) {
@@ -146,6 +158,15 @@ jobs:
           const github = fs.readFileSync('github-connect.js', 'utf8');
           if (!github.includes('github_open_pull_request') || !github.includes('API_ORIGIN')) {
             throw new Error('Secure GitHub PR connector is not wired for the app origins');
+          }
+          const shareSource = fs.readFileSync('assets/share.js', 'utf8');
+          if (!shareSource.includes('deflate-raw') || !shareSource.includes('tooLong') || !shareSource.includes('C.Share =')) {
+            throw new Error('Shareable answer links are missing compression or the length limit');
+          }
+          const publishSource2 = fs.readFileSync('assets/github-publish.js', 'utf8');
+          if (!publishSource2.includes('C.Publish =') || !publishSource2.includes('Send pull request') ||
+              !publishSource2.includes('GH.pages') || !github.includes('GH.publish') || !github.includes('GH.pages')) {
+            throw new Error('Pull request or GitHub Pages publishing screen is not wired to the GitHub App');
           }
           const toolSource = fs.readFileSync('assets/tools.js', 'utf8');
           if (!toolSource.includes('function githubTools') || !toolSource.includes('githubTools()')) {

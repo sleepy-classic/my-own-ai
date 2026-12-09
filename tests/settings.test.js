@@ -112,7 +112,7 @@ test('existing Classic accounts have a visible login path and GitHub uses the co
   const css = read('assets/classic.css');
 
   assert.match(html, /id="authExistingLogin"[^>]*>Already have an account\? Log in/);
-  assert.match(auth, /existingLogin\.addEventListener\('click'/);
+  assert.match(auth, /closest\('#authExistingLogin'\)/);
   assert.match(auth, /hideGate\(\);\s*showAuth\('login'\)/);
   assert.match(auth, /window\.GH\.login\(\)/);
   assert.doesNotMatch(auth, /location\.href = '\/api\/auth\/login'/);
