@@ -1,0 +1,51 @@
+name: Deploy Classic site
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/deploy-classic-site.yml'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: classic-site-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch the built site
+        run: |
+          set -e
+          curl -fsSL -o /tmp/classic-site.zip "https://lwxtgbleoysggleccprd.supabase.co/storage/v1/object/public/classic-site/incoming/classic-site.zip"
+          rm -rf /tmp/classic-site
+          mkdir -p /tmp/classic-site
+          unzip -q -o /tmp/classic-site.zip -d /tmp/classic-site
+          ls /tmp/classic-site
+
+      - name: Copy the site into the repository
+        run: |
+          set -e
+          rsync -a /tmp/classic-site/classic-site/ ./ --exclude '.git' --exclude '.github'
+          ls -la | head -30
+
+      - name: Commit and push
+        run: |
+          set -e
+          git config user.name "classic-deploy-bot"
+          git config user.email "classic-deploy-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Deploy the Classic site build"
+            git push
+          fi
