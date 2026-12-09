@@ -139,6 +139,18 @@
     md.type = 'button';
     md.onclick = function () { C.ChatPro.exportMarkdown(t); };
     acts.appendChild(md);
+    var pr = el('button', 'btn ghost', 'Print or save as a PDF');
+    pr.type = 'button';
+    pr.onclick = function () {
+      C.UI.closeSheet();
+      if (C.Shell && C.Shell.switchTo) C.Shell.switchTo(t.id);
+      setTimeout(function () { if (C.Finish) C.Finish.printChat(); }, 350);
+    };
+    acts.appendChild(pr);
+    var helpBtn = el('button', 'btn ghost', 'Help');
+    helpBtn.type = 'button';
+    helpBtn.onclick = function () { C.UI.closeSheet(); if (C.Finish) C.Finish.help(); };
+    acts.appendChild(helpBtn);
     var del = el('button', 'btn ghost', 'Delete this chat');
     del.type = 'button';
     del.onclick = function () {
@@ -1059,6 +1071,9 @@
       chips.textContent = '';
       var defs = [{ id: '', label: 'All' }, { id: '*', label: 'Pinned' }];
       (C.ChatPro ? C.ChatPro.folderNames() : []).forEach(function (n) { defs.push({ id: n, label: n }); });
+      if (!(C.ChatPro ? C.ChatPro.folderNames() : []).length) {
+        chips.appendChild(el('span', 'cp-chip-empty', 'No folders yet. Tap + Folder to make one.'));
+      }
       defs.forEach(function (d) {
         var b = el('button', 'cp-chip' + (folder === d.id ? ' on' : ''), d.label);
         b.type = 'button';
@@ -1098,7 +1113,13 @@
       }
       var visible = all.filter(matches);
       if (!visible.length) {
-        host.appendChild(el('div', 'hx-sub', q ? 'No chat matches that search.' : 'No chats in this folder yet.'));
+        if (C.Finish && C.Finish.emptyState) {
+          if (q) C.Finish.emptyState(host, 'No chat has those words', 'Search reads the title and every message in a chat.', 'Clear the search', function () { var box = host.querySelector('input[type="search"]'); if (box) { box.value = ''; box.dispatchEvent(new Event('input')); } });
+          else if (folder) C.Finish.emptyState(host, 'This folder is empty', 'Move a chat here from its menu, or pick another folder.', 'Show all chats', function () { var allBtn = document.querySelector('.cp-chip'); if (allBtn) allBtn.click(); });
+          else C.Finish.emptyState(host, 'No chats yet', 'Send one message and the chat is saved here.', 'Start a chat', function () { C.UI.closeSheet(); if (C.Shell) C.Shell.newThread(''); });
+        } else {
+          host.appendChild(el('div', 'hx-sub', q ? 'No chat matches that search.' : 'No chats in this folder yet.'));
+        }
       }
       var pinned = visible.filter(function (t) { return pinnedIds.indexOf(t.id) >= 0; });
       var rest = visible.filter(function (t) { return pinnedIds.indexOf(t.id) < 0; });
@@ -1194,7 +1215,13 @@
       var visible = items.filter(function (p) {
         return !q || (p.name + ' ' + p.lastTitle).toLowerCase().indexOf(q) >= 0;
       });
-      if (!visible.length) host.appendChild(el('div', 'hx-project-empty', 'No matching projects.'));
+      if (!visible.length) {
+        if (C.Finish && C.Finish.emptyState && !initialQuery) {
+          C.Finish.emptyState(host, 'No projects yet', 'A project groups chats and files together.', 'Start a chat', function () { C.UI.closeSheet(); if (C.Shell) C.Shell.newThread(''); });
+        } else if (C.Finish && C.Finish.emptyState) {
+          C.Finish.emptyState(host, 'No project has those words', 'Search reads the project name and its chats.', 'Clear the search', function () { search.value = ''; search.dispatchEvent(new Event('input')); });
+        } else host.appendChild(el('div', 'hx-project-empty', 'No matching projects.'));
+      }
       visible.forEach(function (p) {
         var row = el('button', 'hx-project-row');
         row.type = 'button';

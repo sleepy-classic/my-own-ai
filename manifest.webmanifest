@@ -1,5 +1,5 @@
 {
-  "name": "Classic — a workspace that builds",
+  "name": "Classic \u2014 a workspace that builds",
   "short_name": "Classic",
   "description": "Ask for a page, a game, a bot or a plan. Classic writes the files, runs them here and keeps the chat beside them.",
   "start_url": "./",
@@ -9,8 +9,46 @@
   "background_color": "#05070b",
   "theme_color": "#05070b",
   "icons": [
-    { "src": "assets/mark.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "assets/mark.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "assets/icon-32.png", "sizes": "32x32", "type": "image/png" }
+    {
+      "src": "assets/mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    }
+  ],
+  "id": "./",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "Personal space",
+      "url": "./#screen=space"
+    },
+    {
+      "name": "Help",
+      "url": "./#screen=help"
+    }
   ]
 }

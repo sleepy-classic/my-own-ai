@@ -401,7 +401,15 @@
     function paint() {
       listHost.textContent = '';
       var items = searchPrompts(search.value, active);
-      if (!items.length) { listHost.appendChild(empty('No prompt matches.')); return; }
+      if (!items.length) {
+        if (C.Finish && C.Finish.emptyState) {
+          C.Finish.emptyState(listHost, prompts().length ? 'No prompt matches' : 'No saved prompts yet', prompts().length ? 'Search reads the prompt text and its tags.' : 'Save one above, or save the message you are writing.', prompts().length ? 'Clear the search' : 'Save the draft in the message box', function () {
+            if (prompts().length) { search.value = ''; active = ''; paintTags(); paint(); }
+            else { var inp = C.$('#in'); if (inp && inp.value.trim()) { savePrompt(inp.value, ''); paint(); } else { C.toast('Write a message first.'); } }
+          });
+        } else listHost.appendChild(empty('No prompt matches.'));
+        return;
+      }
       items.forEach(function (p) {
         var item = C.el('div', 'sp-item');
         var main = C.el('div', 'sp-item-main');
