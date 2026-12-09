@@ -1,8 +1,9 @@
 {
-  "version": "2026.12.09.15",
+  "version": "2026.12.09.16",
   "notes": [
-    "Chat: copy, retry, edit, delete and stop on every reply",
-    "Chat: pins, folders, search inside chats, export and import",
-    "Chat: prompt history, slash commands and a shortcut sheet"
+    "Answer tools: two models side by side, each with its name and time",
+    "Answer tools: summary, translation, four tones, tables, cards and quiz",
+    "Answer tools: read a link, a PDF or an image; calculator with the working",
+    "Answer tools: fold a long answer, a source list, and a cost estimate before send"
   ]
 }

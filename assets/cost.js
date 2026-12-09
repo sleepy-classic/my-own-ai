@@ -125,6 +125,7 @@
     line: line,
     usd: usd,
     tokens: tokens,
+    priceFor: priceFor,
     rows: function () { return (data.rows || []).slice(); },
     total: function () { return { usd: data.total || 0, replies: data.replies || 0, unknown: data.unknown || 0 }; },
     summary: summary,

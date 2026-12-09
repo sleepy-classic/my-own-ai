@@ -448,6 +448,7 @@
         if (turn.sources && turn.sources.length) m.extra.appendChild(sourcesLine(turn.sources));
         if (turn.ts) thumbs(m.extra, turn);
         if (C.ChatPro) C.ChatPro.actions(m.extra, turn, 'assistant');
+        if (C.Answer) C.Answer.afterTurn(m.extra, m.md, turn);
       }
     });
     var savedJob = C.load(ACTIVE_JOB_KEY, null);
@@ -897,6 +898,7 @@
           if (S.turns[ti].role === 'assistant') { lastTurn = S.turns[ti]; break; }
         }
         if (lastTurn) C.ChatPro.actions(activeView.extra, lastTurn, 'assistant');
+        if (lastTurn && C.Answer) C.Answer.afterTurn(activeView.extra, activeView.md, lastTurn);
       }
       busy = false;
       controller = null;
@@ -2677,6 +2679,9 @@
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeSlash();
     });
+    input.addEventListener('input', function () { if (C.Answer) C.Answer.estimate(); });
+    var toolsBtn = $('#ansTools');
+    if (toolsBtn) toolsBtn.onclick = function () { if (C.Answer) C.Answer.toolsSheet(null); };
     if (C.ChatPro) C.ChatPro.wireDrop(addFiles);
     var keysBtn = $('#keys');
     if (keysBtn) keysBtn.onclick = function () { C.ChatPro.shortcuts(); };
