@@ -1,2 +1,5 @@
+.DS_Store
+*.log
 ai-system/
 ai-system-local/
+node_modules/

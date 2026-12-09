@@ -7,7 +7,9 @@ People sign in with GitHub, choose which repos to share, and the AI can then rea
 ## What is in this branch
 
 - `api/auth/login.js`, `api/auth/callback.js`, `api/auth/logout.js`: sign-in flow
-- `api/github.js`: one endpoint with a fixed list of actions (me, repos, tree, file, pr)
+- `api/github.js`: one endpoint with a fixed list of actions (me, repos, tree, file, pr, pages)
+- `assets/github-publish.js`: review screen for a pull request or GitHub Pages publish
+- `assets/share.js`: answer links with the text compressed into the URL (no GitHub needed)
 - `api/_lib.js`: encrypted cookie helpers
 - `github-connect.js`: browser module that adds `window.GH` and AI tools
 - `package.json`: marks the project as Node 18+ for Vercel
@@ -33,6 +35,18 @@ GitHub's settings screens can change, so check them against the current GitHub d
 3. In the Connectors panel add a GitHub row: show `GH.user.login` when connected, a Connect button that calls `GH.login()`, and a Disconnect button that calls `GH.logout()`. Call `GH.status()` on page load. A link to the repo list/install page comes from `GH.repos()` (`installUrl`).
 4. Add a line to the system prompt telling the AI it has the `github_*` tools and must use them only when the user asks to work on a repo.
 5. The OpenAI-compatible branch of `callAI` has no tool loop yet. GitHub tools only work through the `sample` path until a tool-call loop is added there.
+
+## Publishing screen (features 5 and 11)
+
+- `C.Publish.open('pr', project)` and `C.Publish.open('pages', project)` live in
+  `assets/github-publish.js`. The order is: connection check, repository, branch (`ai/...`),
+  commit message, **Review changes**, then **Send pull request**.
+- The review reads the repository tree and each existing file, so it shows the exact paths that
+  change, with NEW or REPLACE. Files that are already the same are left out. Nothing is sent
+  before that screen and one tap.
+- `GH.publish()` and `GH.pages()` are the only new browser calls. `pages` is a read-only check of
+  `GET /repos/:repo/pages`; it returns the live address when GitHub Pages is already on.
+- If the person is not connected, the screen says so, offers one Connect button and sends nothing.
 
 ## Security notes
 

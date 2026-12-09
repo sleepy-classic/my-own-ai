@@ -32,6 +32,11 @@ Edit any file by hand, export the whole thing as a `.zip`.
 | Read the web | Fetches any URL as readable text, through r.jina.ai |
 | Image generation | Returns a real image URL the AI can drop into HTML |
 | Scaffolds | Working starters: website, canvas game, discord.js v14 bot |
+| Date and time | Current date and time in any IANA time zone: ISO 8601, weekday, UTC offset, Unix time; add or subtract whole days for deadlines |
+| Calculator | Exact arithmetic with parentheses, powers, `%`, `pi`, `e` and functions such as `sqrt`, `min` and `log`. It parses the expression; it never runs JavaScript |
+| Unit converter | Length, mass, volume, area, data size, speed, time and temperature, e.g. `10 km to mi` or `72 f to c` |
+| JSON and CSV | Validate, pretty-print or minify JSON; convert a JSON array of objects to CSV, or CSV to JSON, with quoted-field support |
+| Colour helper | Hex/RGB/HSL conversion, WCAG contrast checks and a palette of tints, shades and the complementary colour |
 | Live free-model discovery | Fetches OpenRouter's current `:free` text-chat catalog into the model picker; marks models that advertise tool calling |
 | Public API inspection | Read-only HTTPS GET checks for public API endpoints; no credentials or write requests |
 
@@ -71,6 +76,19 @@ memories, lessons, instructions and conversation data between devices. Provider 
 in Setup are excluded from both the context packet and regular cloud sync; common credential formats found
 inside recent conversation text are redacted before that text is shared with another model.
 
+**A calmer interface.** Light and dark themes cross-fade instead of snapping. Focus mode hides the
+rail and the model strip and keeps only the conversation; press Esc to leave it. Shimmer placeholders
+replace spinners while a reply starts. Panels settle with a short spring, streamed text carries a soft
+glow, and the mark in the top bar shows the real request state. The command palette searches with
+fuzzy matching, groups its actions and takes arrow keys. A faint background tint follows the time of
+day. Small sounds are off by default and can be muted in Settings. Reduced motion follows your phone
+setting, and Settings can force it on.
+
+**A designed landing.** The home screen opens with a small WebGL form that turns with the pointer.
+It pauses when the tab is hidden, and it becomes a still form under reduced motion or reduced
+transparency. The panels gain depth as the page scrolls under the glass top bar. The tokens and rules
+live in `DESIGN.md`.
+
 **Modes.** Auto, Website, Game, Discord bot, Research, Writing — each reshapes how Classic works
 without changing who it is. For implementation tasks, Classic is instructed to research official docs, inspect public API responses, make the workspace changes, read them back and verify before reporting. It does not invent credentials or embed secrets in generated files.
 
@@ -78,14 +96,18 @@ without changing who it is. For implementation tasks, Classic is instructed to r
 
 | Path | Setup | Cost |
 | --- | --- | --- |
-| Gemini 3.8 Flash / 4 Hydrogen / 3.5 Flash-Lite — **the default** | free Google AI Studio key, no card | **free**, rate-limited |
+| Gemini 4 Hydrogen / 3.8 Flash / 3.6 Flash / 3.5 & 3.1 Flash-Lite — **3.5 Flash-Lite is the default** | free Google AI Studio key, no card | **free**, rate-limited; all support tool calling |
 | Pollinations (optional BYOP) | Register a public App Key at enter.pollinations.ai/keys; add the deployed site's exact redirect URI; connect via OAuth | Uses the approving account's balance. It is not a no-signup/free tier; the account owner must review permissions and costs before consent |
 | Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 | paid Anthropic key | $8/$40, $4/$20, $2/$10 per million tokens |
 | GPT-6.2 Astra / Sol | paid OpenAI key | $8/$40, $2/$10 per million tokens |
-| Groq GPT-OSS 120B / 20B / Qwen 3.8 | Groq key, free tier available | cheap: $0.17–$0.80 in / $0.36–$4.00 out per million |
+| Groq GPT-OSS 120B / 20B / Qwen 3.8 | Groq key, free plan with no card | free within the daily limits (about 1,000 requests per model); paid $0.075–$0.80 in / $0.36–$4.00 out per million |
 | DeepSeek V4.1 Flash / V4 Pro | paid DeepSeek key | $0.15/$0.60 and $0.66/$1.98 off-peak, double at peak |
-| OpenRouter `:free` models | free OpenRouter API key, needs a free account | **free**, rate-limited; live catalog is refreshed from OpenRouter |
+| OpenRouter `:free` models (13 in the built-in list) | free OpenRouter API key, needs a free account | **free**, rate-limited; live catalog is refreshed from OpenRouter |
 | Anything else (Ollama, xAI, Mistral…) | its key and base URL, under **Other** | whatever that provider charges; **Load models** pulls its live list |
+
+The model picker marks each option: a green dot means a free model and a grey dot means a paid key.
+A `tools` tag means the model supports tool calling, which the agent loop needs to write files and
+call the built-in plugins. The catalog was checked against the providers' own docs in December 2026.
 
 Nothing on Anthropic or OpenAI is free, and neither offers a free API tier — a Claude or ChatGPT
 subscription is a different product and does not cover API calls.
