@@ -440,10 +440,16 @@
     ]).finally(function () { clearTimeout(timer); });
   }
   function showGate(message, state) {
-    if (C.load('gate_skip', false)) { hideGate(); return; }
     var gate = $('#authGate');
     if (gate) gate.classList.remove('hide');
-    gateStatus(message || 'Sign in with your email to open your workspace.', state || 'ready');
+    gateStatus(message || 'Sign in with your email to keep your work on every device.', state || 'ready');
+  }
+  // Status updates for a gate that is already open. Never opens the gate:
+  // the home screen is the first screen for every visitor.
+  function quietGate(message, state) {
+    var gate = $('#authGate');
+    if (!gate || gate.classList.contains('hide')) return;
+    gateStatus(message, state);
   }
   function skipGate() {
     C.save('gate_skip', true);
@@ -537,7 +543,7 @@
       } else {
         if (timer) clearInterval(timer);
         timer = null;
-        showGate();
+        hideGate();
         setAccountButton();
       }
       return user;
@@ -578,7 +584,6 @@
     m.addEventListener('click', function (e) {
       if (e.target === m) {
         m.remove();
-        if (!user) showGate();
       }
     });
     panel.appendChild(el('div', 'account-kicker mono', 'CLASSIC ACCOUNT'));
@@ -982,7 +987,7 @@
       gateStatus('Checking the account…', 'checking');
       try {
         await refresh();
-        if (!user) showGate('Enter your email and we will send a sign-in link.', 'ready');
+        if (!user) quietGate('Enter your email and we will send a sign-in link.', 'ready');
       } catch (error) {
         showGate('The account service did not answer: ' + (error.message || 'unknown error'), 'failed');
       }
@@ -1028,12 +1033,12 @@
     try {
       client = makeClient();
     } catch (error) {
-      showGate('The account service did not start: ' + (error.message || 'unknown error'), 'failed');
+      quietGate('The account service did not start: ' + (error.message || 'unknown error'), 'failed');
       resolveBoot({ user: null, error: error });
       return;
     }
     if (!client) {
-      showGate('The account service did not load. Check the connection and refresh.', 'failed');
+      quietGate('The account service did not load. Check the connection and refresh.', 'failed');
       resolveBoot({ user: null, error: new Error('Supabase client unavailable') });
       return;
     }
@@ -1050,7 +1055,7 @@
             refresh().then(function (signedIn) {
               if (signedIn && typeof C.onAuthReady === 'function') C.onAuthReady(signedIn);
             }).catch(function (error) {
-              showGate('The sign-in did not come back: ' + (error.message || 'unknown error'), 'failed');
+              quietGate('The sign-in did not come back: ' + (error.message || 'unknown error'), 'failed');
             });
           }, 0);
         }
@@ -1058,14 +1063,14 @@
       gateStatus('Checking the account…', 'checking');
       await refresh();
       if (!user && handoffTransferred) {
-        showGate('Sign-in moved to the Home Screen app. Enter your email here again for a separate Safari session.', 'ready');
+        quietGate('Sign-in moved to the Home Screen app. Enter your email here again for a separate Safari session.', 'ready');
       }
       resolveBoot({ user: user, error: null });
       if (user && typeof C.onAuthReady === 'function') C.onAuthReady(user);
     } catch (error) {
       console.warn('Classic could not restore the account session:', error && error.message);
       user = null;
-      showGate('The account check failed. Retry, or sign in with your email below.', 'failed');
+      quietGate('The account check failed. Retry, or sign in with your email below.', 'failed');
       resolveBoot({ user: null, error: error });
     }
   }

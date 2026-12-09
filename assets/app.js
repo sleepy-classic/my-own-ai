@@ -1233,6 +1233,7 @@
         if (input) { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }
       });
     }
+    if (C.Lumen && C.Lumen.refresh) C.Lumen.refresh();
   }
 
   /* ============================================================
@@ -2309,7 +2310,6 @@
     if (!panel) return;
     if (C.Auth && !C.Auth.current()) {
       panel.classList.add('hide');
-      C.Auth.showGate();
       return;
     }
     if (selectedProviderReady()) {
@@ -2470,6 +2470,9 @@
       if (S.cfg.provider && C.PROVIDERS[S.cfg.provider]) onProvider = S.cfg.provider;
       paintOnboard();
       wire();
+      // Saved look and behaviour settings must apply before the first paint,
+      // not only when Settings is opened.
+      if (C.Settings && C.Settings.init) C.Settings.init(true);
 
       // The email account is required. Model setup is progressive and only
       // appears for a signed-in user who has not connected the chosen provider.
@@ -2501,7 +2504,7 @@
       });
       if (C.Shell) C.Shell.init();
       if (C.Schedules && C.Schedules.boot) C.Schedules.boot();
-      if (C.Tour) setTimeout(function () { C.Tour.maybe(); }, 1100);
+      // The tour stays a choice in Settings; it never takes the first screen.
     } catch (error) {
       console.error('Classic startup failed:', error);
       var panel = $('#onboard');

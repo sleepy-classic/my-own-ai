@@ -1,8 +1,8 @@
 {
-  "version": "2026.12.09.12",
+  "version": "2026.12.09.13",
   "notes": [
-    "New words everywhere: home, chat, menus, sheets, help and errors",
-    "A new prompt shelf with nine groups and 110 short starts",
-    "New art: a glass shard hero, a new mark and a marble assistant"
+    "Home is open to everyone. Sign in only when you want it",
+    "Top bar: mark, search and Sign in. More lives in the More sheet",
+    "Release notes moved into the More sheet, once and dismissible"
   ]
 }

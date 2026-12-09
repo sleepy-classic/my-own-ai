@@ -611,14 +611,20 @@
     return C.load('ver', '2026.12.08');
   }
 
+  // Release notes live in the More sheet as one quiet, dismissible line.
   function banner(text) {
-    var b = C.$('#updateBanner');
-    var t = C.$('#updateText');
-    if (!b || !t) return;
-    t.textContent = text;
-    b.classList.remove('hide');
-    var c = C.$('#updateClose');
-    if (c) c.onclick = function () { b.classList.add('hide'); };
+    C.save('buildNote', text || '');
+    paintBuildNote();
+  }
+
+  function paintBuildNote() {
+    var note = C.$('#menuNote');
+    var text = C.$('#menuNoteText');
+    if (!note || !text) return;
+    var t = C.load('buildNote', '');
+    if (!t) { note.classList.add('hide'); return; }
+    text.textContent = t;
+    note.classList.remove('hide');
   }
 
   function checkUpdate() {
@@ -629,12 +635,17 @@
     }).then(function (j) {
       if (!j || !j.version) throw new Error('bad version');
       C.save('ver', j.version);
-      if (seen && seen !== j.version) banner('New build: ' + j.version + (j.notes && j.notes[0] ? ' · ' + j.notes[0] : ''));
+      if (seen && seen !== j.version) banner('Build ' + j.version + (j.notes && j.notes[0] ? ' · ' + j.notes[0] : ''));
     }).catch(function () { });
   }
 
   function init() {
     renderSuggest();
+    paintBuildNote();
+    var noteClose = C.$('#menuNoteClose');
+    if (noteClose) noteClose.onclick = function () { C.save('buildNote', ''); paintBuildNote(); };
+    var moreButton = C.$('#moreBtn');
+    if (moreButton) moreButton.addEventListener('click', paintBuildNote);
     var orb = C.$('#orb');
     if (orb) {
       orb.style.cursor = 'pointer';

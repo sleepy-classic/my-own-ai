@@ -760,6 +760,29 @@
     actions.appendChild(workflows);
     hero.appendChild(actions);
 
+    /* a quiet invitation, never a wall: the home screen is open to everyone */
+    if (C.Auth && !C.Auth.current() && !C.load('gate_skip', false)) {
+      var guest = el('div', 'guest-card');
+      var gcCopy = el('div', 'gc-copy');
+      gcCopy.appendChild(el('b', null, 'Everything here is kept in this browser.'));
+      gcCopy.appendChild(el('span', null, 'An account keeps it on your other devices as well.'));
+      guest.appendChild(gcCopy);
+      var gcActs = el('div', 'gc-acts');
+      var useFree = el('button', 'btn primary sm', 'Use Classic without an account');
+      useFree.type = 'button';
+      useFree.onclick = function () {
+        if (C.Auth) C.Auth.skipGate();
+        renderHome(host);
+      };
+      var signIn = el('button', 'btn ghost sm', 'Sign in');
+      signIn.type = 'button';
+      signIn.onclick = function () { if (C.Auth) C.Auth.showGate(); };
+      gcActs.appendChild(useFree);
+      gcActs.appendChild(signIn);
+      guest.appendChild(gcActs);
+      hero.appendChild(guest);
+    }
+
     var visual = el('div', 'hero-visual');
     visual.setAttribute('aria-hidden', 'true');
     var art = el('img', 'hero-art');
@@ -768,6 +791,8 @@
     art.width = 1392;
     art.height = 752;
     art.decoding = 'async';
+    art.loading = 'lazy';
+    art.setAttribute('fetchpriority', 'low');
     visual.appendChild(art);
     hero.appendChild(visual);
 
@@ -781,6 +806,7 @@
     status.appendChild(el('span', null, C.load('seen_at', 0) ? 'kept on this device' : 'nothing saved yet'));
     hero.appendChild(status);
     wrap.appendChild(hero);
+
 
     /* continue */
     var latest = list().slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); })

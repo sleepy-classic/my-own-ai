@@ -375,7 +375,11 @@
     boot: boot,
     reveal: function (scope) { reveal(scope); },
     reset: function (scope) { resetReveals(scope); },
-    refresh: function () { syncDock(); moveLens(); reveal(); magnets(); paintFxLabel(); },
+    refresh: function () {
+      syncDock(); moveLens(); reveal(); magnets(); paintFxLabel();
+      /* the scroll line belongs to the view being scrolled, never to the next one */
+      if (progress) { progress.style.transform = 'scaleX(0)'; progress.classList.remove('on'); }
+    },
     lite: function () { return lite; },
     setLite: function (on) { applyLite(on, true); reveal(); },
     openMenu: openMenu,
