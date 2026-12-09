@@ -2368,7 +2368,7 @@
     var keyHint = $('#keyHint');
     if (keyHint) keyHint.textContent = p.keyless
       ? 'No key needed'
-      : p.oauth ? 'Shows the provider which app is asking' : 'Kept in this browser only';
+      : p.oauth ? 'Shows the provider which app is asking' : 'Stays in this browser';
 
     var link = $('#onKeyLink');
     if (link) {
