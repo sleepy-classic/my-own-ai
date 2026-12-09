@@ -258,7 +258,10 @@
   function a11y() {
     var fixed = 0;
     Array.prototype.forEach.call(document.querySelectorAll('button, [role="button"]'), function (b) {
-      var name = (b.getAttribute('aria-label') || '').trim() || (b.getAttribute('title') || '').trim();
+      var label = (b.getAttribute('aria-label') || '').trim();
+      var title = (b.getAttribute('title') || '').trim();
+      if (!label && title) { b.setAttribute('aria-label', title); label = title; fixed++; }
+      var name = label || title;
       if (!name) {
         var txt = (b.textContent || '').trim();
         var ic = b.querySelector('[data-ic]');

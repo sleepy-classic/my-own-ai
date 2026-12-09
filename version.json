@@ -1,9 +1,6 @@
 {
-  "version": "2026.12.09.18",
+  "version": "2026.12.09.19",
   "notes": [
-    "Offline: the app shell and a page with every saved chat, with no network",
-    "Install: name, icon, splash colour, a share target and deep links",
-    "Chat: print or save as a PDF, help, feedback and empty states",
-    "Floor: labels, focus, motion and a measured speed report"
+    "Labels: every icon button now has a name for a screen reader"
   ]
 }
