@@ -1,8 +1,8 @@
 {
-  "version": "2026.12.09.14",
+  "version": "2026.12.09.15",
   "notes": [
-    "Top bar and dock keep their layout on older Safari",
-    "The shell and its styles now always come from the same build",
-    "The welcome tour has its own scrim"
+    "Chat: copy, retry, edit, delete and stop on every reply",
+    "Chat: pins, folders, search inside chats, export and import",
+    "Chat: prompt history, slash commands and a shortcut sheet"
   ]
 }

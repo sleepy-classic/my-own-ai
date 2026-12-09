@@ -107,6 +107,56 @@
     C.UI.refreshPreview();
   }
 
+  function threadOptions(t) {
+    var sheet = C.UI.openSheet();
+    sheet.appendChild(el('h3', null, 'Chat options'));
+    sheet.appendChild(el('p', 'sd', t.title + (C.ChatPro && C.ChatPro.folderOf(t.id) ? ' · ' + C.ChatPro.folderOf(t.id) : '')));
+    var acts = el('div', 'sact');
+    var pinnedNow = !!(C.ChatPro && C.ChatPro.isPinned(t.id));
+    var pin = el('button', 'btn', pinnedNow ? 'Unpin this chat' : 'Pin this chat');
+    pin.type = 'button';
+    pin.onclick = function () {
+      C.ChatPro.pin(t.id, !pinnedNow);
+      C.toast(pinnedNow ? 'Unpinned' : 'Pinned to the top');
+      renderThreads();
+    };
+    acts.appendChild(pin);
+    var move = el('button', 'btn ghost', 'Move to a folder…');
+    move.type = 'button';
+    move.onclick = function () {
+      var name = prompt('Folder name (leave empty to remove)', C.ChatPro.folderOf(t.id));
+      if (name === null) return;
+      C.ChatPro.setFolder(t.id, name.trim());
+      C.toast(name.trim() ? 'Moved to ' + name.trim() : 'Folder removed');
+      renderThreads();
+    };
+    acts.appendChild(move);
+    var j = el('button', 'btn ghost', 'Export as JSON');
+    j.type = 'button';
+    j.onclick = function () { C.ChatPro.exportThread(t); };
+    acts.appendChild(j);
+    var md = el('button', 'btn ghost', 'Export as Markdown');
+    md.type = 'button';
+    md.onclick = function () { C.ChatPro.exportMarkdown(t); };
+    acts.appendChild(md);
+    var del = el('button', 'btn ghost', 'Delete this chat');
+    del.type = 'button';
+    del.onclick = function () {
+      if (confirm('Delete "' + t.title + '"?')) {
+        C.ChatPro.forgetThread(t.id);
+        removeThread(t.id);
+      }
+    };
+    acts.appendChild(del);
+    sheet.appendChild(acts);
+  }
+
+  function activeThread() {
+    var a = list();
+    var id = activeId();
+    return a.filter(function (t) { return t.id === id; })[0] || null;
+  }
+
   function removeThread(id) {
     var a = list().filter(function (t) { return t.id !== id; });
     store(a);
@@ -202,17 +252,29 @@
 
   function threadRow(t) {
     var r = el('div', 'hx-row');
-    var ic = el('span', 'hx-row-ic');
-    ic.innerHTML = C.iconHTML('chat');
+    var pinned = !!(C.ChatPro && C.ChatPro.isPinned(t.id));
+    var ic = el('span', 'hx-row-ic' + (pinned ? ' tr-pin' : ''));
+    ic.innerHTML = C.iconHTML(pinned ? 'pin' : 'chat');
     r.appendChild(ic);
     var open = el('button', 'hx-row-open');
     open.type = 'button';
     var txt = el('div', 'hx-row-txt');
     txt.appendChild(el('b', null, t.title));
-    txt.appendChild(el('span', 'hx-sub', (t.project || 'Personal') + ' · ' + ago(t.updated || Date.now())));
+    var folderName = C.ChatPro ? C.ChatPro.folderOf(t.id) : '';
+    txt.appendChild(el('span', 'hx-sub', (folderName || t.project || 'Personal') + ' · ' + ago(t.updated || Date.now())));
     open.appendChild(txt);
     open.onclick = function () { switchTo(t.id); };
     r.appendChild(open);
+    var menu = el('button', 'tr-menu');
+    menu.type = 'button';
+    menu.title = 'Chat options';
+    menu.setAttribute('aria-label', 'Chat options');
+    menu.innerHTML = C.iconHTML('list');
+    menu.onclick = function (e) {
+      e.stopPropagation();
+      threadOptions(t);
+    };
+    r.appendChild(menu);
     var rename = el('button', 'hx-row-del');
     rename.type = 'button';
     rename.innerHTML = C.iconHTML('save');
@@ -981,41 +1043,136 @@
   function renderThreads(initialQuery) {
     var sheet = C.UI.openSheet();
     sheet.appendChild(el('h3', null, 'Chats & threads'));
-    sheet.appendChild(el('p', 'sd', 'Your conversations are saved in this browser. Search them or start a new one.'));
+    sheet.appendChild(el('p', 'sd', 'Search the words inside every chat, pin the ones you keep, and sort them into folders.'));
     var search = el('input', 'hx-list-search');
     search.type = 'search';
-    search.placeholder = 'Search chats or project names…';
+    search.placeholder = 'Search titles, folders and words inside chats…';
     search.value = initialQuery || '';
     sheet.appendChild(search);
-    var a = list().slice().sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); });
-    var cur = activeId();
-    var rows = [];
-    if (!a.length) sheet.appendChild(el('div', 'hx-sub', 'No chats yet.'));
-    a.forEach(function (t) {
-      var row = threadRow(t);
-      if (t.id === cur) row.classList.add('on');
-      row.setAttribute('data-search', (t.title + ' ' + (t.project || 'Personal')).toLowerCase());
-      sheet.appendChild(row);
-      rows.push(row);
-    });
-    search.oninput = function () {
-      var q = search.value.toLowerCase().trim();
-      rows.forEach(function (row) {
-        row.hidden = q && row.getAttribute('data-search').indexOf(q) < 0;
+    var chips = el('div', 'cp-chips');
+    var host = el('div');
+    sheet.appendChild(chips);
+    sheet.appendChild(host);
+    var folder = '';
+
+    function paintChips() {
+      chips.textContent = '';
+      var defs = [{ id: '', label: 'All' }, { id: '*', label: 'Pinned' }];
+      (C.ChatPro ? C.ChatPro.folderNames() : []).forEach(function (n) { defs.push({ id: n, label: n }); });
+      defs.forEach(function (d) {
+        var b = el('button', 'cp-chip' + (folder === d.id ? ' on' : ''), d.label);
+        b.type = 'button';
+        b.onclick = function () { folder = d.id; paintChips(); paint(); };
+        chips.appendChild(b);
       });
-    };
-    if (search.value) search.oninput();
+      var add = el('button', 'cp-chip', '+ Folder');
+      add.type = 'button';
+      add.title = 'Make a folder and put the open chat in it';
+      add.onclick = function () {
+        var name = prompt('Folder name');
+        if (!name || !name.trim()) return;
+        var target = list().filter(function (t) { return t.id === activeId(); })[0];
+        if (target) C.ChatPro.setFolder(target.id, name.trim());
+        folder = name.trim();
+        paintChips();
+        paint();
+        C.toast('Moved the open chat to ' + name.trim());
+      };
+      chips.appendChild(add);
+    }
+
+    function paint() {
+      host.textContent = '';
+      var q = search.value.toLowerCase().trim();
+      var all = list().slice().sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); });
+      var cur = activeId();
+      var pinnedIds = C.ChatPro ? C.ChatPro.pinnedOrder() : [];
+      function matches(t) {
+        if (folder === '*' && pinnedIds.indexOf(t.id) < 0) return false;
+        if (folder && folder !== '*' && C.ChatPro && C.ChatPro.folderOf(t.id) !== folder) return false;
+        if (!q) return true;
+        if ((t.title + ' ' + (t.project || '') + ' ' + (C.ChatPro ? C.ChatPro.folderOf(t.id) : '')).toLowerCase().indexOf(q) >= 0) return true;
+        return (t.turns || []).some(function (turn) {
+          return String(turn.text || turn.display || '').toLowerCase().indexOf(q) >= 0;
+        });
+      }
+      var visible = all.filter(matches);
+      if (!visible.length) {
+        host.appendChild(el('div', 'hx-sub', q ? 'No chat matches that search.' : 'No chats in this folder yet.'));
+      }
+      var pinned = visible.filter(function (t) { return pinnedIds.indexOf(t.id) >= 0; });
+      var rest = visible.filter(function (t) { return pinnedIds.indexOf(t.id) < 0; });
+      if (pinned.length) {
+        host.appendChild(el('div', 'cp-sec', 'PINNED'));
+        pinned.forEach(function (t) {
+          var row = threadRow(t);
+          if (t.id === cur) row.classList.add('on');
+          host.appendChild(row);
+        });
+        if (rest.length) host.appendChild(el('div', 'cp-sec', 'ALL CHATS'));
+      }
+      rest.forEach(function (t) {
+        var row = threadRow(t);
+        if (t.id === cur) row.classList.add('on');
+        host.appendChild(row);
+      });
+      if (q && visible.length) {
+        var first = visible[0];
+        var hitText = '';
+        (first.turns || []).some(function (turn) {
+          var text = String(turn.text || turn.display || '');
+          if (text.toLowerCase().indexOf(q) >= 0) { hitText = text; return true; }
+          return false;
+        });
+        if (hitText) {
+          var at = hitText.toLowerCase().indexOf(q);
+          var box = el('div', 'cp-hit');
+          box.appendChild(el('b', null, 'In ' + first.title + ': '));
+          box.appendChild(document.createTextNode('…' + hitText.slice(Math.max(0, at - 40), at + 120).replace(/\s+/g, ' ') + '…'));
+          box.onclick = function () { switchTo(first.id); };
+          host.appendChild(box);
+        }
+      }
+    }
+
+    search.oninput = paint;
+    paintChips();
+    paint();
+
     var actions = el('div', 'sact');
     var newChatButton = el('button', 'btn', 'New chat');
     newChatButton.onclick = function () { C.UI.closeSheet(); newThread(S.proj || ''); };
-    var newProjectButton = el('button', 'btn ghost', 'New project');
-    newProjectButton.onclick = function () {
-      C.UI.closeSheet();
-      var name = prompt('Name your project');
-      if (name && name.trim()) newThread(name.trim());
+    var exportAll = el('button', 'btn ghost', 'Export all chats');
+    exportAll.type = 'button';
+    exportAll.onclick = function () {
+      C.ChatPro.download('classic-chats.json', JSON.stringify({ app: 'classic', kind: 'chats', version: 1, threads: list() }, null, 2), 'application/json');
     };
+    var importButton = el('button', 'btn ghost', 'Import a chat');
+    importButton.type = 'button';
+    var picker = el('input');
+    picker.type = 'file';
+    picker.accept = 'application/json,.json';
+    picker.style.display = 'none';
+    picker.onchange = function () {
+      var f = picker.files && picker.files[0];
+      if (!f) return;
+      C.ChatPro.readImport(f, function (chat) {
+        var a = list();
+        var id = uid();
+        a.unshift({ id: id, title: chat.title, turns: chat.turns, files: {}, project: chat.project || '', updated: Date.now() });
+        store(a);
+        C.save(ACTIVE, id);
+        C.UI.closeSheet();
+        switchTo(id);
+        C.toast('Chat imported');
+      });
+      picker.value = '';
+    };
+    importButton.onclick = function () { picker.click(); };
     actions.appendChild(newChatButton);
-    actions.appendChild(newProjectButton);
+    actions.appendChild(exportAll);
+    actions.appendChild(importButton);
+    sheet.appendChild(picker);
     sheet.appendChild(actions);
   }
 
@@ -1180,6 +1337,7 @@
     openProjects: openProjects,
     removeThread: removeThread,
     renameThread: renameThread,
+    activeThread: activeThread,
     greeting: greeting,
     projects: projects,
     workflows: function () { return MENU_COMMANDS.slice(); },

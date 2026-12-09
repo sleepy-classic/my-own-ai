@@ -15,9 +15,9 @@
 <meta property="og:description" content="One prompt. Real files. A live preview.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/classic.css?v=20261209-final-5">
-<link rel="stylesheet" href="assets/views.css?v=20261209-final-5">
-<link rel="stylesheet" href="assets/sheets.css?v=20261209-final-5">
+<link rel="stylesheet" href="assets/classic.css?v=20261209-final-6">
+<link rel="stylesheet" href="assets/views.css?v=20261209-final-6">
+<link rel="stylesheet" href="assets/sheets.css?v=20261209-final-6">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -118,6 +118,9 @@
             </button>
             <button type="button" class="iconbtn" id="mic" title="Talk instead" aria-label="Talk instead">
               <span class="ic" data-ic="mic"></span>
+            </button>
+            <button type="button" class="iconbtn" id="keys" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">
+              <span class="ic" data-ic="keyboard"></span>
             </button>
             <button type="submit" class="send" id="send" title="Send" aria-label="Send message">
               <span class="ic" data-ic="up"></span>
@@ -496,52 +499,53 @@
 <input type="file" id="file" multiple hidden
   accept="image/*,.txt,.md,.js,.mjs,.ts,.tsx,.jsx,.json,.html,.css,.py,.rb,.go,.rs,.java,.c,.cpp,.h,.cs,.php,.sh,.sql,.xml,.yml,.yaml,.toml,.env,.csv">
 
-<script src="assets/core.js?v=20261209-final-5"></script>
-<script src="assets/trust.js?v=20261209-final-5"></script>
-<script src="assets/notify.js?v=20261209-final-5"></script>
-<script src="assets/offline.js?v=20261209-final-5"></script>
-<script src="assets/brain.js?v=20261209-final-5"></script>
-<script src="assets/providers.js?v=20261209-final-5"></script>
-<script src="assets/local-model.js?v=20261209-final-5"></script>
-<script src="assets/health.js?v=20261209-final-5"></script>
-<script src="assets/cost.js?v=20261209-final-5"></script>
-<script src="assets/repair.js?v=20261209-final-5"></script>
-<script src="assets/voice.js?v=20261209-final-5"></script>
-<script src="assets/camera.js?v=20261209-final-5"></script>
-<script src="assets/library.js?v=20261209-final-5"></script>
-<script src="assets/templates.js?v=20261209-final-5"></script>
-<script src="github-connect.js?v=20261209-final-5"></script>
-<script src="assets/share.js?v=20261209-final-5"></script>
-<script src="assets/fullscreen.js?v=20261209-final-5"></script>
-<script src="assets/github-publish.js?v=20261209-final-5"></script>
-<script src="assets/tools.js?v=20261209-final-5"></script>
-<script src="assets/workspace.js?v=20261209-final-5"></script>
-<script src="assets/home.js?v=20261209-final-5"></script>
-<script src="assets/stage4.js?v=20261209-final-5"></script>
-<script src="assets/app.js?v=20261209-final-5"></script>
-<script src="assets/shell.js?v=20261209-final-5"></script>
-<script src="assets/studio.js?v=20261209-final-5"></script>
-<script src="assets/plus.js?v=20261209-final-5"></script>
-<script src="assets/widgets.js?v=20261209-final-5"></script>
-<script src="assets/tiers.js?v=20261209-final-5"></script>
-<script src="assets/votes.js?v=20261209-final-5"></script>
-<script src="assets/council.js?v=20261209-final-5"></script>
-<script src="assets/arena.js?v=20261209-final-5"></script>
-<script src="assets/schedules.js?v=20261209-final-5"></script>
-<script src="assets/reminders.js?v=20261209-final-5"></script>
-<script src="assets/demo.js?v=20261209-final-5"></script>
-<script src="assets/skills.js?v=20261209-final-5"></script>
-<script src="assets/rooms.js?v=20261209-final-5"></script>
-<script src="assets/recap.js?v=20261209-final-5"></script>
-<script src="assets/panels.js?v=20261209-final-5"></script>
-<script src="assets/charts.js?v=20261209-final-5"></script>
-<script src="assets/tour.js?v=20261209-final-5"></script>
-<script src="assets/automations.js?v=20261209-final-5"></script>
-<script src="assets/lumen.js?v=20261209-final-5"></script>
+<script src="assets/core.js?v=20261209-final-6"></script>
+<script src="assets/trust.js?v=20261209-final-6"></script>
+<script src="assets/notify.js?v=20261209-final-6"></script>
+<script src="assets/offline.js?v=20261209-final-6"></script>
+<script src="assets/brain.js?v=20261209-final-6"></script>
+<script src="assets/providers.js?v=20261209-final-6"></script>
+<script src="assets/local-model.js?v=20261209-final-6"></script>
+<script src="assets/health.js?v=20261209-final-6"></script>
+<script src="assets/cost.js?v=20261209-final-6"></script>
+<script src="assets/repair.js?v=20261209-final-6"></script>
+<script src="assets/voice.js?v=20261209-final-6"></script>
+<script src="assets/camera.js?v=20261209-final-6"></script>
+<script src="assets/library.js?v=20261209-final-6"></script>
+<script src="assets/templates.js?v=20261209-final-6"></script>
+<script src="github-connect.js?v=20261209-final-6"></script>
+<script src="assets/share.js?v=20261209-final-6"></script>
+<script src="assets/fullscreen.js?v=20261209-final-6"></script>
+<script src="assets/github-publish.js?v=20261209-final-6"></script>
+<script src="assets/tools.js?v=20261209-final-6"></script>
+<script src="assets/workspace.js?v=20261209-final-6"></script>
+<script src="assets/home.js?v=20261209-final-6"></script>
+<script src="assets/stage4.js?v=20261209-final-6"></script>
+<script src="assets/chatpro.js?v=20261209-final-6"></script>
+<script src="assets/app.js?v=20261209-final-6"></script>
+<script src="assets/shell.js?v=20261209-final-6"></script>
+<script src="assets/studio.js?v=20261209-final-6"></script>
+<script src="assets/plus.js?v=20261209-final-6"></script>
+<script src="assets/widgets.js?v=20261209-final-6"></script>
+<script src="assets/tiers.js?v=20261209-final-6"></script>
+<script src="assets/votes.js?v=20261209-final-6"></script>
+<script src="assets/council.js?v=20261209-final-6"></script>
+<script src="assets/arena.js?v=20261209-final-6"></script>
+<script src="assets/schedules.js?v=20261209-final-6"></script>
+<script src="assets/reminders.js?v=20261209-final-6"></script>
+<script src="assets/demo.js?v=20261209-final-6"></script>
+<script src="assets/skills.js?v=20261209-final-6"></script>
+<script src="assets/rooms.js?v=20261209-final-6"></script>
+<script src="assets/recap.js?v=20261209-final-6"></script>
+<script src="assets/panels.js?v=20261209-final-6"></script>
+<script src="assets/charts.js?v=20261209-final-6"></script>
+<script src="assets/tour.js?v=20261209-final-6"></script>
+<script src="assets/automations.js?v=20261209-final-6"></script>
+<script src="assets/lumen.js?v=20261209-final-6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.min.js"></script>
-<script src="assets/auth.js?v=20261209-final-5"></script>
-<script src="assets/background.js?v=20261209-final-5"></script>
-<script src="assets/settings.js?v=20261209-final-5"></script>
+<script src="assets/auth.js?v=20261209-final-6"></script>
+<script src="assets/background.js?v=20261209-final-6"></script>
+<script src="assets/settings.js?v=20261209-final-6"></script>
 <script>
 setTimeout(function () {
   var n = document.getElementById('intro');

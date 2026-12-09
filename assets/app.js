@@ -368,6 +368,7 @@
     wrap.appendChild(body);
     $('#thread').appendChild(wrap);
     scrollBottom(true);
+    return wrap;
   }
 
   function paint(mdEl, text) {
@@ -428,7 +429,8 @@
         }
       }
       if (turn.role === 'user') {
-        newUserMsg(turn.display || turn.text, turn.images);
+        var um = newUserMsg(turn.display || turn.text, turn.images);
+        if (C.ChatPro && um) C.ChatPro.actions(um, turn, 'user');
       } else if (turn.role === 'assistant') {
         var m = newAssistantMsg(false, turn.provider === 'local');
         m.md.textContent = '';
@@ -445,6 +447,7 @@
         if (turn.cost && C.Cost && C.Cost.line(turn.cost)) m.extra.appendChild(C.el('div', 'cost-line', C.Cost.line(turn.cost)));
         if (turn.sources && turn.sources.length) m.extra.appendChild(sourcesLine(turn.sources));
         if (turn.ts) thumbs(m.extra, turn);
+        if (C.ChatPro) C.ChatPro.actions(m.extra, turn, 'assistant');
       }
     });
     var savedJob = C.load(ACTIVE_JOB_KEY, null);
@@ -888,6 +891,13 @@
       }
     } finally {
       if (activeView && !activeView.verified) verifyWrites(activeView);
+      if (activeView && C.ChatPro) {
+        var lastTurn = null;
+        for (var ti = S.turns.length - 1; ti >= 0; ti--) {
+          if (S.turns[ti].role === 'assistant') { lastTurn = S.turns[ti]; break; }
+        }
+        if (lastTurn) C.ChatPro.actions(activeView.extra, lastTurn, 'assistant');
+      }
       busy = false;
       controller = null;
       setBusy(false);
@@ -951,6 +961,15 @@
     var text = input.value.trim();
     if ((!text && !att.length) || busy) return;
 
+    if (C.ChatPro && text.charAt(0) === '/') {
+      var command = C.ChatPro.slashMatch(text);
+      if (command && command.length && String(text).slice(1).trim().split(/\s+/)[0] === command[0].cmd) {
+        input.value = '';
+        input.style.height = 'auto';
+        C.ChatPro.runSlash(command[0].cmd, C.ChatUI.slashContext());
+        return;
+      }
+    }
     var imgs = att.filter(function (a) { return a.url; }).map(function (a) { return a.url; });
     var files = att.filter(function (a) { return a.txt; });
     var full = text;
@@ -963,6 +982,7 @@
 
     var shown = text || '(file)';
     if (att.length) shown += ' · ' + att.length + ' attached';
+    if (C.ChatPro) C.ChatPro.remember(text || (files.length ? files[0].name : ''));
 
     input.value = '';
     input.style.height = 'auto';
@@ -2616,6 +2636,57 @@
       e.preventDefault();
       send();
     };
+    var histIndex = -1, histDraft = '';
+    input.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); send(); return; }
+      if (!C.ChatPro || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      var hist = C.ChatPro.history();
+      if (!hist.length) return;
+      if (e.key === 'ArrowUp') {
+        if (histIndex === -1) {
+          if (input.value && input.selectionStart > 0) return;
+          histDraft = input.value;
+        }
+        if (histIndex >= hist.length - 1) return;
+        histIndex++;
+        e.preventDefault();
+        input.value = hist[hist.length - 1 - histIndex];
+      } else {
+        if (histIndex < 0) return;
+        e.preventDefault();
+        histIndex--;
+        input.value = histIndex < 0 ? histDraft : hist[hist.length - 1 - histIndex];
+      }
+      input.dispatchEvent(new Event('input'));
+    });
+    var slashBox = null;
+    function closeSlash() {
+      if (slashBox && slashBox._close) slashBox._close();
+      slashBox = null;
+    }
+    input.addEventListener('input', function () {
+      if (!C.ChatPro) return;
+      var items = C.ChatPro.slashMatch(input.value);
+      if (!items) { closeSlash(); return; }
+      slashBox = C.ChatPro.slashMenu($('.composer-wrap'), items, function (item) {
+        closeSlash();
+        input.value = '';
+        C.ChatPro.runSlash(item.cmd, C.ChatUI.slashContext());
+      });
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeSlash();
+    });
+    if (C.ChatPro) C.ChatPro.wireDrop(addFiles);
+    var keysBtn = $('#keys');
+    if (keysBtn) keysBtn.onclick = function () { C.ChatPro.shortcuts(); };
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey) return;
+      var tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+      e.preventDefault();
+      if (C.ChatPro) C.ChatPro.shortcuts();
+    });
     $('#pin').onclick = function () { $('#file').click(); };
     $('#file').onchange = function (e) {
       addFiles(e.target.files);
@@ -2704,6 +2775,76 @@
       updateChip();
     };
   }
+
+  C.ChatUI = {
+    busy: function () { return busy; },
+    stop: stop,
+    slashContext: function () {
+      return {
+        newChat: function () { if (C.Shell) C.Shell.newThread(S.proj || ''); },
+        clear: function () {
+          S.turns = [];
+          C.persist();
+          if (C.Shell) C.Shell.saveActive();
+          renderThread();
+        },
+        exportChat: function () {
+          var t = C.Shell && C.Shell.activeThread ? C.Shell.activeThread() : null;
+          if (t) C.ChatPro.exportThread(t);
+          else C.toast('This chat has nothing to export yet.');
+        },
+        pin: function () {
+          var t = C.Shell && C.Shell.activeThread ? C.Shell.activeThread() : null;
+          if (t) { C.ChatPro.pin(t.id); C.toast('Pinned'); }
+        },
+        search: function () { if (C.Shell) C.Shell.openThreads(''); },
+        theme: function () { if (C.Settings) C.Settings.open('appearance'); else themePicker(); }
+      };
+    },
+    isLastUser: function (turn) {
+      for (var i = S.turns.length - 1; i >= 0; i--) {
+        if (S.turns[i].role === 'user') return S.turns[i] === turn;
+      }
+      return false;
+    },
+    retry: function (turn) {
+      if (busy) return;
+      var i = S.turns.indexOf(turn);
+      if (i < 0) return;
+      S.turns = S.turns.slice(0, i);
+      C.persist();
+      if (C.Shell) C.Shell.saveActive();
+      renderThread();
+      agent();
+    },
+    editLast: function () {
+      if (busy) return;
+      var i = -1;
+      for (var k = S.turns.length - 1; k >= 0; k--) {
+        if (S.turns[k].role === 'user') { i = k; break; }
+      }
+      if (i < 0) return;
+      var text = S.turns[i].display || S.turns[i].text || '';
+      S.turns = S.turns.slice(0, i);
+      C.persist();
+      if (C.Shell) C.Shell.saveActive();
+      renderThread();
+      var input = $('#in');
+      input.value = text;
+      input.focus();
+      input.dispatchEvent(new Event('input'));
+    },
+    remove: function (turn) {
+      if (busy) return;
+      var i = S.turns.indexOf(turn);
+      if (i < 0) return;
+      S.turns.splice(i, 1);
+      C.persist();
+      if (C.Shell) C.Shell.saveActive();
+      renderThread();
+      C.toast('Message removed');
+    }
+  };
 
   C.UI = {
     sendUserText: function (text) {
