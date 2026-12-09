@@ -2,7 +2,7 @@
    Bump CACHE_VERSION whenever a shell file changes. An installed app keeps the
    old shell until the version changes. */
 var CACHE_PREFIX = 'classic-shell-';
-var CACHE_VERSION = '2026-12-09-final-2';
+var CACHE_VERSION = '2026-12-09-final-3';
 var RUNTIME_CACHE = 'classic-runtime-v1';
 var RUNTIME_ORIGIN = 'https://cdn.jsdelivr.net';
 var CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
@@ -129,10 +129,13 @@ function navigation(request) {
 }
 
 function asset(request, url) {
+  // The cache key is the full URL, query included. A build stamp such as
+  // classic.css?v=20261209-final-5 therefore never reuses an older file.
+  var key = url.pathname + url.search;
   return caches.open(CACHE_NAME).then(function (cache) {
-    return cache.match(url.pathname, { ignoreSearch: true }).then(function (hit) {
+    return cache.match(key).then(function (hit) {
       var network = fetch(request).then(function (response) {
-        if (response && response.ok) cache.put(url.pathname, response.clone()).catch(function () {});
+        if (response && response.ok) cache.put(key, response.clone()).catch(function () {});
         return response;
       }).catch(function () {
         return hit || offlineResponse();

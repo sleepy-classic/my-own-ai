@@ -442,6 +442,7 @@
   function showGate(message, state) {
     var gate = $('#authGate');
     if (gate) gate.classList.remove('hide');
+    document.body.classList.add('gate-open');
     gateStatus(message || 'Sign in with your email to keep your work on every device.', state || 'ready');
   }
   // Status updates for a gate that is already open. Never opens the gate:
@@ -459,6 +460,7 @@
   function hideGate() {
     var gate = $('#authGate');
     if (gate) gate.classList.add('hide');
+    document.body.classList.remove('gate-open');
   }
 
   async function hydrateAccount(account) {

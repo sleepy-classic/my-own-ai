@@ -176,9 +176,11 @@
     var next = document.getElementById('tourNext');
     if (back) back.style.visibility = i === 0 ? 'hidden' : 'visible';
     if (next) next.textContent = i === STEPS.length - 1 ? 'Finish' : 'Next';
+    if (root) root.classList.remove('has-hole');
     if (s.sel) {
       var t = document.querySelector(s.sel);
       if (t && t.getBoundingClientRect().width) {
+        if (root) root.classList.add('has-hole');
         try { t.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) { }
       }
     }

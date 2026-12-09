@@ -1,8 +1,8 @@
 {
-  "version": "2026.12.09.13",
+  "version": "2026.12.09.14",
   "notes": [
-    "Home is open to everyone. Sign in only when you want it",
-    "Top bar: mark, search and Sign in. More lives in the More sheet",
-    "Release notes moved into the More sheet, once and dismissible"
+    "Top bar and dock keep their layout on older Safari",
+    "The shell and its styles now always come from the same build",
+    "The welcome tour has its own scrim"
   ]
 }

@@ -720,6 +720,8 @@ html.settings-reduce-motion *,html.settings-reduce-motion *::before,html.setting
    First-run tour
    ------------------------------------------------------------ */
 .tour{position:fixed;inset:0;z-index:4000;pointer-events:none}
+.tour::before{content:"";position:fixed;inset:0;background:rgba(3,4,7,.66);pointer-events:none}
+.tour.has-hole::before{display:none}
 .tour-hole{position:absolute;display:none;border-radius:var(--r-md);border:1px solid var(--line-2);box-shadow:0 0 0 9999px rgba(3,4,7,.66)}
 .tour-move .tour-hole{transition:left var(--dur-2) var(--ease-out),top var(--dur-2) var(--ease-out),width var(--dur-2) var(--ease-out),height var(--dur-2) var(--ease-out)}
 .tour-card{
