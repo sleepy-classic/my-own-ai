@@ -1,9 +1,8 @@
 {
-  "version": "2026.12.09.16",
+  "version": "2026.12.09.17",
   "notes": [
-    "Answer tools: two models side by side, each with its name and time",
-    "Answer tools: summary, translation, four tones, tables, cards and quiz",
-    "Answer tools: read a link, a PDF or an image; calculator with the working",
-    "Answer tools: fold a long answer, a source list, and a cost estimate before send"
+    "Space: chats library, saved prompts with tags, templates with fields",
+    "Space: plain-word reminders, quiet hours, digest, streak and stats",
+    "Space: three new themes, text size, density, motion and data saver"
   ]
 }

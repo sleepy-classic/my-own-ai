@@ -111,6 +111,9 @@ window.C = window.C || {};
     { id: 'glacier', name: 'Glacier', note: 'cyan ice', swatch: ['#05070b', '#6be8ff'] },
     { id: 'amethyst', name: 'Amethyst', note: 'purple', swatch: ['#05070b', '#b79cff'] },
     { id: 'sakura', name: 'Sakura', note: 'pink', swatch: ['#05070b', '#ff9ecb'] },
+    { id: 'moss', name: 'Moss', note: 'olive green', swatch: ['#05070b', '#a8d16a'] },
+    { id: 'clay', name: 'Clay', note: 'warm terracotta', swatch: ['#05070b', '#e8a58a'] },
+    { id: 'cobalt', name: 'Cobalt', note: 'strong blue', swatch: ['#05070b', '#4f7bff'] },
     { id: 'pearl', name: 'Pearl', note: 'white, light mode', swatch: ['#eef1f5', '#0f7c66'] }
   ];
   /* ---------- motion preference: phone setting plus an in-app override ---------- */

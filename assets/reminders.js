@@ -438,7 +438,8 @@
         var item = el('div', 'rem-row');
         var copy = el('div', 'rem-copy');
         copy.appendChild(el('b', null, r.task));
-        copy.appendChild(el('span', 'hx-sub', formatDue(r.due) + (r.actionLabel ? ' · ' + r.actionLabel : '')));
+        copy.appendChild(el('span', 'hx-sub', formatDue(r.due) + (r.actionLabel ? ' · ' + r.actionLabel : '') + (r.held ? ' · held in quiet hours' : '')));
+        copy.appendChild(el('span', 'rem-note', 'Needs the tab open'));
         item.appendChild(copy);
         var acts = el('div', 'rem-acts');
         if (r.action !== 'none') {

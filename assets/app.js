@@ -899,6 +899,7 @@
         }
         if (lastTurn) C.ChatPro.actions(activeView.extra, lastTurn, 'assistant');
         if (lastTurn && C.Answer) C.Answer.afterTurn(activeView.extra, activeView.md, lastTurn);
+        if (lastTurn && !lastTurn.error && C.Space) C.Space.noteReply();
       }
       busy = false;
       controller = null;
@@ -2682,6 +2683,8 @@
     input.addEventListener('input', function () { if (C.Answer) C.Answer.estimate(); });
     var toolsBtn = $('#ansTools');
     if (toolsBtn) toolsBtn.onclick = function () { if (C.Answer) C.Answer.toolsSheet(null); };
+    var spaceBtn = $('#spaceBtn');
+    if (spaceBtn) spaceBtn.onclick = function () { if (C.Space) C.Space.open(); };
     if (C.ChatPro) C.ChatPro.wireDrop(addFiles);
     var keysBtn = $('#keys');
     if (keysBtn) keysBtn.onclick = function () { C.ChatPro.shortcuts(); };
