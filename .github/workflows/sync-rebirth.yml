@@ -1,0 +1,48 @@
+name: Sync the rebirth build
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-rebirth.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the published files
+        run: |
+          set -e
+          base="https://classic-ai-dtogy6.freebuff.site"
+          for f in DESIGN.md apple-touch-icon.png favicon.png index.html manifest.webmanifest notify-sw.js offline.html version.json assets/app.js assets/arena.js assets/auth.js assets/background.js assets/camera.js assets/charts.js assets/classic.css assets/core.js assets/cost.js assets/demo.js assets/github-publish.js assets/health.js assets/hero.jpg assets/home.js assets/icon-32.png assets/library.js assets/local-model.js assets/mark.png assets/orb.png assets/panels.js assets/plus.js assets/recap.js assets/reminders.js assets/rooms.js assets/schedules.js assets/settings.js assets/share.js assets/sheets.css assets/shell.js assets/skills.js assets/studio.js assets/templates.js assets/tiers.js assets/tools.js assets/trust.js assets/views.css assets/voice.js assets/widgets.js assets/workspace.js; do
+            mkdir -p "$(dirname "$f")"
+            curl -fsSL "$base/$f?v=20261209-rebirth-2" -o "$f"
+          done
+      - name: Commit the build
+        run: |
+          set -e
+          git config user.name "classic-sync-bot"
+          git config user.email "classic-sync-bot@users.noreply.github.com"
+          git add -A
+          git rm -q --ignore-unmatch .github/workflows/sync-rebirth.yml
+          if git diff --cached --quiet; then
+            echo "Nothing to import"
+            exit 0
+          fi
+          git commit -m "Rebirth: new words, a new prompt shelf and new art"
+          git push
+      - name: Ask Pages to publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/actions/workflows/deploy-pages.yml/dispatches \
+            -d '{"ref":"main"}'
