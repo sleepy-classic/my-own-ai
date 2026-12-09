@@ -81,8 +81,12 @@ jobs:
           if (!notificationSource.includes('function completed(') || !notificationSource.includes('Notification.requestPermission')) {
             throw new Error('Completion notices or opt-in device notifications are not wired');
           }
-          if (!html.includes('20261208-settings-fix-2')) {
-            throw new Error('Settings mobile layout cache version was not refreshed');
+          const stamp = (html.match(/assets\/classic\.css\?v=([^"&]+)/) || [])[1];
+          if (!stamp) throw new Error('classic.css has no build stamp');
+          for (const name of ['classic.css', 'views.css', 'sheets.css']) {
+            if (!html.includes('assets/' + name + '?v=' + stamp)) {
+              throw new Error(name + ' does not use the current build stamp ' + stamp);
+            }
           }
           if (html.includes('id="themeBtn"') || html.includes('data-act="settings"')) {
             throw new Error('Duplicate topbar theme or legacy Setup navigation remains');
