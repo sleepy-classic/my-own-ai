@@ -1,0 +1,27 @@
+name: Restore shell
+on:
+  push:
+    paths:
+      - '.github/workflows/restore-shell.yml'
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Pull the shell
+        run: |
+          set -e
+          curl -fsSL https://classic-ai-dtogy6.freebuff.site/ -o index.html
+          test -s index.html
+          grep -q 'assets/classic.css?v=' index.html
+      - name: Commit
+        run: |
+          git config user.name "Classic sync"
+          git config user.email "sync@users.noreply.github.com"
+          git add index.html
+          git commit -m "Restore the app shell"
+          git push origin HEAD:main
