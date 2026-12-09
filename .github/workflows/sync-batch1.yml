@@ -1,0 +1,31 @@
+name: Sync batch one
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-batch1.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Pull the published build
+        run: |
+          set -e
+          base=https://classic-ai-dtogy6.freebuff.site
+          curl -fsSL "$base/" -o index.html
+          test -s index.html
+          for f in version.json notify-sw.js assets/classic.css assets/core.js assets/app.js assets/shell.js assets/chatpro.js; do
+            curl -fsSL "$base/$f" -o "$f"
+            test -s "$f"
+          done
+      - name: Commit
+        run: |
+          git config user.name "Classic sync"
+          git config user.email "sync@users.noreply.github.com"
+          git add index.html version.json notify-sw.js assets
+          git commit -m "Batch one: chat actions, pins, folders, history, slash, export"
+          git push origin HEAD:main
