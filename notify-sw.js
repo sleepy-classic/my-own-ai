@@ -80,7 +80,7 @@ function navigation(request) {
       var path = '';
       try { path = new URL(response.url).pathname; } catch (e) { path = ''; }
       // Never store a temporary preview bootstrap page as the app shell.
-      if (path === '/' || /\\/index\\.html$/.test(path)) {
+      if (path === '/' || path.slice(-11) === '/index.html') {
         var copy = response.clone();
         caches.open(CACHE_NAME).then(function (cache) { cache.put('index.html', copy); }).catch(function () {});
       }
