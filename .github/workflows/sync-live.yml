@@ -20,8 +20,10 @@ jobs:
                    assets/classic.css assets/sheets.css assets/app.js \
                    assets/finish.js assets/fullscreen.js; do
             mkdir -p "$(dirname "$f")"
-            curl -fsSL "https://classic-ai-dtogy6.freebuff.site/$f" -o "$f"
+            curl -fsSL "https://classic-ai-dtogy6.freebuff.site/$f?build=$(date +%s%N)" -o "$f"
           done
+          grep -q '2026.12.09.21' version.json
+          grep -q 'button{min-height:44px}' assets/sheets.css
       - name: Commit
         run: |
           git config user.name "Classic sync"
