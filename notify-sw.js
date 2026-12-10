@@ -2,7 +2,7 @@
    Bump CACHE_VERSION whenever a shell file changes. An installed app keeps the
    old shell until the version changes. */
 var CACHE_PREFIX = 'classic-shell-';
-var CACHE_VERSION = '2026-12-09-final-8';
+var CACHE_VERSION = '2026-12-09-final-9';
 var RUNTIME_CACHE = 'classic-runtime-v1';
 var RUNTIME_ORIGIN = 'https://cdn.jsdelivr.net';
 var CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;

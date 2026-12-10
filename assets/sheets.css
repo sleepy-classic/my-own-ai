@@ -1360,3 +1360,73 @@ html[data-motion="reduced"] .typing i,
 html[data-motion="reduced"] .shimmer::after,
 html[data-motion="reduced"] .voice-bar[data-state="listening"] .voice-dot{animation:none}
 html[data-motion="reduced"] .toast{transition:opacity var(--dur-2) linear;transform:translate(-50%,0)}
+
+/* ---------- Profile, Models, Starting points and the small note line ----------
+   These classes had no rule, so the rows fell back to the plain button: label
+   and value on one line, text outside the box, rows on top of each other.
+   Same tokens as .st-row, so the theme and dark/light still apply. */
+.pf-head{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding-right:44px}
+.pf-av{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--line-2);background:var(--frost-2);font:600 15px/1 var(--font);color:var(--text)}
+.pf-info{display:flex;min-width:0;flex-direction:column;gap:2px}
+.pf-info b{font:600 16px/1.25 var(--font);overflow-wrap:anywhere}
+.pf-cat{margin:18px 0 8px;font:700 10px/1.3 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--text-3)}
+.pf-row{display:flex;align-items:center;gap:10px;width:100%;max-width:100%;margin:0 0 6px;padding:11px 13px;text-align:left;cursor:pointer;color:var(--text);border:1px solid var(--line);border-radius:var(--r-md);background:var(--frost);font:inherit;transition:background-color var(--dur-1) var(--ease-out),border-color var(--dur-1) var(--ease-out)}
+.pf-row:hover{border-color:var(--line-2);background:var(--frost-2)}
+.pf-txt{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;gap:2px}
+.pf-txt b{font:560 14px/1.35 var(--font)}
+.pf-txt .hx-sub{font:500 11.5px/1.45 var(--mono);color:var(--text-3);overflow-wrap:anywhere}
+.pf-arrow{flex:none;width:16px;height:16px;display:flex;align-items:center;justify-content:center;color:var(--text-3)}
+.pf-arrow svg{width:16px;height:16px;display:block}
+
+.md-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 8px}
+.md-why{font:600 10px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--warn);text-align:right}
+.md-why.ok{color:var(--ok)}
+.md-row{display:flex;align-items:center;gap:10px;width:100%;max-width:100%;margin:0 0 6px;padding:11px 13px;text-align:left;cursor:pointer;color:var(--text);border:1px solid var(--line);border-radius:var(--r-md);background:var(--frost);font:inherit}
+.md-row.on{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:var(--frost-2)}
+.md-row.locked{opacity:.62}
+.md-dot{width:9px;height:9px;flex:none;border-radius:50%;background:var(--text-dim)}
+.md-dot.free{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 18%,transparent)}
+.md-txt{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;gap:2px}
+.md-txt b{font:560 14px/1.35 var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md-tag{flex:none;padding:4px 8px;border-radius:var(--r-pill);border:1px solid var(--line-2);font:600 9.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text-3)}
+.md-tag.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+
+.pl-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.pl-row{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;max-width:100%;padding:11px 13px;text-align:left;cursor:pointer;color:var(--text);border:1px solid var(--line);border-radius:var(--r-md);background:var(--frost);font:inherit}
+.pl-cat{font:700 9.5px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--text-3)}
+.pl-txt{display:flex;flex-direction:column;gap:2px;min-width:0;width:100%}
+.pl-txt b{font:560 13.5px/1.35 var(--font)}
+.pl-txt .hx-sub{font:500 11.5px/1.45 var(--mono);color:var(--text-3);overflow-wrap:anywhere}
+
+.mini{margin:8px 0;font-size:12px;line-height:1.5;color:var(--text-3)}
+
+/* ---------- Places to go: the same rows as the Profile sheet ---------- */
+.category-search{width:100%;box-sizing:border-box;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--frost);font:inherit;font-size:16px;color:var(--text)}
+.category-list{display:flex;flex-direction:column;gap:6px}
+.category-row{display:flex;align-items:center;gap:10px;width:100%;max-width:100%;margin:0;padding:11px 13px;text-align:left;cursor:pointer;color:var(--text);border:1px solid var(--line);border-radius:var(--r-md);background:var(--frost);font:inherit}
+.category-row .ic,.category-row svg{width:16px;height:16px;flex:none}
+.category-copy{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;gap:2px}
+.category-copy b{font:560 14px/1.35 var(--font)}
+.category-copy small{font:500 11.5px/1.45 var(--mono);color:var(--text-3);overflow-wrap:anywhere}
+.category-arrow{flex:none;font-size:16px;line-height:1;color:var(--text-3)}
+
+/* ---------- Account sheet: head, photo and form rows ---------- */
+.account-sheet{overflow-y:auto}
+.account-profile-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.account-avatar{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--line-2);background:var(--frost-2);background-size:cover;background-position:center;font:600 15px/1 var(--font);color:var(--text)}
+.account-kicker{font:700 10px/1.3 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--text-3)}
+.account-status{min-height:1.2em;margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--text-3)}
+.account-field{display:flex;flex-direction:column;gap:6px;margin:10px 0 0;font-size:12px;color:var(--text-2)}
+.account-file{width:100%;max-width:100%;font-size:12px}
+.account-foot{margin:14px 0 0;font-size:12px;line-height:1.5;color:var(--text-3)}
+.account-switch{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;font-size:12.5px;color:var(--text-3)}
+
+/* ---------- Setup sheet: the folded options ---------- */
+.setup-advanced{margin:12px 0 4px}
+.setup-advanced summary{cursor:pointer;padding:6px 0;font-size:12.5px;color:var(--text-2)}
+.setup-github-box{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--frost)}
+.setup-key-link{font-size:12px;color:var(--accent)}
+.setup-load-models{margin-top:8px}
+
+/* ---------- Charts sheet: the two blocks in one column ---------- */
+.chart-body{display:flex;flex-direction:column;gap:14px;margin-top:10px}

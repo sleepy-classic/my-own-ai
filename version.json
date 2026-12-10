@@ -1,6 +1,7 @@
 {
-  "version": "2026.12.09.19",
+  "version": "2026.12.09.20",
   "notes": [
-    "Labels: every icon button now has a name for a screen reader"
+    "Profile, Models, Starting points and the other sheets: rows stack again, label over value",
+    "New check in the tests: every class the app uses must have a CSS rule"
   ]
 }
