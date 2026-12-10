@@ -1,0 +1,29 @@
+name: Sync the live pages into main
+on:
+  push:
+    paths:
+      - .github/workflows/sync-live.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the live files
+        run: |
+          set -e
+          base="https://classic-ai-dtogy6.freebuff.site"
+          for f in index.html version.json notify-sw.js manifest.webmanifest offline.html assets/classic.css assets/sheets.css assets/app.js; do
+            mkdir -p "$(dirname "$f")"
+            curl -fsSL "$base/$f?sync=$GITHUB_RUN_ID" -o "$f"
+            echo "$f $(wc -c < "$f") bytes"
+          done
+      - name: Commit
+        run: |
+          git config user.name "sleepy-classic"
+          git config user.email "brojruh@gmail.com"
+          git add -A
+          git commit -m "Sync the page-scroll build into main" || echo "No change"
+          git push
