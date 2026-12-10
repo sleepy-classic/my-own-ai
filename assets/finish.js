@@ -146,6 +146,8 @@
       close();
     };
     skip.onclick = close;
+    // A tap on the dark part closes it too, so it can never trap a finger.
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) close(); });
     document.addEventListener('keydown', key);
     paint();
     document.body.appendChild(wrap);

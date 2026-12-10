@@ -1430,3 +1430,25 @@ html[data-motion="reduced"] .toast{transition:opacity var(--dur-2) linear;transf
 
 /* ---------- Charts sheet: the two blocks in one column ---------- */
 .chart-body{display:flex;flex-direction:column;gap:14px;margin-top:10px}
+
+/* ---------- every button is a real tap target on a touch screen ---------- */
+/* This block is last on purpose: it wins over the component sizes above. */
+@media (pointer:coarse){
+  button{min-height:44px}
+  .btn,.btn.sm,.btn.ghost,.hact .btn,.chip,.mode,.iconbtn,.sheet-x,
+  .menu-category-button,.menu-load-more,.menu-action-main,.menu-favorite-toggle,
+  .ma-btn,.tr-menu{min-height:44px}
+  .dockbtn{min-height:52px}
+  /* the message keys keep their shape, with 44 px of touch around each one */
+  .cbtns .iconbtn,.send{min-height:0;position:relative}
+  .cbtns .iconbtn::after,.send::after{
+    content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;
+  }
+  .iconbtn.xs{width:44px;height:44px;min-height:44px}
+  .pv-bar,.stagebar{min-height:48px}
+  .cact .chip,.cact .btn{min-height:34px}
+  /* 6 px of air between the message box and the tab bar */
+  .composer-wrap{padding-bottom:calc(var(--safe-b,0px) + 84px)}
+  /* a notice never sits on the message box */
+  .toast,.voice-bar{bottom:calc(var(--safe-b,0px) + 200px)}
+}

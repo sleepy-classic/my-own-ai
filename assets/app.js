@@ -467,8 +467,10 @@
       }
       var resume = C.el('button', 'btn sm', 'Continue from the saved step');
       resume.type = 'button';
+      resume.id = 'resumeSavedJob';
+      resume.setAttribute('aria-label', 'Continue from the saved step');
       resume.onclick = function () {
-        if (busy) return;
+        if (busy) { C.toast('Classic is still working. Wait for it to finish.'); return; }
         C.save(ACTIVE_JOB_KEY, null);
         agent();
       };
@@ -2540,6 +2542,9 @@
      wiring
      ============================================================ */
   function wire() {
+    // A page that has just loaded has no request in flight, even when the last
+    // one ended with a reload. Without this, the saved-step button does nothing.
+    busy = false;
     // Keep the app at the layout viewport size. On iOS Home Screen PWAs,
     // visualViewport.height can report only the keyboard-visible area; using
     // it as the app height collapses the entire interface above the keyboard.
@@ -2558,6 +2563,8 @@
       root.style.setProperty('--keyboard-inset', keyboardInset + 'px');
       if (chatInputFocused) root.classList.add('keyboard-open');
       else root.classList.remove('keyboard-open');
+      // Keep the message box and the newest message in view above the keyboard.
+      if (chatInputFocused) requestAnimationFrame(function () { scrollBottom(true); });
     }
     syncViewport();
     window.addEventListener('resize', syncViewport, { passive: true });

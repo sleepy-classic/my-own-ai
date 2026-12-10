@@ -29,8 +29,7 @@
   ],
   "id": "./",
   "display_override": [
-    "standalone",
-    "minimal-ui"
+    "standalone"
   ],
   "share_target": {
     "action": "./index.html",
