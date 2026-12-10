@@ -43,7 +43,8 @@ test('the page is taller than the screen and the views clear the tab bar', () =>
   const app = read('assets/app.js');
 
   assert.match(html, /<footer class="page-foot" id="pageFoot">/, 'the page needs a last line');
-  assert.match(html, /id="pageFootVer">2026\.12\.09\.22</);
+  const version = JSON.parse(read('version.json')).version;
+  assert.ok(html.indexOf('id="pageFootVer">' + version + '<') > 0, 'the end line must show the build version');
   assert.match(css, /body\{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto/,
     'the body must scroll up and down');
   assert.match(css, /\.app\{position:relative;inset:auto;min-height:calc\(100dvh - var\(--keyboard-inset,0px\)\);overflow:visible\}/,
