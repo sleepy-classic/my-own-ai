@@ -1,11 +1,9 @@
-/* Classic service worker: app-shell cache, offline page and notification clicks.
-   Bump CACHE_VERSION whenever a shell file changes. An installed app keeps the
-   old shell until the version changes. */
+/* Classic service worker: a shell cache, the offline page and notification
+   clicks. The cache name carries the app version, so a new build never reuses
+   an old file. A version change also throws every old cache away. */
+var VERSION = '2026.12.09.23';            // must equal version.json; the tests check it
 var CACHE_PREFIX = 'classic-shell-';
-var CACHE_VERSION = '2026-12-10-final-11';
-var RUNTIME_CACHE = 'classic-runtime-v1';
-var RUNTIME_ORIGIN = 'https://cdn.jsdelivr.net';
-var CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
+var CACHE_NAME = CACHE_PREFIX + VERSION;
 var OFFLINE_URL = 'offline.html';
 
 var SHELL = [
@@ -73,22 +71,28 @@ var SHELL = [
   'assets/auth.js'
 ];
 
+/* Every saved file carries the build stamp, so an old copy can never answer
+   a request from a newer build. */
+function stamped(url) { return url + '?v=' + VERSION; }
+
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
       return Promise.all(SHELL.map(function (url) {
         // One missing file must not stop the worker from installing.
-        return cache.add(new Request(url, { cache: 'reload' })).catch(function () {});
+        return cache.add(new Request(stamped(url), { cache: 'reload' })).catch(function () {});
       }));
     }).then(function () { return self.skipWaiting(); })
   );
 });
 
 self.addEventListener('activate', function (event) {
+  // Take over open pages at once, then delete every cache that is not this
+  // build's cache: the old styles and scripts go with it.
   event.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (key) {
-        if (key.indexOf(CACHE_PREFIX) === 0 && key !== CACHE_NAME) return caches.delete(key);
+        if (key !== CACHE_NAME) return caches.delete(key);
         return null;
       }));
     }).then(function () { return self.clients.claim(); })
@@ -96,7 +100,9 @@ self.addEventListener('activate', function (event) {
 });
 
 self.addEventListener('message', function (event) {
-  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  var data = event.data || {};
+  if (data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (data.type === 'VERSION' && event.source) event.source.postMessage({ type: 'VERSION', version: VERSION });
 });
 
 function offlineResponse() {
@@ -106,14 +112,19 @@ function offlineResponse() {
     '</body>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
+/* The saved page is only a fallback for offline use or a proxy error. */
 function fromCache() {
   return caches.match('index.html', { ignoreSearch: true }).then(function (hit) {
+    return hit || caches.match(stamped(OFFLINE_URL), { ignoreSearch: true });
+  }).then(function (hit) {
     return hit || caches.match(OFFLINE_URL, { ignoreSearch: true });
   }).then(function (hit) {
     return hit || offlineResponse();
   });
 }
 
+/* A page is always asked of the network first, so a new build shows on the
+   first open. The copy is saved only for when the network is gone. */
 function navigation(request) {
   if (self.navigator && self.navigator.onLine === false) return fromCache();
   return fetch(request).then(function (response) {
@@ -133,8 +144,8 @@ function navigation(request) {
 }
 
 function asset(request, url) {
-  // The cache key is the full URL, query included. A build stamp such as
-  // classic.css?v=20261209-final-5 therefore never reuses an older file.
+  /* The cache key is the full URL, query included. A build stamp such as
+     classic.css?v=2026.12.09.23 therefore never reuses an older file. */
   var key = url.pathname + url.search;
   return caches.open(CACHE_NAME).then(function (cache) {
     return cache.match(key).then(function (hit) {
@@ -156,19 +167,6 @@ self.addEventListener('fetch', function (event) {
   if (request.method !== 'GET') return;
   var url;
   try { url = new URL(request.url); } catch (e) { return; }
-  // The local model library and its CPU runtime are kept for offline use.
-  if (url.origin === RUNTIME_ORIGIN && url.pathname.indexOf('/npm/@huggingface/transformers') >= 0) {
-    event.respondWith(caches.open(RUNTIME_CACHE).then(function (cache) {
-      return cache.match(request).then(function (hit) {
-        if (hit) return hit;
-        return fetch(request).then(function (response) {
-          if (response && response.ok) cache.put(request, response.clone()).catch(function () {});
-          return response;
-        });
-      });
-    }).catch(function () { return fetch(request); }));
-    return;
-  }
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf('/api/') === 0) return;
   if (url.pathname === '/version.json') return;

@@ -1284,6 +1284,25 @@ html.keyboard-open .composer-wrap{padding-bottom:calc(var(--safe-b) + 16px)}
 html.a2hs-on #v-menu .menu-scroll{padding-top:calc(var(--safe-t,0px) + 124px)}
 body:has(#v-chat:not(.hide)) .a2hs{display:none}
 
+/* a new build is waiting: a calm pill, bottom left, above the tab bar.
+   On Chat it lifts above the message box, so it never sits on a key. */
+.update-pill{
+  position:fixed;z-index:75;
+  left:calc(var(--safe-l,0px) + 12px);
+  bottom:calc(var(--safe-b,0px) + 12px + 66px + 12px + var(--update-lift,0px));
+  display:flex;align-items:center;gap:2px;padding:4px;border-radius:var(--r-pill);
+  max-width:calc(100vw - 24px);border:1px solid var(--line-2);background:var(--ink-2);box-shadow:var(--sh-2);
+}
+.update-pill.hide{display:none}
+.update-go{
+  display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:var(--r-pill);
+  background:none;color:var(--text);font-size:.8125rem;cursor:pointer;white-space:nowrap;
+}
+.update-go b{color:var(--accent);font-weight:620}
+.update-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:0 0 auto}
+.update-pill .update-x{width:44px;height:44px;min-height:44px;flex:0 0 auto;display:grid;place-items:center;border:0;background:none;color:var(--text-3);cursor:pointer}
+.update-x-mark{font-size:13px;line-height:1}
+
 /* the tap sizes live at the end of sheets.css, so they win over the
    component sizes in views.css and sheets.css */
 

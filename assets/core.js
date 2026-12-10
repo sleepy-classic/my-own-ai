@@ -18,6 +18,9 @@ window.C = window.C || {};
     return (p || 'x') + Math.random().toString(36).slice(2, 9);
   };
   C.now = function () { return Date.now(); };
+  /* The one version string of this build. It must equal version.json; the
+     tests check it. Every asset URL and the service worker cache use it. */
+  C.VERSION = '2026.12.09.23';
 
   /* ---------- storage ---------- */
   var PRE = 'classic2_';
