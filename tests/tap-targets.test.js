@@ -54,8 +54,8 @@ test('the shell asks the phone for a real full screen', () => {
   assert.deepEqual(manifest.display_override, ['standalone']);
 
   assert.match(css, /height:100dvh/, 'the page must use the dynamic screen height');
-  assert.match(css, /\.app\{position:fixed;inset:0 0 var\(--keyboard-inset,0px\) 0\}/,
-    'the app must end above the keyboard');
+  assert.match(css, /\.stagewrap\{position:relative;inset:auto;height:calc\(100dvh - var\(--keyboard-inset,0px\)\)\}/,
+    'the screen must end above the keyboard');
   assert.match(css, /\.bar\{top:calc\(var\(--safe-t,0px\) \+ 12px\)/,
     'the bar must sit 12 px below the top inset');
   assert.match(css, /\.dock\{bottom:calc\(var\(--safe-b,0px\) \+ 12px\)/,
