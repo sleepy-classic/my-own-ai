@@ -6,81 +6,26 @@ var CACHE_PREFIX = 'classic-shell-';
 var CACHE_NAME = CACHE_PREFIX + VERSION;
 var OFFLINE_URL = 'offline.html';
 
+/* Only the offline page and the small pictures are saved up front. A
+   stylesheet or a script is saved by the page's own request, which always
+   carries the build stamp, so an old copy can never answer a new build. */
 var SHELL = [
-  'index.html',
   'offline.html',
   'manifest.webmanifest',
   'favicon.png',
   'apple-touch-icon.png',
   'assets/icon.svg',
-  'assets/classic.css',
-  'assets/hero.jpg',
   'assets/mark.png',
   'assets/orb.png',
-  'assets/icon-32.png',
-  'assets/views.css',
-  'assets/sheets.css',
-  'assets/lumen.js',
-  'assets/core.js',
-  'assets/notify.js',
-  'assets/offline.js',
-  'assets/local-model.js',
-  'assets/trust.js',
-  'assets/health.js',
-  'assets/cost.js',
-  'assets/repair.js',
-  'assets/voice.js',
-  'assets/camera.js',
-  'assets/library.js',
-  'assets/templates.js',
-  'assets/share.js',
-  'assets/fullscreen.js',
-  'assets/github-publish.js',
-  'assets/arena.js',
-  'assets/schedules.js',
-  'assets/reminders.js',
-  'assets/demo.js',
-  'assets/skills.js',
-  'assets/rooms.js',
-  'assets/recap.js',
-  'assets/panels.js',
-  'assets/charts.js',
-  'assets/tour.js',
-  'assets/brain.js',
-  'assets/providers.js',
-  'github-connect.js',
-  'assets/tools.js',
-  'assets/workspace.js',
-  'assets/home.js',
-  'assets/stage4.js',
-  'assets/chatpro.js',
-  'assets/answertools.js',
-  'assets/space.js',
-  'assets/finish.js',
-  'assets/app.js',
-  'assets/shell.js',
-  'assets/studio.js',
-  'assets/plus.js',
-  'assets/widgets.js',
-  'assets/tiers.js',
-  'assets/votes.js',
-  'assets/council.js',
-  'assets/automations.js',
-  'assets/background.js',
-  'assets/settings.js',
-  'assets/auth.js'
+  'assets/icon-32.png'
 ];
-
-/* Every saved file carries the build stamp, so an old copy can never answer
-   a request from a newer build. */
-function stamped(url) { return url + '?v=' + VERSION; }
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
       return Promise.all(SHELL.map(function (url) {
         // One missing file must not stop the worker from installing.
-        return cache.add(new Request(stamped(url), { cache: 'reload' })).catch(function () {});
+        return cache.add(new Request(url, { cache: 'reload' })).catch(function () {});
       }));
     }).then(function () { return self.skipWaiting(); })
   );
@@ -115,7 +60,7 @@ function offlineResponse() {
 /* The saved page is only a fallback for offline use or a proxy error. */
 function fromCache() {
   return caches.match('index.html', { ignoreSearch: true }).then(function (hit) {
-    return hit || caches.match(stamped(OFFLINE_URL), { ignoreSearch: true });
+    return hit;
   }).then(function (hit) {
     return hit || caches.match(OFFLINE_URL, { ignoreSearch: true });
   }).then(function (hit) {
@@ -135,7 +80,7 @@ function navigation(request) {
       var path = '';
       try { path = new URL(response.url).pathname; } catch (e) { path = ''; }
       // Never store a temporary preview bootstrap page as the app shell.
-      if (path === '/' || /\/index\.html$/.test(path)) {
+      if (path === '/' || /\\/index\\.html$/.test(path)) {
         var copy = response.clone();
         caches.open(CACHE_NAME).then(function (cache) { cache.put('index.html', copy); }).catch(function () {});
       }
