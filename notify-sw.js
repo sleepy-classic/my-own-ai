@@ -6,10 +6,11 @@ var CACHE_PREFIX = 'classic-shell-';
 var CACHE_NAME = CACHE_PREFIX + VERSION;
 var OFFLINE_URL = 'offline.html';
 
-/* Only the offline page and the small pictures are saved up front. A
-   stylesheet or a script is saved by the page's own request, which always
-   carries the build stamp, so an old copy can never answer a new build. */
+/* Only the offline page and the small pictures are listed here. A stylesheet
+   or a script is saved from the page's own request, which always carries the
+   build stamp, so an old copy can never answer a new build. */
 var SHELL = [
+  'index.html',
   'offline.html',
   'manifest.webmanifest',
   'favicon.png',
@@ -20,13 +21,41 @@ var SHELL = [
   'assets/icon-32.png'
 ];
 
+/* Save the page and the exact files it asks for, stamp included, so the app
+   still opens offline and no older copy is ever used. */
+function savePageAssets(cache) {
+  return fetch('index.html', { cache: 'no-store' }).then(function (response) {
+    if (!response || !response.ok) return null;
+    var copy = response.clone();
+    return response.text().then(function (html) {
+      var urls = [];
+      ['src="', 'href="'].forEach(function (attr) {
+        var from = 0;
+        while (true) {
+          var at = html.indexOf(attr, from);
+          if (at < 0) break;
+          var start = at + attr.length;
+          var end = html.indexOf('"', start);
+          if (end < 0) break;
+          var url = html.slice(start, end);
+          if (url.indexOf('assets/') === 0) urls.push(url);
+          from = end + 1;
+        }
+      });
+      return Promise.all(urls.map(function (url) {
+        return cache.add(new Request(url, { cache: 'reload' })).catch(function () {});
+      })).then(function () { return cache.put('index.html', copy); });
+    });
+  }).catch(function () {});
+}
+
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
       return Promise.all(SHELL.map(function (url) {
         // One missing file must not stop the worker from installing.
         return cache.add(new Request(url, { cache: 'reload' })).catch(function () {});
-      }));
+      })).then(function () { return savePageAssets(cache); });
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -60,8 +89,6 @@ function offlineResponse() {
 /* The saved page is only a fallback for offline use or a proxy error. */
 function fromCache() {
   return caches.match('index.html', { ignoreSearch: true }).then(function (hit) {
-    return hit;
-  }).then(function (hit) {
     return hit || caches.match(OFFLINE_URL, { ignoreSearch: true });
   }).then(function (hit) {
     return hit || offlineResponse();
