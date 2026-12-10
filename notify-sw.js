@@ -124,10 +124,11 @@ function fromCache() {
 }
 
 /* A page is always asked of the network first, so a new build shows on the
-   first open. The copy is saved only for when the network is gone. */
+   first open. The copy is saved only for when the network is gone. The request
+   skips the browser's own cache too: a saved page must never hide a new build. */
 function navigation(request) {
   if (self.navigator && self.navigator.onLine === false) return fromCache();
-  return fetch(request).then(function (response) {
+  return fetch(request, { cache: 'no-store' }).then(function (response) {
     // A proxy or gateway error is not the app. Serve the saved shell instead.
     if (!response || !response.ok) return fromCache();
     if (!response.redirected) {
