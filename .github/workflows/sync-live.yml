@@ -18,8 +18,7 @@ jobs:
           set -e
           for f in index.html version.json notify-sw.js manifest.webmanifest \
                    assets/classic.css assets/sheets.css assets/app.js \
-                   assets/finish.js assets/fullscreen.js \
-                   tests/tap-walk.js tests/tap-targets.test.js; do
+                   assets/finish.js assets/fullscreen.js; do
             mkdir -p "$(dirname "$f")"
             curl -fsSL "https://classic-ai-dtogy6.freebuff.site/$f" -o "$f"
           done
