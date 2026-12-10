@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.09.21",
+  "version": "2026.12.09.22",
   "notes": [
     "The page fills the whole iPhone screen: background under the notch and the home bar, buttons and text 12 px clear of both",
     "Every button is a 44 px tap target, and the message box stays above the keyboard"

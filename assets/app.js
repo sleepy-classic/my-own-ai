@@ -1243,6 +1243,8 @@
       if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
+    // the page itself scrolls now, so each view starts at the top
+    try { window.scrollTo(0, 0); } catch (e) { /* older engines */ }
     document.body.classList.toggle('on-home', name === 'menu');
     if (name !== 'menu' && C.Hero) C.Hero.destroy();
     if (name === 'menu' && C.Shell) C.Shell.renderHome($('#homeDashboard'));

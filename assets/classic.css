@@ -134,8 +134,8 @@ svg{display:block}
 [data-theme="pearl"] .ambient-grain{opacity:.06}
 
 /* ---------- 4. app shell ---------- */
-.app{position:fixed;inset:0;z-index:1;overflow:hidden}
-.stagewrap{position:absolute;inset:0}
+.app{position:relative;inset:auto;z-index:1;overflow:visible}
+.stagewrap{position:relative;inset:auto;height:100dvh}
 .view{
   position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;overflow:hidden;
   padding-left:var(--safe-l);padding-right:var(--safe-r);
@@ -203,6 +203,7 @@ body.is-scrolled .bar{height:48px;background:color-mix(in srgb,var(--ink-1) 82%,
   background:var(--frost);border:1px solid var(--line-2);color:var(--text);font-size:.75rem;font-weight:600;
   cursor:pointer;transition:background var(--dur-2) var(--ease-soft),border-color var(--dur-2) var(--ease-soft),transform var(--dur-1) var(--ease-out)
 }
+.account-chip{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 .account-chip:hover{background:var(--frost-2)}
 .account-chip:active{transform:scale(.97)}
 .account-chip.is-in{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,transparent);color:var(--accent)}
@@ -760,8 +761,9 @@ label.fl,.fl{display:block;font-size:.75rem;font-weight:600;color:var(--text-3);
   border:0;background:none;color:var(--text-2);font-size:.8125rem;font-weight:550;cursor:pointer;border-radius:var(--r-sm);
 }
 .auth-gate-login:hover,.auth-gate-password:hover,.auth-gate-retry:hover{color:var(--text);background:var(--frost)}
-.auth-gate-login{border:1px solid var(--line);margin-top:14px}
-.auth-gate-skip{margin:10px auto 0;display:block;font-size:.75rem;color:var(--text-dim);text-decoration:underline;text-underline-offset:3px}
+.auth-gate-login{border:1px solid var(--line);margin-top:14px;min-height:44px}
+.auth-gate-password,.auth-gate-retry{min-height:44px}
+.auth-gate-skip{margin:10px auto 0;display:flex;align-items:center;justify-content:center;min-height:44px;font-size:.75rem;color:var(--text-dim);text-decoration:underline;text-underline-offset:3px}
 .auth-gate-foot{margin-top:18px;font-size:.6875rem;line-height:1.6;color:var(--text-3)}
 .auth-gate.checking .auth-gate-form,
 .auth-gate.checking .auth-gate-password,
@@ -1235,9 +1237,15 @@ html.reduce-motion .intro,html.reduce-motion .intro-card{animation:none!importan
 /* ---------- edge to edge: the whole phone screen, the keyboard, real tap areas ---------- */
 /* The page fills the screen. The background runs under the notch and the home
    bar; text and buttons stay 12 px clear of both insets. */
-html{height:100%;height:100dvh;background:var(--ink-0)}
-body{height:100%;height:100dvh;background:var(--ink-0)}
-.app{position:fixed;inset:0 0 var(--keyboard-inset,0px) 0}
+/* The page itself scrolls now, so a finger swipe can reach the end of the
+   page and Safari drops its own top and bottom bars. The app sits in the
+   page flow, one screen tall, and a short footer line under it makes the
+   page taller than the screen. The app bar and the tab bar stay fixed, so
+   they never move. */
+html{height:auto;min-height:100%;background:var(--ink-0)}
+body{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:auto;background:var(--ink-0)}
+.app{position:relative;inset:auto;min-height:calc(100dvh - var(--keyboard-inset,0px));overflow:visible}
+.stagewrap{position:relative;inset:auto;height:calc(100dvh - var(--keyboard-inset,0px))}
 .bar{top:calc(var(--safe-t,0px) + 12px);left:calc(var(--safe-l,0px) + 12px);right:calc(var(--safe-r,0px) + 12px)}
 .dock{bottom:calc(var(--safe-b,0px) + 12px)}
 /* the message box sits above the phone keyboard, not under it */
@@ -1245,6 +1253,21 @@ html.keyboard-open .composer-wrap{padding-bottom:calc(var(--safe-b) + 16px)}
 @media (max-width:759px){
   .bar{top:calc(var(--safe-t,0px) + 12px);left:calc(var(--safe-l,0px) + 12px);right:calc(var(--safe-r,0px) + 12px)}
   .dock{left:calc(var(--safe-l,0px) + 12px);right:calc(var(--safe-r,0px) + 12px)}
+}
+
+/* the last line of the page: real room under every view, and the page
+   is taller than the screen by this line plus its bottom space */
+.page-foot{
+  position:relative;z-index:2;
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+  padding:18px 16px calc(66px + var(--safe-b,0px) + 30px);
+  font-family:var(--mono);font-size:.625rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--text-dim);text-align:center;pointer-events:none;
+}
+/* the end of a view stays clear of the tab bar: dock + inset + 24 */
+#v-menu>.menu-scroll,#v-build>.buildgrid,#v-workflows>.studio-scroll,#v-projects>.studio-scroll,
+#v-shortcuts>.studio-scroll,#v-conn>.scroll,#v-mem>.scroll,#v-guide>.scroll,#v-settings>.settings-shell{
+  padding-bottom:max(112px,calc(66px + var(--safe-b,0px) + 24px));
 }
 
 /* the first-run line that says how to get a real full screen */
