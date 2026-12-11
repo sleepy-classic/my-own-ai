@@ -222,6 +222,28 @@ is one sentence; an empty state has a line and one action. The product is “Cla
 - **Settings** — sticky side rail on desktop, horizontal scrolling tabs on a phone, one column of
   rows, switches on the right, actions as quiet rows with an arrow.
 
+## 8b. Live background (v4)
+
+One canvas (`#aurora`, `assets/aurora.js`, `assets/aurora.css`) sits fixed at `z-index:0`, behind the
+app. It draws a graphite gradient, three soft drifting blobs, thin flowing accent lines and one
+grain tile. One accent bloom changes its place on each view.
+
+The limits are part of the design:
+
+- The light is painted about once a second (the drift is slower than 1 px/s). The parallax is a
+  compositor `translate3d`, so it can move at 30 fps without repainting the canvas. The canvas is
+  painted at 0.45 of a device pixel (about 0.68 px at 1.5×) and never above 1.5 device pixels or
+  1.2 megapixels. Lite mode paints at 12 fps.
+- Full stop when the tab is hidden or any sheet, palette, menu, sign-in gate or first run is open.
+- Reduced motion, the in-app motion switch or data saver: no frames at all; the still `.ambient`
+  gradient is the background.
+- The moving light never carries a word: every content run sits on `--panel` or `--panel-2`
+  (0.84 / 0.74 in dark, 0.90 / 0.82 in pearl). The canvas is capped by a still veil so its
+  brightest spot keeps body and label text at WCAG AA on those panels.
+- Scroll and touch move the light by up to 46 px. The parallax is deliberately small.
+- Measured at 390×844: the canvas adds 2.2% CPU under a 4× CPU throttle and no long tasks over
+  50 ms; at normal speed it is inside the measurement noise.
+
 ## 9. Rules for later chats
 
 1. Read this file before changing UI. Change the token here, then the code.
@@ -249,6 +271,9 @@ is one sentence; an empty state has a line and one action. The product is “Cla
 
 ## 11. Change log
 
+- **v4** — the live background: one canvas, graphite and one accent bloom per view, thin flowing
+  lines and grain. Deeper panels under every text run, a larger type scale, softer shadows,
+  calmer empty states and cards. The canvas stops for a hidden tab, a sheet and reduced motion.
 - **v3** — content rebirth: every string rewritten in the new voice, a new prompt shelf with nine
 groups and 110 starts, new hero art, a new mark and a marble assistant, day lines in the chat, and
 the `/api` plan check skipped on static hosts.

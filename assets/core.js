@@ -20,7 +20,7 @@ window.C = window.C || {};
   C.now = function () { return Date.now(); };
   /* The one version string of this build. It must equal version.json; the
      tests check it. Every asset URL and the service worker cache use it. */
-  C.VERSION = '2026.12.09.23';
+  C.VERSION = '2026.12.11.2';
 
   /* ---------- storage ---------- */
   var PRE = 'classic2_';

@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.09.23",
+  "version": "2026.12.11.2",
   "notes": [
-    "The page fills the whole iPhone screen: background under the notch and the home bar, buttons and text 12 px clear of both",
-    "Every button is a 44 px tap target, and the message box stays above the keyboard"
+    "A slow live background on every screen: one canvas with graphite light, one accent bloom, thin lines and grain",
+    "The light follows the screen and the touch. It stops for a hidden tab, an open sheet and reduced motion",
+    "Every word now sits on a deeper glass panel, with a larger type scale and softer shadows"
   ]
 }

@@ -1,0 +1,284 @@
+/* ============================================================
+   Classic — the live background and the deep-glass pass (v4)
+   Loaded last, so it can deepen the glass, lift the type scale
+   and put every word on a panel. One accent, one canvas.
+   ============================================================ */
+
+/* ---------- 1. the canvas ---------- */
+.aurora{
+  position:fixed;left:0;top:0;z-index:0;display:block;
+  pointer-events:none;background:var(--ink-0);
+  will-change:transform;
+}
+/* the soft veil and the flat scrim: still, so no frame repaints them */
+.aurora-veil{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-color:rgba(5,7,11,.055);
+  background-image:radial-gradient(circle at 50% 50%,rgba(5,7,11,0) 0%,rgba(5,7,11,0) 12%,rgba(3,5,9,.42) 100%);
+}
+[data-theme="pearl"] .aurora-veil{
+  background-color:rgba(255,255,255,.10);
+  background-image:radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 12%,rgba(255,255,255,.40) 100%);
+}
+
+/* a thin, still grain layer over the canvas, under the app */
+.aurora-grain{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABW0lEQVR42k2TbXOCQAyEryiKKFArviAFrQgVK///520nznMz94Eh5JLN7oZzkmpJmaSTpElSS/yQ9JQ0I7+SlBBHkraSPhwFLcW9pBsF35IONI7U3SUtrFHSVdKPAfzSONBshwWFLZMymnOYVQDvDeAsaUfRgKRPQ+fsi3cKixqJpfU4AjvoQI1hVSPDpK2RY2CNpAuAiaPIwaDj2cHiSLNnlwEcIeXiGSRBQUquA8QBOGcDGyQZ0OjQ+mJSGlC9w+APsCNytgA8vIkF7o8kE8AKqPpt9AyoYGp1tcOUJwBrDIppKFidzw3I2uDdm0EFQInGGRQNeInWjlzEoD2+9A76Sw5yzEop7oJmhzd9YHzqgilnANrgX4hhtUDeHDkl7/ddiECP2UBEUw74injPJibugQ1duuA/vwEwZ7X+UsUApLBo8M0YnvxlOkKzIT6hfcLtCysuMPzA9+sf/KoTe/VH1D4AAAAASUVORK5CYII=");
+  background-size:16px 16px;background-repeat:repeat;
+  opacity:.55;mix-blend-mode:overlay;
+}
+[data-theme="pearl"] .aurora-grain{opacity:.30;mix-blend-mode:multiply;filter:invert(1)}
+
+/* no motion: the still gradient in .ambient is the background */
+html[data-motion="reduced"] .aurora,
+html.reduce-motion .aurora,
+html[data-saver="1"] .aurora,
+html.data-saver .aurora{display:none!important}
+html[data-motion="reduced"] .aurora-grain,
+html.reduce-motion .aurora-grain,
+html[data-saver="1"] .aurora-grain,
+html.data-saver .aurora-grain,
+html[data-motion="reduced"] .aurora-veil,
+html.reduce-motion .aurora-veil,
+html[data-saver="1"] .aurora-veil,
+html.data-saver .aurora-veil{display:none!important}
+
+/* ---------- 2. the deeper material ---------- */
+:root{
+  --panel:rgba(7,11,17,.84);
+  --panel-2:rgba(12,17,25,.74);
+  --panel-3:rgba(17,23,33,.60);
+  --panel-brd:rgba(255,255,255,.10);
+  --sh-soft:0 2px 6px rgba(0,0,0,.26),0 28px 64px -38px rgba(0,0,0,.82);
+  --glass:linear-gradient(160deg,rgba(22,29,40,.92),rgba(8,12,18,.84) 48%,rgba(15,21,30,.88));
+  --glass-top:rgba(255,255,255,.13);
+  --glass-brd:rgba(255,255,255,.11);
+  --blur:blur(26px) saturate(150%);
+  --sh-2:0 20px 56px -30px rgba(0,0,0,.74);
+  --sh-3:0 42px 110px -54px rgba(0,0,0,.86);
+}
+[data-theme="pearl"]{
+  --panel:rgba(255,255,255,.90);
+  --panel-2:rgba(255,255,255,.82);
+  --panel-3:rgba(255,255,255,.70);
+  --panel-brd:rgba(10,14,20,.10);
+  --sh-soft:0 2px 6px rgba(10,14,20,.05),0 26px 60px -38px rgba(10,14,20,.26);
+  --glass:linear-gradient(160deg,rgba(255,255,255,.96),rgba(247,249,252,.88) 48%,rgba(255,255,255,.94));
+  --glass-top:rgba(255,255,255,.98);
+  --glass-brd:rgba(10,14,20,.11);
+  --sh-2:0 20px 52px -30px rgba(10,14,20,.22);
+  --sh-3:0 40px 100px -54px rgba(10,14,20,.28);
+}
+
+/* the bar and the dock read as one deeper material */
+.bar,.dock{box-shadow:inset 0 1px 0 var(--glass-top),var(--sh-2)}
+
+/* ---------- 3. type: one more step up ---------- */
+body{font-size:1rem}
+.home-title{font-size:clamp(2.6rem,7vw,4.6rem);letter-spacing:-.04em;line-height:1}
+.home-lede{font-size:clamp(1.0625rem,1.8vw,1.1875rem);line-height:1.6}
+.viewhead h2{font-size:clamp(1.75rem,4.6vw,2.4rem);letter-spacing:-.04em}
+.settings-pagehead h1{font-size:clamp(1.9rem,4.8vw,2.6rem);letter-spacing:-.045em}
+.sheet h3{font-size:1.4375rem;letter-spacing:-.03em}
+.sheet p,.sheet .sd{font-size:.9375rem;line-height:1.62}
+.md,.msg .bubble,.msg.ai .md{font-size:1rem;line-height:1.68}
+.md h2{font-size:1.3125rem}
+.md h3{font-size:1.125rem}
+.menu-link b{font-size:.9375rem}
+.menu-link small{font-size:.8125rem}
+.home-head h2,.menu-group-title,.sectlabel{font-size:.6875rem;letter-spacing:.15em}
+.home-section{margin-bottom:56px}
+.home-head{margin-bottom:20px}
+.home-foot{font-size:.6875rem}
+.launch b{font-size:.9375rem}
+.launch small{font-size:.8125rem;line-height:1.45}
+.hc-title{font-size:1.3125rem}
+.hc-sub{font-size:.875rem}
+
+/* ---------- 4. content on glass, never on the light ---------- */
+.home-hero{
+  padding:22px;border-radius:28px;
+  background:var(--panel);border:1px solid var(--panel-brd);
+  box-shadow:var(--sh-soft);
+}
+.home-hero .home-title{margin-bottom:18px}
+.home-hero .home-lede{margin-bottom:24px}
+.home-actions{margin-bottom:4px}
+
+.home-continue{
+  background:var(--panel-2);border-color:var(--panel-brd);
+  box-shadow:var(--sh-soft);
+}
+.home-continue:hover{border-color:color-mix(in srgb,var(--accent) 30%,var(--panel-brd));box-shadow:var(--sh-2)}
+
+.home-list{
+  padding:0 16px;border-radius:22px;
+  background:var(--panel-2);border:1px solid var(--panel-brd);
+  box-shadow:var(--sh-soft);
+}
+.home-list{border-top:1px solid var(--panel-brd)}
+.home-row{border-bottom:1px solid var(--line);min-height:64px}
+.home-empty{
+  padding:24px;border:1px solid var(--panel-brd);border-radius:20px;
+  background:var(--panel-2);color:var(--text-2);
+}
+
+/* the launch and widget cards: a real surface, a quiet glow */
+.launch,.wd{
+  background:linear-gradient(165deg,var(--panel-2),var(--panel-3));
+  border-color:var(--panel-brd);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),var(--sh-soft);
+}
+.launch{border-radius:20px;min-height:132px;padding:18px}
+.launch:hover,.wd:hover{
+  border-color:color-mix(in srgb,var(--accent) 26%,var(--panel-brd));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),var(--sh-2);
+}
+.launch-ic{
+  width:38px;height:38px;border-radius:12px;
+  background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 24%,var(--panel-brd));
+}
+
+/* softer light on the primary action: the canvas carries the glow */
+.btn.primary{box-shadow:0 12px 26px -20px color-mix(in srgb,var(--accent) 55%,transparent)}
+.btn.primary:hover{box-shadow:0 16px 34px -22px color-mix(in srgb,var(--accent) 62%,transparent)}
+.send{box-shadow:0 8px 18px -12px color-mix(in srgb,var(--accent) 60%,transparent)}
+
+/* chat: every message is a panel, the light stays in the gaps */
+.msg.ai .body{
+  padding:14px 16px;border-radius:20px;
+  background:var(--panel-2);border:1px solid var(--panel-brd);
+  box-shadow:var(--sh-soft);
+}
+.msg.user .bubble{
+  background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 26%,var(--ink-2)),color-mix(in srgb,var(--accent) 13%,var(--ink-2)));
+  border-color:color-mix(in srgb,var(--accent) 30%,transparent);
+}
+.day-line{
+  width:max-content;margin:2px auto 22px;padding:6px 14px;border-radius:999px;
+  background:var(--panel-2);border:1px solid var(--panel-brd);
+  color:var(--text-2);
+}
+.msg.ai .meta{border-top:0;border-bottom:1px solid var(--line);padding:0 0 8px;margin-bottom:2px}
+.day-line::before,.day-line::after{display:none}
+.modelbar-head{color:var(--text-2)}
+.modelbar-head .modelbar-hint{color:var(--text-3)}
+.mchip,.mode,.sg-chip{
+  background:var(--panel-2);border-color:var(--panel-brd);
+}
+.composer-wrap .composer{
+  background:var(--glass);border-color:var(--glass-brd);
+  box-shadow:inset 0 1px 0 var(--glass-top),var(--sh-2);
+}
+.hint{color:var(--text-3)}
+.md code{background:var(--panel-3);border-color:var(--panel-brd)}
+.md pre{background:rgba(3,5,9,.72);border-color:var(--panel-brd)}
+.code{background:rgba(3,5,9,.76);border-color:var(--panel-brd)}
+
+/* settings, studio and the tool screens */
+.settings-side{background:var(--panel);border-right:1px solid var(--panel-brd)}
+.settings-search-wrap,.settings-row{background:var(--panel-2);border-color:var(--panel-brd)}
+.settings-row:hover{background:var(--panel-3);border-color:var(--line-2)}
+.settings-row-description{color:var(--text-2)}
+.settings-section-heading p{color:var(--text-2);font-size:13px}
+.settings-footer{color:var(--text-2)}
+.studio-card,.studio-hero,.card,.note,.empty-state,.sp-item,.ans-card,.trust-card,.chart-card{
+  background:var(--panel-2);border-color:var(--panel-brd);
+}
+.note{background:var(--panel);color:var(--text-2)}
+.empty-state,.home-empty,.studio-empty,.settings-empty{
+  border-style:solid;
+}
+
+/* ---------- 5. empty states that say something ---------- */
+.empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  min-height:min(52vh,420px);margin:auto 14px;padding:32px 22px;text-align:center;
+  border:1px solid var(--panel-brd);border-radius:26px;
+  background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 62%),var(--panel);
+  box-shadow:var(--sh-soft);
+}
+.empty h3{font-size:1.5rem;letter-spacing:-.035em}
+.empty p{max-width:38ch;color:var(--text-2);font-size:1rem;line-height:1.6}
+.empty .chips{justify-content:center;flex-wrap:wrap;margin-top:6px}
+.empty-state{
+  gap:10px;padding:22px 20px;border-radius:20px;
+  background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 60%),var(--panel);
+  box-shadow:var(--sh-soft);
+}
+.empty-state b{font-size:1rem}
+.empty-sub{font-size:.875rem;color:var(--text-2);max-width:44ch}
+
+/* ---------- 6. the sheets: deeper glass, calmer shadow ---------- */
+.sheet{
+  background:linear-gradient(168deg,rgba(23,30,41,.93),rgba(8,12,18,.95) 52%,rgba(15,21,30,.94));
+  border-color:rgba(255,255,255,.12);
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 50px 120px -60px rgba(0,0,0,.95);
+}
+[data-theme="pearl"] .sheet{
+  background:linear-gradient(168deg,rgba(255,255,255,.97),rgba(247,249,252,.95));
+  border-color:rgba(10,14,20,.10);
+  box-shadow:inset 0 1px 0 #fff,0 44px 100px -60px rgba(10,14,20,.4);
+}
+.menu-panel{
+  background:linear-gradient(168deg,rgba(23,30,41,.94),rgba(8,12,18,.95) 55%,rgba(15,21,30,.94));
+  border-color:rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 50px 120px -60px rgba(0,0,0,.95);
+}
+[data-theme="pearl"] .menu-panel{
+  background:linear-gradient(168deg,rgba(255,255,255,.98),rgba(247,249,252,.96));
+}
+.palbox{background:linear-gradient(168deg,rgba(23,30,41,.94),rgba(8,12,18,.95) 60%)}
+[data-theme="pearl"] .palbox{background:linear-gradient(168deg,rgba(255,255,255,.98),rgba(247,249,252,.96))}
+.modal{background:rgba(3,5,9,.72)}
+[data-theme="pearl"] .modal{background:rgba(15,23,42,.38)}
+
+/* one accent line per screen, under the title */
+.viewhead h2,.settings-pagehead h1{position:relative}
+.viewhead::after{
+  content:"";display:block;height:1px;margin-top:14px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 45%,transparent),transparent 70%);
+}
+#v-settings .settings-pagehead{position:relative}
+#v-settings .settings-pagehead::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 40%,transparent),transparent 72%);
+}
+
+/* ---------- 7. phone: keep every edge and every tap ---------- */
+@media (min-width:1100px){
+  .home-hero{padding:20px 404px 18px 22px}
+}
+@media (max-width:759px){
+  .home-hero{padding:20px 18px;border-radius:24px}
+  .home-list{padding:0 14px;border-radius:20px}
+  .home-section{margin-bottom:44px}
+  .msg.ai .body{padding:13px 14px;border-radius:18px}
+  .menu-scroll{padding-left:14px;padding-right:14px}
+  .empty{min-height:min(46vh,360px);margin:0 2px;padding:26px 18px}
+  .empty h3{font-size:1.3125rem}
+}
+@media (max-width:400px){
+  .home-hero{padding:18px 16px}
+  .home-title{font-size:clamp(2.25rem,9.6vw,2.8rem)}
+  .launch{padding:15px;min-height:124px}
+}
+
+/* ---------- 8. no motion: the same calm, no light movement ---------- */
+@media (prefers-reduced-motion:reduce){
+  .aurora{display:none!important}
+  .viewhead::after,#v-settings .settings-pagehead::after{background:var(--line-2)}
+}
+html.reduce-motion .aurora{display:none!important}
+@media (prefers-reduced-transparency:reduce){
+  .home-hero,.home-continue,.home-list,.launch,.wd,.msg.ai .body,.settings-row,.settings-side,.sheet,.menu-panel,.palbox{
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    background:var(--ink-1);
+  }
+}
+@media (prefers-contrast:more){
+  :root{--panel:var(--ink-1);--panel-2:var(--ink-2);--panel-3:var(--ink-2);--panel-brd:var(--line-2)}
+  [data-theme="pearl"]{--panel:#fff;--panel-2:#fff;--panel-3:#f2f5f9}
+}
