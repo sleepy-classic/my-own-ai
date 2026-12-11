@@ -1,4 +1,4 @@
-# run 7: shared chat opens at the very top
+# run 8: final build, all app files
 name: sync live build
 on:
   push:
