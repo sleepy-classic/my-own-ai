@@ -20,7 +20,7 @@ window.C = window.C || {};
   C.now = function () { return Date.now(); };
   /* The one version string of this build. It must equal version.json; the
      tests check it. Every asset URL and the service worker cache use it. */
-  C.VERSION = '2026.12.12.1';
+  C.VERSION = '2026.12.12.2';
 
   /* ---------- storage ---------- */
   var PRE = 'classic2_';
@@ -46,6 +46,7 @@ window.C = window.C || {};
     clip: '<path d="M20 11.5 12.3 19a4.5 4.5 0 0 1-6.4-6.4l7.8-7.8a3.2 3.2 0 0 1 4.5 4.5l-7.8 7.8a1.8 1.8 0 0 1-2.6-2.6l7-7"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     up: '<path d="M12 20V5M6 11l6-6 6 6"/>',
+    down: '<path d="M12 4v15M6 13l6 6 6-6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     refresh: '<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4h-4"/>',
     download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/>',

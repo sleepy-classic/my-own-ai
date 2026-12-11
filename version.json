@@ -1,8 +1,8 @@
 {
-  "version": "2026.12.12.1",
+  "version": "2026.12.12.2",
   "notes": [
-    "Share a chat as one link that holds the whole chat. Copy as text gives plain Markdown",
-    "A shared link opens read only, with one tap to copy the chat to your chats",
-    "A health dot on every model from calls on this device, a Back to top for long chats, and a plain line in an empty chat"
+    "Twelve starter cards on an empty chat, in English and German. One tap fills the message box",
+    "Voice input: tap the microphone, the words land in the box as you speak, tap again to stop. It never sends",
+    "Find in chat: a glass bar under the top bar counts the matches and steps through them"
   ]
 }

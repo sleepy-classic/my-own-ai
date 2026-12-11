@@ -111,6 +111,84 @@
     return true;
   }
 
+  /* ---------- dictation: words land in the box as they come ---------- */
+  var dict = { active: false, rec: null, handlers: null };
+
+  function stopDictation() {
+    var rec = dict.rec;
+    var handlers = dict.handlers;
+    dict.active = false;
+    dict.rec = null;
+    dict.handlers = null;
+    if (rec) {
+      try { rec.onend = null; rec.onresult = null; rec.onerror = null; rec.stop(); } catch (e) { /* already stopped */ }
+    }
+    if (handlers && handlers.onState) handlers.onState('idle');
+  }
+
+  function dictate(handlers) {
+    handlers = handlers || {};
+    if (!SR) {
+      if (handlers.onState) handlers.onState('unsupported');
+      return false;
+    }
+    if (dict.active) { stopDictation(); return true; }
+    var rec;
+    try { rec = new SR(); }
+    catch (e) {
+      if (handlers.onState) handlers.onState('unsupported');
+      return false;
+    }
+    dict.active = true;
+    dict.rec = rec;
+    dict.handlers = handlers;
+    rec.lang = navigator.language || 'en-US';
+    rec.interimResults = true;
+    rec.continuous = true;
+    rec.onresult = function (ev) {
+      var text = '';
+      var results = (ev && ev.results) || [];
+      for (var i = 0; i < results.length; i++) {
+        var r = results[i];
+        if (r && r[0]) text += r[0].transcript || '';
+      }
+      if (handlers.onText) handlers.onText(text);
+    };
+    rec.onerror = function (ev) {
+      var code = (ev && ev.error) || 'error';
+      var wasActive = dict.active;
+      dict.active = false;
+      dict.rec = null;
+      dict.handlers = null;
+      if (handlers.onState) handlers.onState('idle');
+      if (!wasActive) return;
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        if (handlers.onDenied) handlers.onDenied();
+      } else if (code !== 'aborted' && code !== 'no-speech') {
+        if (handlers.onError) handlers.onError(code);
+      }
+    };
+    rec.onend = function () {
+      if (!dict.active) return;
+      dict.active = false;
+      dict.rec = null;
+      dict.handlers = null;
+      if (handlers.onState) handlers.onState('idle');
+    };
+    try {
+      rec.start();
+    } catch (e) {
+      dict.active = false;
+      dict.rec = null;
+      dict.handlers = null;
+      if (handlers.onState) handlers.onState('idle');
+      if (handlers.onError) handlers.onError('start');
+      return false;
+    }
+    if (handlers.onState) handlers.onState('listening');
+    return true;
+  }
+
   function setMode(value) { mode = !!value; }
   function speaking() { return !!(window.speechSynthesis && speechSynthesis.speaking); }
 
@@ -120,6 +198,9 @@
     say: say,
     stop: stop,
     listen: listen,
+    dictate: dictate,
+    stopDictation: stopDictation,
+    dictating: function () { return dict.active; },
     listening: function () { return listening; },
     speaking: speaking,
     mode: function () { return mode; },

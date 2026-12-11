@@ -367,3 +367,78 @@ body.shared-chat .share-btn{display:none}
   #modal.share-only{padding:0 10px calc(var(--safe-b) + 200px)}
   #modal.share-only .sheet{max-height:calc(100dvh - 286px);padding:18px}
 }
+
+/* ---------- 10. quick on a phone: starter shelf, voice, find ---------- */
+
+/* twelve ready prompts on an empty chat */
+.starter-shelf{
+  margin:8px 0 18px;padding:16px 14px 14px;border-radius:var(--r-lg);
+  border:1px solid var(--panel-brd);background:var(--panel-2);
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--sh-1)
+}
+.starter-head{margin:0 2px 12px}
+.starter-kicker{display:block;font-size:.625rem;letter-spacing:.14em;color:var(--accent)}
+.starter-title{margin:4px 0 0;font-size:1.0625rem;font-weight:620;letter-spacing:-.02em;line-height:1.25;color:var(--text)}
+.starter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.starter-card{
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:64px;
+  padding:11px 12px;border-radius:var(--r-md);border:1px solid var(--line);
+  background:var(--frost);color:var(--text);text-align:left;cursor:pointer;
+  transition:background var(--dur-2) var(--ease-soft),border-color var(--dur-2) var(--ease-soft),transform var(--dur-1) var(--ease-out)
+}
+.starter-card:hover{background:var(--frost-2);border-color:var(--line-2)}
+.starter-card:active{transform:scale(.985)}
+.starter-name{font-size:.8125rem;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.starter-line{font-size:.6875rem;line-height:1.35;color:var(--text-3)}
+
+/* voice input: a calm gold ring while it listens */
+#mic.listening{
+  color:var(--warn);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--warn) 55%,transparent),0 0 18px -4px color-mix(in srgb,var(--warn) 70%,transparent);
+  animation:voice-ring 1.8s var(--ease-soft) infinite
+}
+@keyframes voice-ring{
+  0%,100%{box-shadow:0 0 0 2px color-mix(in srgb,var(--warn) 45%,transparent),0 0 14px -6px color-mix(in srgb,var(--warn) 60%,transparent)}
+  50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 65%,transparent),0 0 22px -4px color-mix(in srgb,var(--warn) 80%,transparent)}
+}
+.voice-line{
+  margin:6px 4px 0;text-align:center;font-size:.75rem;line-height:1.4;color:var(--text-2)
+}
+.voice-line.hide{display:none}
+
+/* find in chat: a glass bar under the top bar, never over the message box */
+.find-bar{
+  position:fixed;left:12px;right:12px;top:calc(var(--safe-t) + 70px);z-index:70;
+  display:flex;align-items:center;gap:4px;padding:4px 4px 4px 14px;
+  border-radius:var(--r-pill);border:1px solid var(--glass-brd);
+  background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  box-shadow:inset 0 1px 0 var(--glass-top),var(--sh-2)
+}
+.find-input{
+  flex:1 1 auto;min-width:0;height:36px;border:0;background:none;color:var(--text);
+  font-size:1rem;line-height:1.4;padding:0
+}
+.find-input:focus{outline:none}
+.find-input::-webkit-search-cancel-button{display:none}
+.find-count{flex:0 0 auto;font-size:.6875rem;color:var(--text-3);white-space:nowrap;padding:0 4px}
+.find-btn{
+  width:44px;height:44px;flex:0 0 auto;display:inline-grid;place-items:center;
+  border:0;border-radius:50%;background:transparent;color:var(--text-2);cursor:pointer
+}
+.find-btn:hover{background:var(--frost);color:var(--text)}
+.find-btn .ic,.find-btn svg{width:16px;height:16px}
+.find-hide{display:none!important}
+.find-hit{
+  outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:4px;
+  border-radius:var(--r-md)
+}
+
+@media (max-width:759px){
+  .starter-shelf{padding:14px 12px 12px;border-radius:20px}
+  .starter-card{min-height:68px;padding:10px 11px}
+  .find-bar{left:10px;right:10px;top:calc(var(--safe-t) + 68px)}
+}
+@media (prefers-reduced-motion:reduce){
+  #mic.listening{animation:none}
+}
+html.reduce-motion #mic.listening{animation:none}

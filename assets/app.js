@@ -409,6 +409,7 @@
     var readOnlyView = !!(C.Share && C.Share.readOnly && C.Share.readOnly());
     if (!S.turns.length) {
       t.appendChild(C.el('p', 'chat-empty', 'Type a message to start.'));
+      if (!readOnlyView && C.Starter) C.Starter.render(t);
       paintBackTop();
       return;
     }
@@ -1014,6 +1015,11 @@
     att = [];
     paintAttach();
 
+    // The first message replaces the empty state and the starter shelf.
+    if (!S.turns.length) {
+      var threadBox = $('#thread');
+      if (threadBox) threadBox.textContent = '';
+    }
     S.turns.push({ role: 'user', text: full, display: shown, images: imgs, ts: C.now() });
     C.Home.bump('msg');
     newUserMsg(shown, imgs);
@@ -1055,7 +1061,9 @@
       var input = $('#in');
       if (!input) return;
       input.value = String(value || '');
+      input.dispatchEvent(new Event('input'));
       input.focus();
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) { /* older engines */ }
     },
     addFiles: function (list) { return addFiles(list); },
     send: function () { return send(); }
@@ -2792,23 +2800,56 @@
       addFiles(e.target.files);
       e.target.value = '';
     };
-    $('#mic').onclick = function () {
-      if (C.Voice) {
-        C.Voice.listen({ onDone: function (text) { input.value = text; send(); } });
-        return;
+    var micBtn = $('#mic');
+    var voiceLine = $('#voiceLine');
+    var voiceTimer = null;
+    function voiceSay(text, ms) {
+      if (!voiceLine) return;
+      voiceLine.textContent = text || '';
+      voiceLine.classList.toggle('hide', !text);
+      clearTimeout(voiceTimer);
+      if (text && ms) voiceTimer = setTimeout(function () { voiceLine.classList.add('hide'); }, ms);
+    }
+    function voiceIdle() {
+      if (micBtn) {
+        micBtn.classList.remove('listening');
+        micBtn.setAttribute('aria-pressed', 'false');
       }
-      if (!SR) return;
-      try {
-        var r = new SR();
-        r.lang = navigator.language || 'en-US';
-        r.onresult = function (ev) {
-          input.value = ev.results[0][0].transcript;
-          send();
-        };
-        r.start();
-        C.toast('Listening now…');
-      } catch (e) { C.toast('No microphone here'); }
-    };
+      voiceSay('');
+    }
+    if (micBtn) {
+      micBtn.setAttribute('aria-pressed', 'false');
+      micBtn.onclick = function () {
+        if (!C.Voice || !C.Voice.dictate) return;
+        if (C.Voice.dictating()) {
+          C.Voice.stopDictation();
+          voiceIdle();
+          return;
+        }
+        var base = input.value.trim();
+        micBtn.classList.add('listening');
+        micBtn.setAttribute('aria-pressed', 'true');
+        voiceSay('Listening…');
+        C.Voice.dictate({
+          onText: function (text) {
+            var clean = String(text || '').trim();
+            input.value = (base ? base + ' ' : '') + clean;
+            input.dispatchEvent(new Event('input'));
+          },
+          onState: function (state) {
+            if (state === 'idle') voiceIdle();
+          },
+          onDenied: function () {
+            voiceIdle();
+            voiceSay('Microphone is off. Turn it on in your phone settings.', 8000);
+          },
+          onError: function () {
+            voiceIdle();
+            voiceSay('Nothing was heard. Try again.', 4000);
+          }
+        });
+      };
+    }
     var cam = $('#cam');
     if (cam) cam.onclick = function () { if (C.Camera) C.Camera.open(); };
 

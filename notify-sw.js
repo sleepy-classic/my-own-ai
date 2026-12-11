@@ -1,7 +1,7 @@
 /* Classic service worker: a shell cache, the offline page and notification
    clicks. The cache name carries the app version, so a new build never reuses
    an old file. A version change also throws every old cache away. */
-var VERSION = '2026.12.12.1';            // must equal version.json; the tests check it
+var VERSION = '2026.12.12.2';            // must equal version.json; the tests check it
 var CACHE_PREFIX = 'classic-shell-';
 var CACHE_NAME = CACHE_PREFIX + VERSION;
 var OFFLINE_URL = 'offline.html';
@@ -118,7 +118,7 @@ function navigation(request) {
 
 function asset(request, url) {
   /* The cache key is the full URL, query included. A build stamp such as
-     classic.css?v=2026.12.12.1 therefore never reuses an older file. */
+     classic.css?v=2026.12.12.2 therefore never reuses an older file. */
   var key = url.pathname + url.search;
   return caches.open(CACHE_NAME).then(function (cache) {
     return cache.match(key).then(function (hit) {

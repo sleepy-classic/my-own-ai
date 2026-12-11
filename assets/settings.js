@@ -422,6 +422,11 @@
     addToggle(s, 'haptics', 'Vibration', 'A short tap on supported browsers. iPhone Safari does not offer vibration to web pages.');
     addToggle(s, 'sound', 'Sound cues', 'A small sound when you send and when a reply ends. Off by default.');
     addToggle(s, 'voiceMode', 'Voice mode', 'Speak each reply, then listen again. Use Stop in the voice bar to end speech.');
+    addSelect(s, 'Starter cards', 'The language of the twelve starter cards on an empty chat.',
+      C.Starter ? C.Starter.lang() : 'en',
+      [{ value: 'en', label: 'English' }, { value: 'de', label: 'Deutsch' }],
+      function (value) { if (C.Starter) C.Starter.setLang(value); },
+      'Starter card language');
 
     s = section(host, SECTION_DEFS[3]);
     addAction(s, 'Provider and key', 'Choose the provider, add a key and pick a model. Keys stay on this device by default.', 'Open AI settings', openProvider, 'primary');

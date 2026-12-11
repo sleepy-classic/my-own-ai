@@ -114,6 +114,15 @@
     sheet.appendChild(el('h3', null, 'Chat options'));
     sheet.appendChild(el('p', 'sd', t.title + (C.ChatPro && C.ChatPro.folderOf(t.id) ? ' · ' + C.ChatPro.folderOf(t.id) : '')));
     var acts = el('div', 'sact');
+    var find = el('button', 'btn ghost', 'Find in this chat');
+    find.type = 'button';
+    find.setAttribute('aria-label', 'Find a word in this chat');
+    find.onclick = function () {
+      C.UI.closeSheet();
+      if (C.Find) C.Find.open();
+      else C.toast('Find is not ready yet.');
+    };
+    acts.appendChild(find);
     var share = el('button', 'btn', 'Share this chat');
     share.type = 'button';
     share.setAttribute('aria-label', 'Share this chat as a link or as text');
