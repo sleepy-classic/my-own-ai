@@ -1,4 +1,4 @@
-# run 9: a pasted share link works in an open page
+# run 10: starter cards, voice input and find in chat
 name: sync live build
 on:
   push:
@@ -20,6 +20,10 @@ jobs:
           curl -fsS "$base/assets/core.js" -o assets/core.js
           curl -fsS "$base/assets/share.js" -o assets/share.js
           curl -fsS "$base/assets/health.js" -o assets/health.js
+          curl -fsS "$base/assets/starter.js" -o assets/starter.js
+          curl -fsS "$base/assets/find.js" -o assets/find.js
+          curl -fsS "$base/assets/voice.js" -o assets/voice.js
+          curl -fsS "$base/assets/settings.js" -o assets/settings.js
           curl -fsS "$base/assets/app.js" -o assets/app.js
           curl -fsS "$base/assets/shell.js" -o assets/shell.js
           curl -fsS "$base/assets/aurora.css" -o assets/aurora.css
@@ -29,7 +33,9 @@ jobs:
           git config user.email actions@github.com
           git add index.html version.json notify-sw.js
           git add assets/core.js assets/share.js
-          git add assets/health.js assets/app.js
+          git add assets/health.js assets/starter.js
+          git add assets/find.js assets/voice.js
+          git add assets/settings.js assets/app.js
           git add assets/shell.js assets/aurora.css
-          git commit -m "Chat share links 2026.12.12.1"
+          git commit -m "Starter cards, voice input and find in chat 2026.12.12.2"
           git push
