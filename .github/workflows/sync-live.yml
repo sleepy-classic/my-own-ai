@@ -10,122 +10,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: fetch the live build
+      - name: fetch
         run: |
           base=https://classic-ai-dtogy6.freebuff.site
           curl -fsS "$base/" -o index.html
           curl -fsS "$base/version.json" -o version.json
           curl -fsS "$base/notify-sw.js" -o notify-sw.js
           curl -fsS "$base/DESIGN.md" -o DESIGN.md
-          mkdir -p assets
-          for f in core.js aurora.js aurora.css; do curl -fsS "$base/assets/$f" -o "assets/$f"; done
-      - name: write the tests
-        run: |
-          cat > tests/aurora.test.js <<'JSEOF'
-          /* The live background must stay cheap, calm and readable. */
-
-          const test = require('node:test');
-          const assert = require('node:assert/strict');
-          const fs = require('node:fs');
-          const path = require('node:path');
-
-          const root = path.resolve(__dirname, '..');
-          const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-
-          test('the page has one background canvas, behind the content', () => {
-            const html = read('index.html');
-            const count = (html.match(/class="aurora"/g) || []).length;
-            assert.equal(count, 1, 'only one background canvas may exist');
-            assert.ok(html.includes('id="aurora"'), 'the canvas needs its id');
-            assert.ok(html.includes('aria-hidden="true"'), 'the canvas is decoration');
-            assert.ok(html.indexOf('id="aurora"') < html.indexOf('class="app"'), 'the canvas comes before the app');
-            const css = read('assets/aurora.css');
-            assert.ok(css.includes('.aurora{'), 'the canvas needs its style');
-            const rule = css.slice(css.indexOf('.aurora{'), css.indexOf('}', css.indexOf('.aurora{')));
-            assert.ok(rule.includes('position:fixed'), 'the canvas stays fixed');
-            assert.ok(rule.includes('z-index:0'), 'the canvas sits under the app');
-            assert.ok(rule.includes('pointer-events:none'), 'the canvas never takes a tap');
-            assert.ok(css.includes('html[data-motion="reduced"] .aurora'), 'reduced motion hides the canvas');
-            assert.ok(css.includes('.ambient'), 'the still CSS gradient stays as the fallback');
-          });
-
-          test('the canvas is capped at 30 fps and 1.5 device pixels', () => {
-            const js = read('assets/aurora.js');
-            assert.ok(js.includes('FRAME_MS = 1000 / 30'), 'the transform may move at 30 fps at most');
-            assert.ok(js.includes('SCENE_MS = 1000'), 'the light itself is painted about once a second');
-            assert.ok(js.includes('MAX_DPR = 1.5'), 'resolution is capped at 1.5 device pixels');
-            assert.ok(js.includes('MAX_PIXELS'), 'a total pixel budget is needed for large screens');
-            assert.ok(js.includes('devicePixelRatio'), 'the canvas must follow the screen');
-            assert.ok(js.includes('requestAnimationFrame'), 'the canvas runs on frames');
-            assert.ok(js.includes('cancelAnimationFrame'), 'the canvas can stop its frames');
-          });
-
-          test('the canvas stops for a hidden tab, a sheet and reduced motion', () => {
-            const js = read('assets/aurora.js');
-            assert.ok(js.includes("addEventListener('visibilitychange'"), 'a hidden tab must stop the loop');
-            assert.ok(js.includes('document.hidden'), 'hidden means no frames');
-            assert.ok(js.includes('function sheetOpen'), 'a sheet must pause the background');
-            assert.ok(js.includes('.modal:not(.hide)'), 'the sheet check reads the real sheet');
-            assert.ok(js.includes('.menu-modal:not(.hide)'), 'the menu sheet also pauses');
-            assert.ok(js.includes('MutationObserver'), 'opening and closing a sheet must be seen');
-            assert.ok(js.includes('preferenceOff'), 'reduced motion is checked before a frame');
-            assert.ok(js.includes('C.Motion'), 'the app motion setting is the source of truth');
-          });
-
-          test('the background follows scroll and touch with a small parallax', () => {
-            const js = read('assets/aurora.js');
-            assert.ok(js.includes("addEventListener('scroll'"), 'scroll must move the light');
-            assert.ok(js.includes('parallax'), 'the light needs a parallax value');
-            assert.ok(js.includes('Math.max(-46, Math.min(46'), 'the parallax stays small');
-            assert.ok(js.includes("addEventListener('pointermove'"), 'touch and pointer must move the light');
-            assert.ok(js.includes('VIEWS'), 'one accent bloom per view');
-          });
-
-          test('the background draws blobs, flowing lines and grain', () => {
-            const js = read('assets/aurora.js');
-            const css = read('assets/aurora.css');
-            assert.ok(js.includes('createRadialGradient'), 'soft blobs are radial gradients');
-            assert.ok(js.includes('bezierCurveTo'), 'the flowing lines are curves');
-            assert.ok(js.includes('SOFT = 0.45'), 'the soft light is painted below device resolution');
-            assert.ok(js.includes('--accent') && js.includes('--iris'), 'the colours come from the theme');
-            assert.ok(css.includes('.aurora-grain{'), 'the grain needs its own still layer');
-            assert.ok(css.includes('data:image/png;base64,'), 'the grain is one tiny repeated tile');
-            assert.ok(css.includes('background-repeat:repeat'), 'the grain tile repeats');
-            assert.ok(css.indexOf('.aurora-grain{') > css.indexOf('.aurora{'), 'the grain sits over the canvas');
-          });
-
-          test('the canvas paints over the still gradient, not under it', () => {
-            const html = read('index.html');
-            assert.ok(html.indexOf('class="ambient"') < html.indexOf('id="aurora"'),
-              'the canvas must come after the ambient layer, or the ambient covers it');
-            assert.ok(html.indexOf('id="aurora"') < html.indexOf('class="app"'),
-              'the canvas stays behind the app');
-          });
-
-          test('content sits on panels deep enough for AA text', () => {
-            const css = read('assets/aurora.css');
-            const alpha = (block, name) => {
-              const at = block.indexOf(name + ':');
-              if (at < 0) return 0;
-              const tail = block.slice(at + name.length + 1, block.indexOf(')', at));
-              return Number(tail.split(',').pop().trim());
-            };
-            const darkBlock = css.slice(css.indexOf(':root{'), css.indexOf('[data-theme="pearl"]{'));
-            const lightBlock = css.slice(css.indexOf('[data-theme="pearl"]{'), css.indexOf('/* the bar and the dock'));
-            assert.ok(alpha(darkBlock, '--panel') >= 0.8, 'the dark panel must be at least 0.80 opaque');
-            assert.ok(alpha(darkBlock, '--panel-2') >= 0.7, 'the second dark panel must be at least 0.70 opaque');
-            assert.ok(alpha(lightBlock, '--panel') >= 0.86, 'the light panel must be at least 0.86 opaque');
-            assert.ok(alpha(lightBlock, '--panel-2') >= 0.8, 'the second light panel must be at least 0.80 opaque');
-            for (const sel of ['.home-hero{', '.msg.ai .body{', '.settings-row', '.settings-side{', '.launch,', '.sheet{']) {
-              assert.ok(css.includes(sel.replace('{', '')), sel + ' must carry a panel');
-            }
-          });
-JSEOF
-          sed -i "s/'classic.css', 'views.css', 'sheets.css'/'classic.css', 'views.css', 'sheets.css', 'aurora.css'/" tests/sheet-classes.test.js
+          curl -fsS "$base/assets/core.js" -o assets/core.js
+          curl -fsS "$base/assets/aurora.js" -o assets/aurora.js
+          curl -fsS "$base/assets/aurora.css" -o assets/aurora.css
       - name: commit
         run: |
-          git config user.name "Classic sync"
-          git config user.email "actions@users.noreply.github.com"
-          git add index.html version.json notify-sw.js DESIGN.md assets/core.js assets/aurora.js assets/aurora.css tests/aurora.test.js tests/sheet-classes.test.js
-          git commit -m "Add the live background and the deep-glass pass (2026.12.11.2)"
+          git config user.name classic-sync
+          git config user.email actions@github.com
+          git add index.html version.json notify-sw.js DESIGN.md
+          git add assets/core.js assets/aurora.js assets/aurora.css
+          git commit -m "Live background 2026.12.11.2"
           git push
