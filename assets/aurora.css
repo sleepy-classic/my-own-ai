@@ -328,11 +328,11 @@ html.reduce-motion .aurora{display:none!important}
 /* the share sheet: small, above the message box, never over it */
 #modal.share-only{
   align-items:flex-end;justify-content:center;background:transparent;pointer-events:none;
-  padding:0 12px calc(var(--safe-b) + 150px)
+  padding:0 12px calc(var(--safe-b) + 202px)
 }
 #modal.share-only .sheet{
   pointer-events:auto;width:min(520px,100%);padding:20px;border-radius:var(--r-xl);
-  max-height:calc(100dvh - 240px)
+  max-height:calc(100dvh - 290px)
 }
 #modal.share-only .sheet-x{top:8px;right:8px;width:44px;height:44px}
 .sheet.share-open h3{font-size:1.1875rem}
@@ -363,6 +363,6 @@ body.shared-chat .share-btn{display:none}
 
 @media (max-width:759px){
   .modelbar-note{margin:-2px 16px 8px}
-  #modal.share-only{padding:0 10px calc(var(--safe-b) + 148px)}
-  #modal.share-only .sheet{max-height:calc(100dvh - 236px);padding:18px}
+  #modal.share-only{padding:0 10px calc(var(--safe-b) + 200px)}
+  #modal.share-only .sheet{max-height:calc(100dvh - 286px);padding:18px}
 }

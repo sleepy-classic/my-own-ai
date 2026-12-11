@@ -1146,7 +1146,10 @@
     var thread = $('#thread');
     if (!btn || !thread) return;
     var count = thread.querySelectorAll('.msg').length;
-    var show = count > 40 && thread.scrollTop > 320;
+    // The thread scrolls on most screens. On a page that grows instead,
+    // the window is the one that moves.
+    var away = Math.max(thread.scrollTop || 0, window.scrollY || 0);
+    var show = count > 40 && away > 320;
     btn.classList.toggle('hide', !show);
   }
 
@@ -2637,7 +2640,9 @@
     var topBtn = $('#backTop');
     if (topBtn) topBtn.onclick = function () {
       if (threadBox) threadBox.scrollTo({ top: 0, behavior: 'smooth' });
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* older engines */ }
     };
+    window.addEventListener('scroll', paintBackTop, { passive: true });
     window.addEventListener('resize', syncViewport, { passive: true });
     window.addEventListener('orientationchange', syncViewport, { passive: true });
     window.addEventListener('pageshow', syncViewport, { passive: true });
