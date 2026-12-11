@@ -365,8 +365,8 @@
     back.onclick = function () { leave(); };
     acts.appendChild(back);
     box.appendChild(acts);
-    if (thread.firstChild) thread.insertBefore(box, thread.firstChild);
-    else thread.appendChild(box);
+    // The banner sits above the messages and never covers them.
+    if (thread.parentNode) thread.parentNode.insertBefore(box, thread);
   }
 
   function showChat(data) {
@@ -387,6 +387,8 @@
     try { if (C.UI && C.UI.renderThread) C.UI.renderThread(); }
     finally { C.state.turns = real; }
     banner(chat);
+    var thread = document.getElementById('thread');
+    if (thread) thread.scrollTop = 0;
   }
 
   function leave(quiet) {

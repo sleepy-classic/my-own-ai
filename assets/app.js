@@ -406,8 +406,15 @@
     var t = $('#thread');
     t.textContent = '';
     t.scrollTop = 0;
+    var readOnlyView = !!(C.Share && C.Share.readOnly && C.Share.readOnly());
     if (!S.turns.length) {
       t.appendChild(C.el('p', 'chat-empty', 'Type a message to start.'));
+      paintBackTop();
+      return;
+    }
+    if (readOnlyView) {
+      scrollBottom(true);
+      t.scrollTop = 0;
       paintBackTop();
       return;
     }
@@ -434,7 +441,7 @@
       }
       if (turn.role === 'user') {
         var um = newUserMsg(turn.display || turn.text, turn.images);
-        if (C.ChatPro && um) C.ChatPro.actions(um, turn, 'user');
+        if (!readOnlyView && C.ChatPro && um) C.ChatPro.actions(um, turn, 'user');
       } else if (turn.role === 'assistant') {
         var m = newAssistantMsg(false, turn.provider === 'local', turn.modelName);
         m.md.textContent = '';
@@ -450,9 +457,11 @@
         }
         if (turn.cost && C.Cost && C.Cost.line(turn.cost)) m.extra.appendChild(C.el('div', 'cost-line', C.Cost.line(turn.cost)));
         if (turn.sources && turn.sources.length) m.extra.appendChild(sourcesLine(turn.sources));
-        if (turn.ts) thumbs(m.extra, turn);
-        if (C.ChatPro) C.ChatPro.actions(m.extra, turn, 'assistant');
-        if (C.Answer) C.Answer.afterTurn(m.extra, m.md, turn);
+        if (!readOnlyView) {
+          if (turn.ts) thumbs(m.extra, turn);
+          if (C.ChatPro) C.ChatPro.actions(m.extra, turn, 'assistant');
+          if (C.Answer) C.Answer.afterTurn(m.extra, m.md, turn);
+        }
       }
     });
     var savedJob = C.load(ACTIVE_JOB_KEY, null);
