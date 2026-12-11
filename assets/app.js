@@ -460,7 +460,6 @@
     });
     if (readOnlyView) {
       // A shared chat opens at the top, with no saved task to continue.
-      scrollBottom(true);
       t.scrollTop = 0;
       paintBackTop();
       return;

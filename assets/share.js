@@ -388,7 +388,11 @@
     finally { C.state.turns = real; }
     banner(chat);
     var thread = document.getElementById('thread');
-    if (thread) thread.scrollTop = 0;
+    if (thread) {
+      thread.style.scrollBehavior = 'auto';
+      thread.scrollTop = 0;
+      requestAnimationFrame(function () { thread.style.scrollBehavior = ''; });
+    }
   }
 
   function leave(quiet) {
