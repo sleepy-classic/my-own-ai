@@ -1,4 +1,4 @@
-# run 4: final share build
+# run 5: final share build
 name: sync live build
 on:
   push:
