@@ -1,3 +1,4 @@
+# run 2: share sheet above the message box, back to top on the page
 name: sync live build
 on:
   push:
