@@ -1,0 +1,34 @@
+name: sync live build
+on:
+  push:
+    paths:
+      - .github/workflows/sync-live.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch
+        run: |
+          base=https://classic-ai-dtogy6.freebuff.site
+          curl -fsS "$base/" -o index.html
+          curl -fsS "$base/version.json" -o version.json
+          curl -fsS "$base/notify-sw.js" -o notify-sw.js
+          curl -fsS "$base/assets/core.js" -o assets/core.js
+          curl -fsS "$base/assets/share.js" -o assets/share.js
+          curl -fsS "$base/assets/health.js" -o assets/health.js
+          curl -fsS "$base/assets/app.js" -o assets/app.js
+          curl -fsS "$base/assets/shell.js" -o assets/shell.js
+          curl -fsS "$base/assets/aurora.css" -o assets/aurora.css
+      - name: commit
+        run: |
+          git config user.name classic-sync
+          git config user.email actions@github.com
+          git add index.html version.json notify-sw.js
+          git add assets/core.js assets/share.js
+          git add assets/health.js assets/app.js
+          git add assets/shell.js assets/aurora.css
+          git commit -m "Chat share links 2026.12.12.1"
+          git push
