@@ -1,4 +1,4 @@
-# run 10: starter cards, voice input and find in chat
+# run 11: 44 px mic on a phone
 name: sync live build
 on:
   push:
