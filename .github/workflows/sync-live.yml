@@ -1,4 +1,4 @@
-# run 8: final build, all app files
+# run 9: a pasted share link works in an open page
 name: sync live build
 on:
   push:
