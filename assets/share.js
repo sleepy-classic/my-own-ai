@@ -370,6 +370,7 @@
   }
 
   function showChat(data) {
+    if (view.active) leave(true);
     var chat = fromData(data);
     view.active = true;
     view.chat = chat;
@@ -490,6 +491,8 @@
     if (started) return;
     started = true;
     bindShareButton();
+    // A link pasted into a page that is already open must work too.
+    window.addEventListener('hashchange', boot);
     boot();
   }
 
