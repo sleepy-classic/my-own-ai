@@ -346,7 +346,7 @@ html.reduce-motion .aurora{display:none!important}
 
 /* a shared chat: banner first, then the messages, no way to type */
 .share-banner{
-  position:sticky;top:0;z-index:5;margin:0 0 18px;padding:12px 14px;
+  flex:0 0 auto;margin:6px 16px 12px;padding:12px 14px;
   border-radius:var(--r-md);border:1px solid var(--panel-brd);background:var(--panel);
   -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--sh-1)
 }
@@ -358,6 +358,7 @@ html.reduce-motion .aurora{display:none!important}
 .share-banner-acts{display:flex;flex-wrap:wrap;gap:8px}
 .share-banner-acts .btn{min-height:44px}
 body.shared-chat .composer-wrap{display:none}
+body.shared-chat .modelbar,body.shared-chat .modelbar-head,body.shared-chat .modelbar-note{display:none}
 body.shared-chat .back-top{bottom:calc(var(--safe-b) + 24px)}
 body.shared-chat .share-btn{display:none}
 
