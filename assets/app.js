@@ -412,12 +412,6 @@
       paintBackTop();
       return;
     }
-    if (readOnlyView) {
-      scrollBottom(true);
-      t.scrollTop = 0;
-      paintBackTop();
-      return;
-    }
     var lastDay = '';
     function dayLabel(ts) {
       var d = new Date(ts);
@@ -464,6 +458,13 @@
         }
       }
     });
+    if (readOnlyView) {
+      // A shared chat opens at the top, with no saved task to continue.
+      scrollBottom(true);
+      t.scrollTop = 0;
+      paintBackTop();
+      return;
+    }
     var savedJob = C.load(ACTIVE_JOB_KEY, null);
     if (savedJob && (savedJob.status === 'working' || savedJob.status === 'interrupted')) {
       var restored = newAssistantMsg(true);
