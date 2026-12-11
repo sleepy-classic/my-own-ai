@@ -1,4 +1,4 @@
-# run 2: share sheet above the message box, back to top on the page
+# run 3: banner above the messages, clean read-only view
 name: sync live build
 on:
   push:
