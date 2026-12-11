@@ -1,4 +1,4 @@
-# run 5: final share build
+# run 6: shared messages draw before the read-only stop
 name: sync live build
 on:
   push:
