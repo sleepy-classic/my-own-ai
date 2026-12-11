@@ -1,4 +1,4 @@
-# run 3: banner above the messages, clean read-only view
+# run 4: final share build
 name: sync live build
 on:
   push:
