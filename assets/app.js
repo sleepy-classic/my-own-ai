@@ -320,12 +320,12 @@
     return row;
   }
 
-  function newAssistantMsg(withActivity, local) {
+  function newAssistantMsg(withActivity, local, label) {
     var wrap = C.el('div', 'msg ai');
     wrap.appendChild(avatar());
     var body = C.el('div', 'body');
     var meta = C.el('div', 'meta');
-    meta.appendChild(C.el('span', null, 'CLASSIC'));
+    meta.appendChild(C.el('span', null, label || 'CLASSIC'));
     if (local) meta.appendChild(C.el('span', 'local-tag', 'LOCAL'));
     body.appendChild(meta);
     var activity = withActivity ? makeActivity() : null;
@@ -406,7 +406,11 @@
     var t = $('#thread');
     t.textContent = '';
     t.scrollTop = 0;
-    if (!S.turns.length) return;
+    if (!S.turns.length) {
+      t.appendChild(C.el('p', 'chat-empty', 'Type a message to start.'));
+      paintBackTop();
+      return;
+    }
     var lastDay = '';
     function dayLabel(ts) {
       var d = new Date(ts);
@@ -432,7 +436,7 @@
         var um = newUserMsg(turn.display || turn.text, turn.images);
         if (C.ChatPro && um) C.ChatPro.actions(um, turn, 'user');
       } else if (turn.role === 'assistant') {
-        var m = newAssistantMsg(false, turn.provider === 'local');
+        var m = newAssistantMsg(false, turn.provider === 'local', turn.modelName);
         m.md.textContent = '';
         if (turn.error) {
           m.md.appendChild(errorCard(turn.error));
@@ -477,7 +481,8 @@
       restored.extra.appendChild(resume);
     }
     scrollBottom(true);
-    setTimeout(function () { scrollBottom(true); }, 60);
+    paintBackTop();
+    setTimeout(function () { scrollBottom(true); paintBackTop(); }, 60);
   }
 
   function verifyWrites(view) {
@@ -789,6 +794,8 @@
         var turn = {
           role: 'assistant',
           provider: S.cfg.provider || '',
+          model: S.cfg.model || '',
+          modelName: C.modelName(S.cfg),
           usage: usage,
           cost: cost,
           sources: lib ? lib.sources : null,
@@ -956,6 +963,10 @@
   var turnFilesStart = 0;
 
   async function send() {
+    if (C.Share && C.Share.readOnly && C.Share.readOnly()) {
+      C.toast('This shared chat is read only. Copy it to your chats to reply.');
+      return;
+    }
     turnFilesStart = Object.keys(S.files || {}).length;
     if (!selectedProviderReady()) {
       showModelSetup(true);
@@ -1109,6 +1120,36 @@
     });
   }
 
+  function healthWords(state) {
+    if (state === 'ok') return 'answered in the last hour';
+    if (state === 'bad') return 'the last call failed';
+    return 'no call in the last hour';
+  }
+
+  /* Health comes from calls this device made. No numbers are invented. */
+  function paintHealthDots() {
+    if (!C.Health || !C.Health.dot) return;
+    $$('#modelbar .mchip').forEach(function (button) {
+      var dot = button.querySelector('.dot2');
+      if (!dot) return;
+      var state = C.Health.dot(S.cfg.provider, button.getAttribute('data-mid') || '');
+      dot.className = 'dot2 hdot ' + state;
+      dot.setAttribute('role', 'img');
+      dot.setAttribute('aria-label', 'Model health: ' + healthWords(state));
+      button.setAttribute('aria-label',
+        (button.getAttribute('data-name') || 'Model') + ' · health: ' + healthWords(state));
+    });
+  }
+
+  function paintBackTop() {
+    var btn = $('#backTop');
+    var thread = $('#thread');
+    if (!btn || !thread) return;
+    var count = thread.querySelectorAll('.msg').length;
+    var show = count > 40 && thread.scrollTop > 320;
+    btn.classList.toggle('hide', !show);
+  }
+
   function renderModelBar() {
     var host = $('#modelbar');
     if (!host) return;
@@ -1136,6 +1177,8 @@
       var button = C.el('button', 'mchip' + (on ? ' on' : '') + (it.free ? ' free' : ''));
       button.type = 'button';
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      button.setAttribute('data-mid', it.m.id);
+      button.setAttribute('data-name', it.m.name);
       button.appendChild(C.el('span', 'dot2'));
       button.appendChild(C.el('span', null, it.m.name));
       if (it.tools) {
@@ -1150,6 +1193,7 @@
       button.onclick = function () { switchModel(it.k, it.m.id); };
       host.appendChild(button);
     });
+    paintHealthDots();
     var selected = host.querySelector('.mchip.on');
     if (selected) requestAnimationFrame(function () {
       selected.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
@@ -1784,6 +1828,8 @@
     var m = $('#modal');
     var body = $('#modalBody');
     body.textContent = '';
+    body.classList.remove('share-open');
+    m.classList.remove('share-only');
     var x = C.el('button', 'sheet-x');
     x.type = 'button';
     x.setAttribute('aria-label', 'Close');
@@ -1794,7 +1840,14 @@
     m.onclick = function (e) { if (e.target === m) closeSheet(); };
     return body;
   }
-  function closeSheet() { $('#modal').classList.add('hide'); }
+  function closeSheet() {
+    var m = $('#modal');
+    if (!m) return;
+    m.classList.add('hide');
+    m.classList.remove('share-only');
+    var body = $('#modalBody');
+    if (body) body.classList.remove('share-open');
+  }
 
   var ACTIONS = [
     { id: 'build', group: 'Studio', ic: 'code', label: 'Open Studio', run: function () { showView('build'); } },
@@ -2514,6 +2567,13 @@
       renderThread();
       renderModes();
       renderModelBar();
+      if (C.Health && C.Health.onChange) C.Health.onChange(paintHealthDots);
+      if (!window.__healthTimer) {
+        window.__healthTimer = setInterval(function () {
+          var chat = $('#v-chat');
+          if (chat && !chat.classList.contains('hide')) paintHealthDots();
+        }, 60000);
+      }
       renderFiles();
       refreshPreview();
       updateChip();
@@ -2538,6 +2598,9 @@
       if (panel) panel.classList.add('hide');
               C.toast('Classic did not finish loading: ' + (error && error.message ? error.message : 'unknown reason') + '. Reload the page to try again.');
     }
+    // A share link waits for this: the app is painted and its views exist.
+    window.__classicReady = true;
+    try { document.dispatchEvent(new CustomEvent('classic:ready')); } catch (e) { /* older engines */ }
   }
 
   /* ============================================================
@@ -2569,6 +2632,12 @@
       if (chatInputFocused) requestAnimationFrame(function () { scrollBottom(true); });
     }
     syncViewport();
+    var threadBox = $('#thread');
+    if (threadBox) threadBox.addEventListener('scroll', paintBackTop, { passive: true });
+    var topBtn = $('#backTop');
+    if (topBtn) topBtn.onclick = function () {
+      if (threadBox) threadBox.scrollTo({ top: 0, behavior: 'smooth' });
+    };
     window.addEventListener('resize', syncViewport, { passive: true });
     window.addEventListener('orientationchange', syncViewport, { passive: true });
     window.addEventListener('pageshow', syncViewport, { passive: true });

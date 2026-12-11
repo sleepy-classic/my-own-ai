@@ -65,6 +65,7 @@
   }
 
   function newThread(project) {
+    if (C.Share && C.Share.readOnly && C.Share.readOnly()) C.Share.leave(true);
     saveActive();
     atHome = false;
     document.body.classList.remove('on-home');
@@ -88,6 +89,7 @@
   }
 
   function switchTo(id) {
+    if (C.Share && C.Share.readOnly && C.Share.readOnly()) C.Share.leave(true);
     var cur = activeId();
     if (id === cur && !atHome) { C.UI.showView('chat'); return; }
     saveActive();
@@ -112,6 +114,14 @@
     sheet.appendChild(el('h3', null, 'Chat options'));
     sheet.appendChild(el('p', 'sd', t.title + (C.ChatPro && C.ChatPro.folderOf(t.id) ? ' · ' + C.ChatPro.folderOf(t.id) : '')));
     var acts = el('div', 'sact');
+    var share = el('button', 'btn', 'Share this chat');
+    share.type = 'button';
+    share.setAttribute('aria-label', 'Share this chat as a link or as text');
+    share.onclick = function () {
+      if (C.Share) C.Share.openChat(t);
+      else C.toast('Share is not ready yet.');
+    };
+    acts.appendChild(share);
     var pinnedNow = !!(C.ChatPro && C.ChatPro.isPinned(t.id));
     var pin = el('button', 'btn', pinnedNow ? 'Unpin this chat' : 'Pin this chat');
     pin.type = 'button';
@@ -167,6 +177,37 @@
     var a = list();
     var id = activeId();
     return a.filter(function (t) { return t.id === id; })[0] || null;
+  }
+
+  /* A shared chat becomes a normal chat under a new id. */
+  function adopt(thread) {
+    if (!thread) return '';
+    saveActive();
+    var id = uid();
+    var a = list();
+    a.unshift({
+      id: id,
+      title: String(thread.title || 'Shared chat').slice(0, 80),
+      turns: (thread.turns || []).slice(-80),
+      files: {},
+      project: '',
+      updated: Date.now()
+    });
+    store(a);
+    C.save(ACTIVE, id);
+    S.turns = (thread.turns || []).slice(-80);
+    S.files = {};
+    S.proj = '';
+    C.persist();
+    atHome = false;
+    document.body.classList.remove('on-home');
+    if (C.UI) {
+      C.UI.showView('chat');
+      C.UI.renderThread();
+      C.UI.renderFiles();
+      C.UI.refreshPreview();
+    }
+    return id;
   }
 
   function removeThread(id) {
@@ -1360,6 +1401,7 @@
     saveActive: saveActive,
     newThread: newThread,
     switchTo: switchTo,
+    adopt: adopt,
     openThreads: openThreads,
     openProjects: openProjects,
     removeThread: removeThread,

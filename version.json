@@ -1,8 +1,8 @@
 {
-  "version": "2026.12.11.2",
+  "version": "2026.12.12.1",
   "notes": [
-    "A slow live background on every screen: one canvas with graphite light, one accent bloom, thin lines and grain",
-    "The light follows the screen and the touch. It stops for a hidden tab, an open sheet and reduced motion",
-    "Every word now sits on a deeper glass panel, with a larger type scale and softer shadows"
+    "Share a chat as one link that holds the whole chat. Copy as text gives plain Markdown",
+    "A shared link opens read only, with one tap to copy the chat to your chats",
+    "A health dot on every model from calls on this device, a Back to top for long chats, and a plain line in an empty chat"
   ]
 }

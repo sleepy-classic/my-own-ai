@@ -22,6 +22,7 @@
     var k = key(provider, model);
     var row = store[k] || { ok: 0, fail: 0, streak: 0 };
     row.at = Date.now();
+    row.last = ok ? 'ok' : 'fail';
     if (ok) {
       row.ok++;
       row.streak = 0;
@@ -44,6 +45,19 @@
 
   function info(provider, model) {
     return store[key(provider, model)] || null;
+  }
+
+  /* The small dot next to every model in the picker:
+     ok   — the last call on this device answered within the last hour
+     bad  — the last call on this device failed
+     idle — no call here, or the last good one is older than an hour */
+  var HOUR = 60 * 60 * 1000;
+  function dot(provider, model) {
+    var row = store[key(provider, model)];
+    if (!row || !row.at) return 'idle';
+    var last = row.last || (row.streak ? 'fail' : 'ok');
+    if (last === 'fail') return 'bad';
+    return Date.now() - row.at < HOUR ? 'ok' : 'idle';
   }
 
   function isFailing(provider, model) {
@@ -134,6 +148,7 @@
   C.Health = {
     record: record,
     state: state,
+    dot: dot,
     info: info,
     isFailing: isFailing,
     nextHealthy: nextHealthy,

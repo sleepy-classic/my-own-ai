@@ -282,3 +282,87 @@ html.reduce-motion .aurora{display:none!important}
   :root{--panel:var(--ink-1);--panel-2:var(--ink-2);--panel-3:var(--ink-2);--panel-brd:var(--line-2)}
   [data-theme="pearl"]{--panel:#fff;--panel-2:#fff;--panel-3:#f2f5f9}
 }
+
+/* ---------- 9. small daily things: share, health, long chats ---------- */
+
+/* the Share action in the model row: a light button with a full 44 px tap area */
+.share-btn{
+  display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;
+  margin:-12px -8px -12px 0;border:0;border-radius:var(--r-pill);background:none;
+  color:var(--text-3);font-size:.625rem;font-weight:650;letter-spacing:.14em;text-transform:uppercase;
+  cursor:pointer;transition:color var(--dur-2) var(--ease-soft),background var(--dur-2) var(--ease-soft)
+}
+.share-btn .ic,.share-btn svg{width:13px;height:13px}
+.share-btn:hover{color:var(--text);background:var(--frost)}
+
+/* one plain line under the model list */
+.modelbar-note{
+  margin:-4px 20px 10px;font-size:.625rem;letter-spacing:.04em;color:var(--text-dim)
+}
+#v-chat.settings-hide-modelbar .modelbar-note{display:none}
+
+/* health dot: green answered in the last hour, grey not, red last call failed */
+.mchip .dot2.hdot,.mchip.free .dot2.hdot,
+.mchip .dot2.hdot.idle,.mchip.free .dot2.hdot.idle{background:var(--text-dim)}
+.mchip .dot2.hdot.ok,.mchip.free .dot2.hdot.ok{background:var(--ok)}
+.mchip .dot2.hdot.bad,.mchip.free .dot2.hdot.bad{
+  background:var(--err);box-shadow:0 0 0 2px color-mix(in srgb,var(--err) 22%,transparent)
+}
+
+/* an empty chat says what to do */
+.chat-empty{
+  margin:24px 0 0;padding:26px 18px;text-align:center;
+  font-size:.9375rem;color:var(--text-3)
+}
+
+/* a long chat gets one small way back */
+.back-top{
+  position:fixed;right:18px;bottom:calc(var(--safe-b) + 132px);z-index:40;
+  min-height:44px;padding:0 16px;border-radius:var(--r-pill);
+  border:1px solid var(--glass-brd);background:var(--panel-2);color:var(--text-2);
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  box-shadow:var(--sh-2);font-size:.75rem;font-weight:600;cursor:pointer
+}
+.back-top:hover{color:var(--text);border-color:var(--text-dim)}
+
+/* the share sheet: small, above the message box, never over it */
+#modal.share-only{
+  align-items:flex-end;justify-content:center;background:transparent;pointer-events:none;
+  padding:0 12px calc(var(--safe-b) + 150px)
+}
+#modal.share-only .sheet{
+  pointer-events:auto;width:min(520px,100%);padding:20px;border-radius:var(--r-xl);
+  max-height:calc(100dvh - 240px)
+}
+#modal.share-only .sheet-x{top:8px;right:8px;width:44px;height:44px}
+.sheet.share-open h3{font-size:1.1875rem}
+.share-actions .btn{min-height:44px;flex:1 1 140px}
+.sheet .share-warn{
+  margin:0 0 var(--sp-3);padding:10px 12px;border-radius:var(--r-sm);
+  border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);
+  background:color-mix(in srgb,var(--warn) 12%,transparent);
+  color:var(--text);font-size:.875rem;line-height:1.45
+}
+
+/* a shared chat: banner first, then the messages, no way to type */
+.share-banner{
+  position:sticky;top:0;z-index:5;margin:0 0 18px;padding:12px 14px;
+  border-radius:var(--r-md);border:1px solid var(--panel-brd);background:var(--panel);
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--sh-1)
+}
+.share-tag{
+  display:inline-block;font-family:var(--mono);font-size:.625rem;font-weight:650;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--accent)
+}
+.share-meta{margin:4px 0 10px;font-family:var(--mono);font-size:.625rem;color:var(--text-3)}
+.share-banner-acts{display:flex;flex-wrap:wrap;gap:8px}
+.share-banner-acts .btn{min-height:44px}
+body.shared-chat .composer-wrap{display:none}
+body.shared-chat .back-top{bottom:calc(var(--safe-b) + 24px)}
+body.shared-chat .share-btn{display:none}
+
+@media (max-width:759px){
+  .modelbar-note{margin:-2px 16px 8px}
+  #modal.share-only{padding:0 10px calc(var(--safe-b) + 148px)}
+  #modal.share-only .sheet{max-height:calc(100dvh - 236px);padding:18px}
+}
